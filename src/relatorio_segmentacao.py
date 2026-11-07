@@ -1,0 +1,476 @@
+"""Gera saidas/relatorio_segmentacao_vitaliza.docx (Customer Segmentation Report, semana 5).
+
+Todos os números vêm de saidas/segmentacao/resumo_segmentos.json (notebook 03) e
+saidas/eda/saida_por_variavel.csv (notebook 02). Rode os notebooks antes.
+Uso: .venv\\Scripts\\python.exe src\\relatorio_segmentacao.py
+"""
+import json
+from pathlib import Path
+
+import pandas as pd
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+RAIZ = Path(__file__).resolve().parent.parent
+SEG = RAIZ / "saidas" / "segmentacao"
+EDA = RAIZ / "saidas" / "eda"
+SAIDA = RAIZ / "saidas" / "relatorio_segmentacao_vitaliza.docx"
+
+R = json.loads((SEG / "resumo_segmentos.json").read_text(encoding="utf-8"))
+S = R["segmentos"]
+BASE = R["base"]
+Q = pd.read_csv(EDA / "saida_por_variavel.csv")
+
+ORDEM = ["Ao ar livre", "Em casa", "Recém-chegados", "Adormecidos"]
+COR = {"Ao ar livre": "2A78D6", "Em casa": "EB6834", "Recém-chegados": "1BAF7A", "Adormecidos": "EDA100"}
+TINTA, TINTA_2, LINHA, FUNDO = "0B0B0B", "52514E", "C3C2B7", "F0EFEC"
+LARGURA = Cm(16.5)
+
+
+# ---------- formatação de números (pt-BR) ----------
+def n(x):
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def p(x, casas=0):
+    return f"{x:.{casas}f}%".replace(".", ",")
+
+
+def d(x, casas=1):
+    return f"{x:.{casas}f}".replace(".", ",")
+
+
+def brl(x):
+    return "R$ " + f"{x:,.0f}".replace(",", ".")
+
+
+def q(var, col):
+    return float(Q[(Q["variavel"] == var) & (Q["tipo"] == "numérica")][col].iloc[0])
+
+
+def cat(var, grupo):
+    linha = Q[(Q["variavel"] == var) & (Q["grupo"].astype(str) == grupo)]
+    return float(linha["saida"].iloc[0])
+
+
+# ---------- auxiliares de docx ----------
+def sombrear(celula, cor):
+    tcPr = celula._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), cor)
+    tcPr.append(shd)
+
+
+def bordas(tabela, cor=LINHA, tamanho=4, internas=True):
+    tblPr = tabela._tbl.tblPr
+    b = OxmlElement("w:tblBorders")
+    lados = ["top", "left", "bottom", "right"] + (["insideH", "insideV"] if internas else [])
+    for lado in ["top", "left", "bottom", "right", "insideH", "insideV"]:
+        e = OxmlElement(f"w:{lado}")
+        if lado in lados:
+            e.set(qn("w:val"), "single"); e.set(qn("w:sz"), str(tamanho)); e.set(qn("w:color"), cor)
+        else:
+            e.set(qn("w:val"), "nil")
+        b.append(e)
+    tblPr.append(b)
+
+
+def margens_celula(tabela, cm=0.18):
+    tblPr = tabela._tbl.tblPr
+    m = OxmlElement("w:tblCellMar")
+    for lado in ["top", "left", "bottom", "right"]:
+        e = OxmlElement(f"w:{lado}")
+        e.set(qn("w:w"), str(int(cm * 567))); e.set(qn("w:type"), "dxa")
+        m.append(e)
+    tblPr.append(m)
+
+
+def larguras(tabela, cms):
+    tabela.autofit = False
+    tblPr = tabela._tbl.tblPr
+    w = OxmlElement("w:tblW"); w.set(qn("w:w"), str(int(sum(cms) * 567))); w.set(qn("w:type"), "dxa")
+    tblPr.append(w)
+    lay = OxmlElement("w:tblLayout"); lay.set(qn("w:type"), "fixed"); tblPr.append(lay)
+    for linha in tabela.rows:
+        for c, cm in zip(linha.cells, cms):
+            c.width = Cm(cm)
+
+
+def nao_quebrar_linha(tabela):
+    for linha in tabela.rows:
+        trPr = linha._tr.get_or_add_trPr()
+        e = OxmlElement("w:cantSplit"); trPr.append(e)
+
+
+def texto(celula, conteudo, negrito=False, tam=9, cor=TINTA, alinhar=None, italico=False):
+    celula.text = ""
+    par = celula.paragraphs[0]
+    par.paragraph_format.space_after = Pt(0)
+    if alinhar:
+        par.alignment = alinhar
+    run = par.add_run(conteudo)
+    run.bold, run.italic = negrito, italico
+    run.font.size = Pt(tam)
+    run.font.color.rgb = RGBColor.from_string(cor)
+    return par
+
+
+def paragrafo(doc, conteudo="", negrito_ini=None, tam=10.5, cor=TINTA, depois=6, italico=False, alinhar=None):
+    par = doc.add_paragraph()
+    par.paragraph_format.space_after = Pt(depois)
+    if alinhar:
+        par.alignment = alinhar
+    if negrito_ini:
+        r = par.add_run(negrito_ini); r.bold = True; r.font.size = Pt(tam); r.font.color.rgb = RGBColor.from_string(cor)
+    r = par.add_run(conteudo); r.font.size = Pt(tam); r.italic = italico; r.font.color.rgb = RGBColor.from_string(cor)
+    return par
+
+
+def marcador(doc, conteudo, negrito_ini=None, tam=10.5):
+    par = doc.add_paragraph(style="List Bullet")
+    par.paragraph_format.space_after = Pt(3)
+    if negrito_ini:
+        r = par.add_run(negrito_ini); r.bold = True; r.font.size = Pt(tam)
+    r = par.add_run(conteudo); r.font.size = Pt(tam)
+    return par
+
+
+def figura(doc, arquivo, legenda, largura=LARGURA):
+    par = doc.add_paragraph(); par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    par.paragraph_format.keep_with_next = True
+    par.paragraph_format.space_after = Pt(2)
+    par.add_run().add_picture(str(arquivo), width=largura)
+    paragrafo(doc, legenda, tam=8.5, cor=TINTA_2, depois=10, italico=True)
+
+
+def campo_pagina(par):
+    run = par.add_run()
+    for tipo, conteudo in [("begin", None), (None, "PAGE"), ("end", None)]:
+        if tipo:
+            e = OxmlElement("w:fldChar"); e.set(qn("w:fldCharType"), tipo); run._r.append(e)
+        else:
+            e = OxmlElement("w:instrText"); e.set(qn("xml:space"), "preserve"); e.text = conteudo; run._r.append(e)
+
+
+def tabela_simples(doc, cab, linhas, cms, destaque_col0=None):
+    t = doc.add_table(rows=1 + len(linhas), cols=len(cab))
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    bordas(t); margens_celula(t, 0.12); larguras(t, cms); nao_quebrar_linha(t)
+    for j, c in enumerate(cab):
+        texto(t.cell(0, j), c, negrito=True, tam=8.5, alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
+        sombrear(t.cell(0, j), FUNDO)
+    for i, linha in enumerate(linhas, start=1):
+        for j, v in enumerate(linha):
+            texto(t.cell(i, j), str(v), tam=8.5, negrito=(j == 0),
+                  alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
+        if destaque_col0:
+            cor = destaque_col0.get(linha[0])
+            if cor:
+                tcPr = t.cell(i, 0)._tc.get_or_add_tcPr()
+                bd = OxmlElement("w:tcBorders"); e = OxmlElement("w:left")
+                e.set(qn("w:val"), "single"); e.set(qn("w:sz"), "36"); e.set(qn("w:color"), cor)
+                bd.append(e); tcPr.append(bd)
+    for linha in t.rows[:-1]:                 # tabela inteira na mesma página
+        for c in linha.cells:
+            for pp in c.paragraphs:
+                pp.paragraph_format.keep_with_next = True
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    return t
+
+
+# ---------- conteúdo das personas (texto qualitativo; números do JSON) ----------
+def k(seg, chave):
+    return S[seg][chave]
+
+
+PERSONAS = {
+    "Ao ar livre": {
+        "persona": "Rafael, o corredor de rua",
+        "frase": "“Meu treino é na rua. O app é onde eu registro, acompanho o ritmo e vejo minha evolução.”",
+        "valoriza": "Registro com GPS, ver a evolução de ritmo e distância, metas e desafios ligados a provas de rua.",
+        "abordagem": [
+            ("Mensagem: ", "desafio de corrida com meta (ex.: preparação para uma prova de 5 ou 10 km)."),
+            ("Canal: ", "push e e-mail, de custo quase zero. WhatsApp e CS ficam para quem desacelerar."),
+            ("Oferta: ", "nenhum desconto por padrão. A maioria fica de qualquer jeito, e o cupom seria custo sem retorno."),
+            ("Atenção: ", f"os mensais deste grupo saíram {p(k('Ao ar livre', '  só plano mensal (%)'))} no trimestre de referência. Vale acompanhar quem reduz a frequência."),
+        ],
+    },
+    "Em casa": {
+        "persona": "Carla, a do treino em casa",
+        "frase": "“Encaixo força, HIIT ou yoga quando dá, na sala de casa, seguindo os vídeos.”",
+        "valoriza": "Treinos guiados em vídeo, variedade de conteúdo, praticidade de treinar sem sair de casa.",
+        "abordagem": [
+            ("Mensagem: ", "conteúdo novo e plano de treino personalizado em vídeo (força, HIIT, yoga)."),
+            ("Canal: ", "push e e-mail."),
+            ("Oferta: ", "plano de treino ou conteúdo personalizado, sem custo direto. Desconto não é necessário."),
+            ("Atenção: ", "é o grupo de menor risco, e por isso deve receber poucos contatos dos canais com teto."),
+        ],
+    },
+    "Recém-chegados": {
+        "persona": "Júlia, que acabou de começar",
+        "frase": "“Assinei há um mês e estou treinando bastante, mas ainda estou descobrindo se vale a pena.”",
+        "valoriza": "Começar com o pé direito: metas claras, primeiras conquistas e pessoas para seguir.",
+        "abordagem": [
+            ("Mensagem: ", "boas-vindas com metas para as primeiras semanas, o primeiro desafio e um convite para seguir amigos (a rede deles ainda é pequena)."),
+            ("Canal: ", "push e e-mail para todos. WhatsApp para quem desacelerar nas primeiras semanas."),
+            ("Oferta: ", "plano de treino personalizado. No anual, reforçar o valor antes do fim do primeiro ciclo."),
+            ("Atenção: ", f"{p(k('Recém-chegados', 'anual com renovação desligada (%)'))} dos anuais deste grupo já desligaram a renovação, com cerca de um mês de casa. A empresa precisa entender por quê."),
+        ],
+    },
+    "Adormecidos": {
+        "persona": "Marcos, o assinante adormecido",
+        "frase": "“Paguei o ano, mas faz tempo que não abro o app.”",
+        "valoriza": "Um motivo concreto e fácil para voltar: um plano curto, um desafio de retomada.",
+        "abordagem": [
+            ("Mensagem: ", "retomada (\"volte com um plano de 4 semanas\"), antes da renovação."),
+            ("Canal: ", f"CS (teto de 300/mês) e WhatsApp (1.500/mês) para os {n(k('Adormecidos', 'anuais que renovam em out-dez (n)'))} anuais que renovam em out–dez, priorizando quem já desligou a renovação."),
+            ("Oferta: ", "1 mês grátis no anual (R$ 25) ou pausa de até 60 dias, só depois de medir o efeito."),
+            ("Atenção: ", "o contato pode lembrar a pessoa de que paga por algo que não usa e acelerar a saída. É preciso testar com grupo de controle antes de escalar."),
+        ],
+    },
+}
+
+
+def cartao(doc, seg):
+    s, pz, cor = S[seg], PERSONAS[seg], COR[seg]
+    t = doc.add_table(rows=8, cols=2)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    bordas(t, cor=cor, tamanho=8, internas=False); margens_celula(t, 0.14); larguras(t, [4.6, 11.9]); nao_quebrar_linha(t)
+
+    topo = t.cell(0, 0).merge(t.cell(0, 1)); sombrear(topo, cor)
+    par = texto(topo, seg.upper(), negrito=True, tam=12, cor="FFFFFF" if seg != "Adormecidos" else TINTA)
+    r = par.add_run(f"   ·   {pz['persona']}"); r.font.size = Pt(11)
+    r.font.color.rgb = RGBColor.from_string("FFFFFF" if seg != "Adormecidos" else TINTA)
+
+    frase = t.cell(1, 0).merge(t.cell(1, 1))
+    texto(frase, pz["frase"], italico=True, tam=9, cor=TINTA_2)
+
+    numeros = [(n(s["assinantes"]), "assinantes", p(s["% da base"]) + " da base"),
+               (brl(s["receita líquida/mês (R$)"]), "receita líquida/mês", p(s["% da receita"]) + " do total"),
+               (p(s["renovação desligada em 30/09 (%)"]), "renovação desligada", "em 30/09/2026"),
+               (p(s["saída jul-set de perfis iguais em 30/06 (%)"]), "saíram em jul–set*", f"média da base: {p(100 * BASE['saida_coorte'])}")]
+    esq = t.cell(2, 0).merge(t.cell(7, 0)); sombrear(esq, FUNDO)
+    esq.text = ""
+    for i, (grande, rotulo, sub) in enumerate(numeros):
+        pp = esq.paragraphs[0] if i == 0 else esq.add_paragraph()
+        pp.paragraph_format.space_after = Pt(0)
+        rr = pp.add_run(grande); rr.bold = True; rr.font.size = Pt(13); rr.font.color.rgb = RGBColor.from_string(TINTA)
+        pp2 = esq.add_paragraph(); pp2.paragraph_format.space_after = Pt(5)
+        r1 = pp2.add_run(rotulo + "\n"); r1.font.size = Pt(8.5); r1.bold = True; r1.font.color.rgb = RGBColor.from_string(TINTA_2)
+        r2 = pp2.add_run(sub); r2.font.size = Pt(8); r2.font.color.rgb = RGBColor.from_string(TINTA_2)
+    esq.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+
+    if seg == "Recém-chegados":
+        ritmo = (f"{d(s['treinos/semana desde que assinou, na janela (mediana)'])} treinos por semana desde que assinaram "
+                 f"(mediana), {p(s['% treinos nos últimos 30d (média)'])} deles nos últimos 30 dias. ")
+    elif seg == "Adormecidos":
+        ritmo = (f"{d(s['treinos/semana (mediana)'])} treino por semana (mediana) e {n(s['dias sem treinar (mediana)'])} dias sem treinar. "
+                 f"{p(s['sem treino em 90 dias (%)'])} não treinaram nenhuma vez em jul–set. ")
+    else:
+        ritmo = (f"{d(s['treinos/semana (mediana)'])} treinos por semana (mediana), cerca de {n(s['minutos/semana (mediana)'])} minutos. "
+                 f"Último treino há {n(s['dias sem treinar (mediana)'])} {'dia' if s['dias sem treinar (mediana)'] == 1 else 'dias'} (mediana). ")
+    tipos = s["top_tipos"].replace("forca", "força").replace("hiit", "HIIT")
+    blocos = [
+        ("Quem são", f"Tempo de casa mediano de {d(s['tempo de casa em meses (mediana)'])} meses. {p(s['plano anual (%)'])} no plano anual, "
+                     f"{p(s['paga pela loja (%)'])} pagam pela loja. Idade mediana de {n(s['idade (mediana)'])} anos, {p(s['mulheres (%)'])} mulheres, "
+                     f"{p(s['relógio conectado (%)'])} com relógio conectado."
+                     + (f" {p(s['veio por influenciador (%)'])} chegaram por influenciador (o maior índice entre os grupos)." if seg == "Recém-chegados" else "")),
+        ("Como treinam", ritmo + f"Principais treinos: {tipos}."),
+        ("Relação com o app", f"{d(s['aberturas do app/mês (mediana)'])} aberturas do app por mês (mediana). "
+                              f"{d(s['seguidores (média)'])} seguidores e {d(s['posts em 90 dias (média)'])} posts em 90 dias, em média."),
+        ("O que valorizam", pz["valoriza"]),
+        ("Risco", f"{p(s['renovação desligada em 30/09 (%)'])} já desligaram a renovação. No trimestre de referência, "
+                  f"{p(s['saída jul-set de perfis iguais em 30/06 (%)'])} dos assinantes com este perfil saíram "
+                  f"({p(s['  só plano mensal (%)'])} entre os mensais). {n(s['anuais que renovam em out-dez (n)'])} anuais renovam em out–dez/2026."),
+    ]
+    for i, (titulo, corpo) in enumerate(blocos, start=2):
+        c = t.cell(i, 1); c.text = ""
+        pp = c.paragraphs[0]; pp.paragraph_format.space_after = Pt(0)
+        pp.paragraph_format.space_after = Pt(3)
+        r1 = pp.add_run(titulo + ": "); r1.bold = True; r1.font.size = Pt(8.5); r1.font.color.rgb = RGBColor.from_string(cor if seg != "Adormecidos" else "8A5F00")
+        r2 = pp.add_run(corpo); r2.font.size = Pt(8.5)
+    c = t.cell(7, 1); c.text = ""
+    pp = c.paragraphs[0]; pp.paragraph_format.space_after = Pt(1)
+    r1 = pp.add_run("Abordagem sugerida (hipótese a testar no objetivo 6)"); r1.bold = True; r1.font.size = Pt(9)
+    r1.font.color.rgb = RGBColor.from_string(cor if seg != "Adormecidos" else "8A5F00")
+    for rot, corpo in pz["abordagem"]:
+        pp = c.add_paragraph(); pp.paragraph_format.space_after = Pt(0); pp.paragraph_format.left_indent = Cm(0.2)
+        a = pp.add_run("▸ " + rot); a.bold = True; a.font.size = Pt(8)
+        b = pp.add_run(corpo); b.font.size = Pt(8)
+    for linha in t.rows:                       # o cartão inteiro fica numa página só
+        for c in linha.cells:
+            for pp in c.paragraphs:
+                pp.paragraph_format.keep_with_next = True
+    nota = doc.add_paragraph(); nota.paragraph_format.space_after = Pt(12)
+    rn = nota.add_run("* Saída em jul–set/2026 dos assinantes que, em 30/06/2026, tinham este mesmo perfil (variáveis de abr–jun). Descreve o que aconteceu com perfis parecidos, não é uma previsão.")
+    rn.font.size = Pt(7.5); rn.italic = True; rn.font.color.rgb = RGBColor.from_string(TINTA_2)
+
+
+# ---------- documento ----------
+def montar():
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+    sec.left_margin = sec.right_margin = Cm(2.25)
+    sec.top_margin, sec.bottom_margin = Cm(2), Cm(2)
+
+    st = doc.styles
+    st["Normal"].font.name = "Arial"; st["Normal"].font.size = Pt(10.5)
+    st["Normal"].element.rPr.rFonts.set(qn("w:eastAsia"), "Arial")
+    for nome, tam, antes, depois in [("Title", 24, 0, 4), ("Heading 1", 16, 16, 6), ("Heading 2", 12.5, 12, 4)]:
+        s = st[nome]; s.font.name = "Arial"; s.font.size = Pt(tam); s.font.bold = True
+        s.font.color.rgb = RGBColor.from_string(TINTA)
+        rf = s.element.rPr.rFonts; rf.set(qn("w:ascii"), "Arial"); rf.set(qn("w:hAnsi"), "Arial")
+        for att in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+            if rf.get(qn(att)) is not None:
+                del rf.attrib[qn(att)]
+        s.paragraph_format.space_before = Pt(antes); s.paragraph_format.space_after = Pt(depois)
+        s.paragraph_format.keep_with_next = True
+    st["Title"].font.color.rgb = RGBColor.from_string("184F95")
+
+    rod = sec.footer.paragraphs[0]; rod.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    r = rod.add_run("Vitaliza · Relatório de segmentação de assinantes · Grupo 14 · página "); r.font.size = Pt(8)
+    r.font.color.rgb = RGBColor.from_string(TINTA_2)
+    campo_pagina(rod)
+
+    # capa
+    doc.add_paragraph("Vitaliza · Customer Segmentation Report", style="Title")
+    paragrafo(doc, "Quem são os assinantes pagantes e onde estão os riscos de saída", tam=13, cor=TINTA_2, depois=2)
+    paragrafo(doc, f"Grupo 14 · Semana 5 · base de {n(BASE['ativos'])} pagantes ativos em 30/09/2026 · novembro de 2026", tam=9.5, cor=TINTA_2, depois=14)
+
+    # 1. resumo executivo
+    doc.add_heading("1. Resumo executivo", level=1)
+    ad, rc, ar, ec = S["Adormecidos"], S["Recém-chegados"], S["Ao ar livre"], S["Em casa"]
+    paragrafo(doc, f"Dividimos os {n(BASE['ativos'])} assinantes pagantes ativos em 30/09/2026 em quatro segmentos, pelo modo como usam a Vitaliza nos "
+                   f"90 dias até o corte. Os grupos foram formados só com comportamento, sem usar a informação de quem saiu. A saída entra depois, para medir o risco de cada grupo.")
+    marcador(doc, f" {p(ar['% da base'] + ec['% da base'])} da base e {p(ar['% da receita'] + ec['% da receita'])} da receita líquida são assinantes engajados, que treinam cerca de "
+                  f"duas vezes por semana. Eles se dividem pela modalidade: Ao ar livre ({p(ar['% treinos ao ar livre (média)'])} dos treinos na rua) e Em casa "
+                  f"({p(100 - ec['% treinos ao ar livre (média)'])} em vídeo). O risco é baixo ({p(ar['saída jul-set de perfis iguais em 30/06 (%)'])} e "
+                  f"{p(ec['saída jul-set de perfis iguais em 30/06 (%)'])} de saída no trimestre de referência).", "Dois terços da receita estão em quem treina.")
+    marcador(doc, f" {n(ad['assinantes'])} assinantes ({p(ad['% da base'])}) estão {n(ad['dias sem treinar (mediana)'])} dias sem treinar (mediana). "
+                  f"{p(ad['plano anual (%)'])} são anuais e {p(ad['renovação desligada em 30/09 (%)'])} já desligaram a renovação. "
+                  f"Perfis iguais saíram {p(ad['saída jul-set de perfis iguais em 30/06 (%)'])} no trimestre de referência, quase o dobro da média.", "Os Adormecidos são o maior risco.")
+    marcador(doc, f" {n(ad['anuais que renovam em out-dez (n)'])} Adormecidos anuais renovam entre outubro e dezembro de 2026. Quem paga pela loja "
+                  f"continua assinante entre o aviso de renovação desligada e a expiração: é nesse intervalo que o CRM pode agir.", "Há uma janela de ação clara.")
+    marcador(doc, f" Os Recém-chegados ({p(rc['% da base'])} da base, cerca de um mês de casa) treinam {d(rc['treinos/semana desde que assinou, na janela (mediana)'])} "
+                  f"vezes por semana desde que assinaram, mais que qualquer outro grupo. Mesmo assim, {p(rc['saída jul-set de perfis iguais em 30/06 (%)'])} dos perfis iguais saíram, "
+                  f"e {p(rc['anual com renovação desligada (%)'])} dos anuais já desligaram a renovação. O problema não é falta de uso: é ainda não terem criado vínculo.",
+             "Quem acabou de chegar treina muito, mas sai mais que a média.")
+    marcador(doc, f" Na EDA, quem menos treinava saiu {p(100 * q('treinos_semana', 'Q1'))} no trimestre seguinte, contra {p(100 * q('treinos_semana', 'Q5'))} de quem mais treinava. "
+                  f"Dias sem treinar mostram o mesmo padrão: {p(100 * q('dias_sem_treinar', 'Q1'))} contra {p(100 * q('dias_sem_treinar', 'Q5'))}. Idade, região, nível e rede social "
+                  f"quase não fazem diferença.", "Uso e recência são os sinais que andam junto com a saída.")
+
+    doc.add_heading("Resumo dos segmentos", level=2)
+    linhas = []
+    for sg in ORDEM:
+        s = S[sg]
+        treino = (d(s["treinos/semana desde que assinou, na janela (mediana)"]) + "*") if sg == "Recém-chegados" else d(s["treinos/semana (mediana)"])
+        linhas.append([sg, n(s["assinantes"]), p(s["% da base"]), p(s["% da receita"]), treino, n(s["dias sem treinar (mediana)"]),
+                       p(s["renovação desligada em 30/09 (%)"]), p(s["saída jul-set de perfis iguais em 30/06 (%)"])])
+    tabela_simples(doc, ["Segmento", "Assinantes", "% base", "% receita", "Treinos/ sem.", "Dias sem treinar", "Renovação desligada", "Saída de perfis iguais**"],
+                   linhas, [3.0, 1.9, 1.5, 1.6, 1.7, 1.9, 2.3, 2.6], destaque_col0=COR)
+    paragrafo(doc, "* Recém-chegados: ritmo desde a assinatura (na janela de 90 dias, eles têm cerca de um mês de casa). "
+                   f"** Saída em jul–set/2026 dos assinantes que tinham o mesmo perfil em 30/06/2026. Média da base: {p(100 * BASE['saida_coorte'], 1)}.",
+              tam=8, cor=TINTA_2, italico=True)
+
+    # 2. método
+    doc.add_heading("2. Como segmentamos", level=1)
+    paragrafo(doc, "Quem: ", tam=10.5).runs[0].bold = True
+    doc.paragraphs[-1].add_run(f"os {n(BASE['ativos'])} assinantes pagantes ativos ao fim de 30/09/2026 (regras do objetivo 1, que reproduzem os números do enunciado). "
+                               "Comportamento medido nos 90 dias até o corte. Nenhuma informação posterior a 30/09 foi usada.")
+    paragrafo(doc, "Sete variáveis de comportamento formaram os grupos, escolhidas na análise exploratória:", depois=3)
+    for a_, b_ in [("Intensidade: ", "treinos por semana e aberturas do app por mês."),
+                   ("Recência e ritmo: ", "dias desde o último treino e quanto dos treinos caiu nos últimos 30 dias."),
+                   ("Modalidade: ", "% dos treinos ao ar livre (corrida, caminhada, pedal) contra vídeo."),
+                   ("Maturidade e rede: ", "tempo de casa e engajamento social (seguidores, quem segue, posts).")]:
+        marcador(doc, b_, a_)
+    paragrafo(doc, "Plano, canal de pagamento, renovação, idade, sexo, região e nível não formaram os grupos. Eles servem para descrever as personas. "
+                   "A saída também ficou de fora: um segmento que fosse só \"quem vai sair\" não diria nada sobre como falar com cada pessoa.", depois=6)
+    sil = R["escolha_k"]["silhueta"]
+    paragrafo(doc, f"O algoritmo (k-means) agrupa assinantes parecidos. Testamos de 2 a 8 grupos. Com 3 grupos a separação estatística é um pouco melhor "
+                   f"(silhueta {d(sil['3'], 2)} contra {d(sil['4'], 2)} com 4), mas um único grupo reúne quase dois terços da base e mistura quem corre com quem treina em casa. "
+                   f"Com 4 grupos esse bloco se divide pela modalidade, o que muda a mensagem certa para cada um. "
+                   f"Os grupos são estáveis: rodando de novo com outros pontos de partida ou com amostras de 80% da base, a concordância com o resultado final ficou acima de "
+                   f"{d(R['escolha_k']['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico).", depois=8)
+    figura(doc, SEG / "seg_perfil.png", legenda="Figura 1 · Quanto cada segmento se afasta da média da base em cada variável (em desvios-padrão). Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14.5))
+
+    # 3. visão geral
+    doc.add_heading("3. Os quatro segmentos", level=1)
+    figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 2 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.")
+    figura(doc, SEG / "seg_modalidade.png", "Figura 3 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(15))
+
+    # 4. personas
+    doc.add_heading("4. Cartões de persona", level=1)
+    paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
+                   "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
+    for sg in ORDEM:
+        if sg in ("Em casa", "Adormecidos"):           # 1 cartão na pág. da seção, 2 na seguinte, 1 na outra
+            par = doc.add_paragraph(); par.paragraph_format.space_after = Pt(0)
+            par.add_run().add_break(WD_BREAK.PAGE)
+        cartao(doc, sg)
+
+    # 5. EDA
+    doc.add_heading("5. O que a análise exploratória mostrou", level=1)
+    paragrafo(doc, f"Para ligar comportamento e saída sem usar informação do futuro, pegamos os {n(BASE['ativos_coorte'])} assinantes ativos em 30/06/2026, "
+                   f"medimos o comportamento de abril a junho e comparamos com quem saiu de julho a setembro ({p(100 * BASE['saida_coorte'], 1)} da coorte). "
+                   "Os padrões abaixo são correlações: mostram o que acompanha a saída, não o que a causa.")
+    figura(doc, EDA / "eda_saida_por_uso.png", "Figura 4 · Saída em jul–set por faixa (quintil) de comportamento em abr–jun. Fonte: notebooks/02_eda.ipynb.")
+    for a_, b_ in [
+        ("Uso e recência são o principal sinal. ", f"Do quinto que menos treinava para o que mais treinava, a saída cai de {p(100 * q('treinos_semana', 'Q1'))} para {p(100 * q('treinos_semana', 'Q5'))}. "
+                                                  f"Com aberturas do app, cai de {p(100 * q('sessoes_app_mes', 'Q1'))} para {p(100 * q('sessoes_app_mes', 'Q5'))}. "
+                                                  "Treinos, minutos e dias ativos medem praticamente a mesma coisa (correlação acima de 0,95), por isso a segmentação usa só um deles."),
+        ("Quem treina mais ao ar livre sai um pouco mais ", f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}). A modalidade quase não tem relação com a intensidade de uso, "
+                                                         "e por isso é um eixo próprio na segmentação."),
+        ("Variáveis de perfil quase não separam quem sai. ", "Idade, nível declarado, região, sexo e engajamento social variam menos de 4 pontos percentuais entre as faixas."),
+    ]:
+        marcador(doc, b_, a_)
+    figura(doc, EDA / "eda_saida_por_perfil.png", "Figura 5 · Saída em jul–set por situação em 30/06 (entre parênteses, número de assinantes).", largura=Cm(14))
+    marcador(doc, f" {p(100 * cat('renovacao_desligada', 'True'))} de quem estava com a renovação desligada em 30/06 saiu até setembro, contra "
+                  f"{p(100 * cat('renovacao_desligada', 'False'))} de quem estava com ela ligada. Isso não é uma previsão sofisticada: é o primeiro aviso de saída. "
+                  "Mesmo assim, ele mostra quem está no intervalo em que ainda dá para agir.", "Renovação desligada é o sinal mais forte.")
+    marcador(doc, f" O mensal saiu {p(100 * cat('plano', 'mensal'))} no trimestre, contra {p(100 * cat('plano', 'anual'))} do anual. Os canais da loja e do site ficam "
+                  f"próximos ({p(100 * cat('canal_cobranca', 'app_store'))} a {p(100 * cat('canal_cobranca', 'web_cartao'))}).", "Plano pesa mais que canal.")
+    figura(doc, EDA / "eda_churn_mensal_plano.png", "Figura 6 · Churn mensal por plano, jan/2025 a set/2026 (série do objetivo 1). A linha pontilhada marca o reajuste do mensal.")
+    paragrafo(doc, "No mensal, o churn subiu depois de março de 2026 e chegou ao pico em abril, logo após o reajuste de R$ 34,90 para R$ 39,90. "
+                   "No anual, a alta vem de meados de 2025. A coincidência com o reajuste é uma hipótese para o objetivo 2, não uma conclusão.")
+
+    # 6. limitações
+    doc.add_heading("6. Limitações e próximos passos", level=1)
+    for a_, b_ in [
+        ("Correlação não é causa. ", "Os segmentos e os padrões descrevem quem sai, não por que sai. O efeito de agir sobre cada grupo só pode ser medido com grupos sorteados, e a campanha de agosto será usada para isso no objetivo 6."),
+        ("Risco histórico, não previsão. ", "A saída de \"perfis iguais\" é a do trimestre jul–set. O modelo de probabilidade de saída por assinante é o objetivo 4."),
+        ("Texto e imagem ainda não entraram. ", "Objetivos declarados no cadastro, posts, mensagens ao suporte e mapas de calor serão lidos no objetivo 5 e podem refinar as personas."),
+        ("Receita aproximada. ", "Usa preço cheio e as taxas de cada canal. Não considera o cupom de influenciador no primeiro ano do anual, porque a base não diz quem o usou."),
+        ("Dados tratados. ", "Horários do Garmin convertidos de UTC, nomes de treino unificados, idades impossíveis descartadas e registros posteriores ao corte excluídos. Tudo está registrado em decisoes.md."),
+    ]:
+        marcador(doc, b_, a_)
+
+    # apêndice
+    doc.add_heading("Apêndice · Perfil completo e reprodutibilidade", level=1)
+    linhas_ap = [("Treinos por semana (mediana)", "treinos/semana (mediana)", d),
+                 ("Treinos por semana desde que assinou (mediana)", "treinos/semana desde que assinou, na janela (mediana)", d), ("Minutos por semana (mediana)", "minutos/semana (mediana)", lambda v: n(v)),
+                 ("Dias sem treinar (mediana)", "dias sem treinar (mediana)", lambda v: n(v)), ("Aberturas do app/mês (mediana)", "aberturas do app/mês (mediana)", d),
+                 ("% treinos ao ar livre", "% treinos ao ar livre (média)", p), ("% treinos nos últimos 30 dias", "% treinos nos últimos 30d (média)", p),
+                 ("Tempo de casa, meses (mediana)", "tempo de casa em meses (mediana)", d), ("Seguidores (média)", "seguidores (média)", d),
+                 ("Plano anual", "plano anual (%)", p), ("Paga pela loja", "paga pela loja (%)", p), ("Relógio conectado", "relógio conectado (%)", p),
+                 ("Idade (mediana)", "idade (mediana)", lambda v: n(v)), ("Mulheres", "mulheres (%)", p), ("Veio por influenciador", "veio por influenciador (%)", p),
+                 ("Receita líquida por assinante/mês", "por assinante (R$)", lambda v: "R$ " + d(v, 2)),
+                 ("Anuais que renovam em out–dez", "anuais que renovam em out-dez (n)", lambda v: n(v))]
+    tabela_simples(doc, ["Indicador"] + ORDEM, [[rot] + [fmt(S[sg][ch]) for sg in ORDEM] for rot, ch, fmt in linhas_ap],
+                   [5.3, 2.8, 2.8, 2.8, 2.8])
+    paragrafo(doc, "Como reproduzir: notebooks/01_contar_e_medir_a_base.ipynb (base e regras), notebooks/02_eda.ipynb (variáveis e EDA), "
+                   "notebooks/03_segmentacao.ipynb (segmentos) e src/relatorio_segmentacao.py (este documento). As variáveis por assinante são montadas em src/features.py.",
+              tam=9, cor=TINTA_2)
+
+    doc.save(SAIDA)
+    print(f"salvo: {SAIDA.relative_to(RAIZ)}")
+
+
+if __name__ == "__main__":
+    montar()
