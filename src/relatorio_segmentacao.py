@@ -348,7 +348,9 @@ def montar():
     doc.add_heading("1. Resumo executivo", level=1)
     ad, rc, ar, ec = S["Adormecidos"], S["Recém-chegados"], S["Ao ar livre"], S["Em casa"]
     paragrafo(doc, f"Dividimos os {n(BASE['ativos'])} assinantes pagantes ativos em 30/09/2026 em quatro segmentos, pelo modo como usam a Vitaliza nos "
-                   f"90 dias até o corte. Os grupos foram formados só com comportamento, sem usar a informação de quem saiu. A saída entra depois, para medir o risco de cada grupo.")
+                   f"90 dias até o corte. Os grupos foram formados só com comportamento, sem usar a informação de quem saiu. A saída entra depois, para medir o risco de cada grupo. "
+                   f"O relatório segue a ordem do trabalho: a análise exploratória mostrou quais comportamentos acompanham a saída (seção 2), "
+                   f"esses padrões definiram as variáveis (seção 3) e as variáveis formaram os quatro segmentos (seções 4 e 5).")
     marcador(doc, f" {p(ar['% da base'] + ec['% da base'])} da base e {p(ar['% da receita'] + ec['% da receita'])} da receita líquida são assinantes engajados, que treinam cerca de "
                   f"duas vezes por semana. Eles se dividem pela modalidade: Ao ar livre ({p(ar['% treinos ao ar livre (média)'])} dos treinos na rua) e Em casa "
                   f"({p(100 - ec['% treinos ao ar livre (média)'])} em vídeo). O risco é baixo ({p(ar['saída jul-set de perfis iguais em 30/06 (%)'])} e "
@@ -379,21 +381,77 @@ def montar():
                    f"** Saída em jul–set/2026 dos assinantes que tinham o mesmo perfil em 30/06/2026. Média da base: {p(100 * BASE['saida_coorte'], 1)}.",
               tam=8, cor=TINTA_2, italico=True)
 
-    # 2. método
-    doc.add_heading("2. Como segmentamos", level=1)
-    paragrafo(doc, "Quem: ", tam=10.5).runs[0].bold = True
-    doc.paragraphs[-1].add_run(f"os {n(BASE['ativos'])} assinantes pagantes ativos ao fim de 30/09/2026 (regras do objetivo 1, que reproduzem os números do enunciado). "
-                               "Comportamento medido nos 90 dias até o corte. Nenhuma informação posterior a 30/09 foi usada.")
-    paragrafo(doc, "Sete variáveis de comportamento formaram os grupos, escolhidas na análise exploratória:", depois=3)
+    # 2. EDA
+    doc.add_heading("2. O que a análise exploratória mostrou", level=1)
+    paragrafo(doc, f"Para ligar comportamento e saída sem usar informação do futuro, pegamos os {n(BASE['ativos_coorte'])} assinantes ativos em 30/06/2026, "
+                   f"medimos o comportamento de abril a junho e comparamos com quem saiu de julho a setembro ({p(100 * BASE['saida_coorte'], 1)} da coorte). "
+                   "Os padrões abaixo são correlações: mostram o que acompanha a saída, não o que a causa.")
+    figura(doc, EDA / "eda_saida_por_uso.png", "Figura 1 · Saída em jul–set por faixa (quintil) de comportamento em abr–jun. Fonte: notebooks/02_eda.ipynb.")
+    for a_, b_ in [
+        ("Uso e recência são o principal sinal. ", f"Do quinto que menos treinava para o que mais treinava, a saída cai de {p(100 * q('treinos_semana', 'Q1'))} para {p(100 * q('treinos_semana', 'Q5'))}. "
+                                                  f"Com aberturas do app, cai de {p(100 * q('sessoes_app_mes', 'Q1'))} para {p(100 * q('sessoes_app_mes', 'Q5'))}. "
+                                                  "Treinos, minutos e dias ativos medem praticamente a mesma coisa (correlação acima de 0,95)."),
+        ("Quem treina mais ao ar livre sai um pouco mais ", f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}). A modalidade quase não tem relação com a intensidade de uso."),
+        ("Variáveis de perfil quase não separam quem sai. ", "Idade, nível declarado, região, sexo e engajamento social variam menos de 4 pontos percentuais entre as faixas."),
+    ]:
+        marcador(doc, b_, a_)
+    figura(doc, EDA / "eda_saida_por_perfil.png", "Figura 2 · Saída em jul–set por situação em 30/06 (entre parênteses, número de assinantes).", largura=Cm(14))
+    marcador(doc, f" {p(100 * cat('renovacao_desligada', 'True'))} de quem estava com a renovação desligada em 30/06 saiu até setembro, contra "
+                  f"{p(100 * cat('renovacao_desligada', 'False'))} de quem estava com ela ligada. Isso não é uma previsão sofisticada: é o primeiro aviso de saída. "
+                  "Mesmo assim, ele mostra quem está no intervalo em que ainda dá para agir.", "Renovação desligada é o sinal mais forte.")
+    marcador(doc, f" O mensal saiu {p(100 * cat('plano', 'mensal'))} no trimestre, contra {p(100 * cat('plano', 'anual'))} do anual. Os canais da loja e do site ficam "
+                  f"próximos ({p(100 * cat('canal_cobranca', 'app_store'))} a {p(100 * cat('canal_cobranca', 'web_cartao'))}).", "Plano pesa mais que canal.")
+    figura(doc, EDA / "eda_churn_mensal_plano.png", "Figura 3 · Churn mensal por plano, jan/2025 a set/2026 (série do objetivo 1). A linha pontilhada marca o reajuste do mensal.")
+    paragrafo(doc, "No mensal, o churn subiu depois de março de 2026 e chegou ao pico em abril, logo após o reajuste de R$ 34,90 para R$ 39,90. "
+                   "No anual, a alta vem de meados de 2025. A coincidência com o reajuste é uma hipótese para o objetivo 2, não uma conclusão.")
+
+    # 3. ponte EDA -> variáveis -> segmentos
+    pr = R["preparacao"]
+    pv = pr["variaveis"]
+    doc.add_heading("3. Da análise exploratória às variáveis", level=1)
+    paragrafo(doc, "A EDA serviu para duas coisas: mostrar quais comportamentos acompanham a saída e quais deles medem a mesma coisa. "
+                   "Cada padrão virou uma decisão sobre o que entra na segmentação, e cada variável que entrou define pelo menos um dos quatro segmentos (seção 5).", depois=6)
+    amp = lambda v: d(q(v, "amplitude_pp"), 0)
+    sx = lambda sg, ch: S[sg][ch]
+    tabela_simples(doc, ["Padrão na EDA", "Decisão de variável", "Onde aparece nos segmentos"], [
+        [f"Intensidade de uso é o que mais separa a saída: {p(100 * q('treinos_semana', 'Q1'))} no quinto que menos treina contra {p(100 * q('treinos_semana', 'Q5'))} no que mais treina. "
+         f"Treinos, minutos e dias ativos medem o mesmo (Spearman de {d(pr['rho_minutos_dias_ativos'], 2)} a {d(pr['rho_treinos_dias_ativos'], 2)}).",
+         "Entram treinos por semana e aberturas do app. Minutos e dias ativos ficam de fora para a intensidade não contar três vezes.",
+         f"Separa os Adormecidos ({d(sx('Adormecidos', 'treinos/semana (mediana)'))} treino por semana, {d(sx('Adormecidos', 'aberturas do app/mês (mediana)'))} aberturas do app por mês) dos demais."],
+        [f"Recência é um eixo à parte: anda com o uso só em parte ({d(pv['dias_sem_treinar']['maior_rho'], 2)}) e tem a maior diferença de saída entre faixas "
+         f"({p(100 * q('dias_sem_treinar', 'Q1'))} a {p(100 * q('dias_sem_treinar', 'Q5'))}).",
+         "Entram dias sem treinar e % dos treinos nos últimos 30 dias (ritmo recente).",
+         f"Adormecidos: {n(sx('Adormecidos', 'dias sem treinar (mediana)'))} dias sem treinar. Recém-chegados: {p(sx('Recém-chegados', '% treinos nos últimos 30d (média)'))} dos treinos no último mês."],
+        [f"Modalidade não depende da intensidade ({d(pv['pct_ar_livre']['maior_rho'], 2)}). Quem treina mais ao ar livre sai um pouco mais "
+         f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}).",
+         "Entra % dos treinos ao ar livre.",
+         f"Separa Ao ar livre ({p(sx('Ao ar livre', '% treinos ao ar livre (média)'))} na rua) de Em casa ({p(100 - sx('Em casa', '% treinos ao ar livre (média)'))} em vídeo). É o 4º grupo da escolha de k (seção 4)."],
+        [f"Tempo de casa muda a saída sem seguir uma linha reta: varia {amp('tempo_casa_meses')} pontos percentuais entre as faixas.",
+         "Entra tempo de casa: separa quem ainda está criando o hábito de quem já tem a rotina.",
+         f"Define os Recém-chegados ({d(sx('Recém-chegados', 'tempo de casa em meses (mediana)'))} mês de casa, contra cerca de 10 nos outros grupos)."],
+        [f"Rede social separa pouco a saída (até {amp('seguidores')} pontos entre as faixas).",
+         "Entra como índice social único, para descrever o engajamento, não o risco. É a variável mais fraca da lista.",
+         f"Recém-chegados ainda têm rede pequena ({d(sx('Recém-chegados', 'seguidores (média)'))} seguidor em média, contra cerca de 2 nos outros)."],
+        [f"Renovação desligada ({p(100 * cat('renovacao_desligada', 'True'))} contra {p(100 * cat('renovacao_desligada', 'False'))}) e plano mensal "
+         f"({p(100 * cat('plano', 'mensal'))} contra {p(100 * cat('plano', 'anual'))}) são os sinais mais fortes de saída.",
+         "Ficam fora dos grupos de propósito: são situação do contrato, não comportamento, e um grupo de \"quem vai sair\" não diria como falar com cada pessoa.",
+         f"Aparecem como risco de cada segmento: {p(sx('Adormecidos', 'renovação desligada em 30/09 (%)'))} dos Adormecidos já desligaram a renovação."],
+        ["Idade, sexo, região e nível quase não separam a saída.",
+         "Ficam fora dos grupos.",
+         "Só descrevem as personas (seção 5)."],
+    ], [5.6, 5.3, 5.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
+    paragrafo(doc, "O resultado são sete variáveis de comportamento, em quatro eixos:", depois=3)
     for a_, b_ in [("Intensidade: ", "treinos por semana e aberturas do app por mês."),
                    ("Recência e ritmo: ", "dias desde o último treino e quanto dos treinos caiu nos últimos 30 dias."),
                    ("Modalidade: ", "% dos treinos ao ar livre (corrida, caminhada, pedal) contra vídeo."),
                    ("Maturidade e rede: ", "tempo de casa e engajamento social (seguidores, quem segue, posts).")]:
         marcador(doc, b_, a_)
-    paragrafo(doc, "Plano, canal de pagamento, renovação, idade, sexo, região e nível não formaram os grupos. Eles servem para descrever as personas. "
-                   "A saída também ficou de fora: um segmento que fosse só \"quem vai sair\" não diria nada sobre como falar com cada pessoa.", depois=6)
-    pr = R["preparacao"]
-    pv = pr["variaveis"]
+
+    # 4. método
+    doc.add_heading("4. Como segmentamos", level=1)
+    paragrafo(doc, "Quem: ", tam=10.5).runs[0].bold = True
+    doc.paragraphs[-1].add_run(f"os {n(BASE['ativos'])} assinantes pagantes ativos ao fim de 30/09/2026 (regras do objetivo 1, que reproduzem os números do enunciado). "
+                               "Comportamento medido nos 90 dias até o corte, com as sete variáveis da seção 3. Nenhuma informação posterior a 30/09 foi usada.")
     paragrafo(doc, "Como preparamos as variáveis. ", tam=10.5, depois=3).runs[0].bold = True
     doc.paragraphs[-1].add_run("O k-means agrupa por distância, então vazios, valores extremos, escalas diferentes e variáveis repetidas mudam os grupos. "
                                "Nenhum assinante foi excluído; todas as decisões estão registradas em decisoes.md.")
@@ -429,7 +487,7 @@ def montar():
     paragrafo(doc, "Quantos grupos? ", tam=10.5).runs[0].bold = True
     doc.paragraphs[-1].add_run(
         f"O algoritmo (k-means) agrupa assinantes parecidos, mas o número de grupos é uma escolha. Usamos três leituras. "
-        f"A primeira é o teste do cotovelo (Figura 1): cada grupo a mais deixa os grupos mais compactos, e o cotovelo é o ponto a partir do qual o ganho fica pequeno. "
+        f"A primeira é o teste do cotovelo (Figura 4): cada grupo a mais deixa os grupos mais compactos, e o cotovelo é o ponto a partir do qual o ganho fica pequeno. "
         f"A curva dobra em {kc} grupos, que explicam {p(ve(kc))} da variação entre assinantes; do 5º grupo em diante, cada grupo acrescenta menos de "
         f"{n(int(ve(kc + 1) - ve(kc)) + 1)} pontos percentuais. Pelo critério objetivo (ponto da curva mais distante da reta entre 1 e 10 grupos), "
         f"3 grupos ficam logo atrás ({d(cot['3']['dist_reta'], 2)} contra {d(cot[str(kc)]['dist_reta'], 2)}). "
@@ -440,17 +498,19 @@ def montar():
                    f"com 4, esse bloco se divide pela modalidade e os outros dois grupos praticamente não mudam. "
                    f"Os grupos são estáveis: rodando de novo com outros pontos de partida ou com amostras de 80% da base, a concordância com o resultado final ficou acima de "
                    f"{d(ek['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico).", depois=8)
-    figura(doc, SEG / "seg_cotovelo.png", legenda=f"Figura 1 · Teste do cotovelo: inércia (soma dos quadrados das distâncias de cada assinante ao centro do seu grupo) de 1 a 10 grupos. "
+    figura(doc, SEG / "seg_cotovelo.png", legenda=f"Figura 4 · Teste do cotovelo: inércia (soma dos quadrados das distâncias de cada assinante ao centro do seu grupo) de 1 a 10 grupos. "
                                                    f"A linha tracejada liga os extremos; o círculo marca o ponto mais distante dela. Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14))
-    figura(doc, SEG / "seg_perfil.png", legenda="Figura 2 · Quanto cada segmento se afasta da média da base em cada variável (em desvios-padrão).", largura=Cm(14.5))
 
-    # 3. visão geral
-    doc.add_heading("3. Os quatro segmentos", level=1)
-    figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 3 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.")
-    figura(doc, SEG / "seg_modalidade.png", "Figura 4 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(15))
+    # 5. segmentos e personas
+    doc.add_heading("5. Os quatro segmentos e as personas", level=1)
+    paragrafo(doc, "Cada segmento nasce de um eixo da EDA (Figura 5). A intensidade e a recência separam os Adormecidos, que quase não treinam. "
+                   "O tempo de casa e a rede ainda pequena definem os Recém-chegados. Entre os engajados, a modalidade separa Ao ar livre de Em casa. "
+                   "Renovação desligada e plano, que ficaram fora dos grupos, voltam aqui como medida de risco (Figura 6).", depois=6)
+    figura(doc, SEG / "seg_perfil.png", legenda="Figura 5 · Quanto cada segmento se afasta da média da base em cada variável (em desvios-padrão). Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14.5))
+    figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 6 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.", largura=Cm(15))
+    figura(doc, SEG / "seg_modalidade.png", "Figura 7 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(13.5))
 
-    # 4. personas
-    doc.add_heading("4. Cartões de persona", level=1)
+    doc.add_heading("Cartões de persona", level=2)
     paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
                    "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
     for sg in ORDEM:
@@ -458,31 +518,6 @@ def montar():
             par = doc.add_paragraph(); par.paragraph_format.space_after = Pt(0)
             par.add_run().add_break(WD_BREAK.PAGE)
         cartao(doc, sg)
-
-    # 5. EDA
-    doc.add_heading("5. O que a análise exploratória mostrou", level=1)
-    paragrafo(doc, f"Para ligar comportamento e saída sem usar informação do futuro, pegamos os {n(BASE['ativos_coorte'])} assinantes ativos em 30/06/2026, "
-                   f"medimos o comportamento de abril a junho e comparamos com quem saiu de julho a setembro ({p(100 * BASE['saida_coorte'], 1)} da coorte). "
-                   "Os padrões abaixo são correlações: mostram o que acompanha a saída, não o que a causa.")
-    figura(doc, EDA / "eda_saida_por_uso.png", "Figura 5 · Saída em jul–set por faixa (quintil) de comportamento em abr–jun. Fonte: notebooks/02_eda.ipynb.")
-    for a_, b_ in [
-        ("Uso e recência são o principal sinal. ", f"Do quinto que menos treinava para o que mais treinava, a saída cai de {p(100 * q('treinos_semana', 'Q1'))} para {p(100 * q('treinos_semana', 'Q5'))}. "
-                                                  f"Com aberturas do app, cai de {p(100 * q('sessoes_app_mes', 'Q1'))} para {p(100 * q('sessoes_app_mes', 'Q5'))}. "
-                                                  "Treinos, minutos e dias ativos medem praticamente a mesma coisa (correlação acima de 0,95), por isso a segmentação usa só um deles."),
-        ("Quem treina mais ao ar livre sai um pouco mais ", f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}). A modalidade quase não tem relação com a intensidade de uso, "
-                                                         "e por isso é um eixo próprio na segmentação."),
-        ("Variáveis de perfil quase não separam quem sai. ", "Idade, nível declarado, região, sexo e engajamento social variam menos de 4 pontos percentuais entre as faixas."),
-    ]:
-        marcador(doc, b_, a_)
-    figura(doc, EDA / "eda_saida_por_perfil.png", "Figura 6 · Saída em jul–set por situação em 30/06 (entre parênteses, número de assinantes).", largura=Cm(14))
-    marcador(doc, f" {p(100 * cat('renovacao_desligada', 'True'))} de quem estava com a renovação desligada em 30/06 saiu até setembro, contra "
-                  f"{p(100 * cat('renovacao_desligada', 'False'))} de quem estava com ela ligada. Isso não é uma previsão sofisticada: é o primeiro aviso de saída. "
-                  "Mesmo assim, ele mostra quem está no intervalo em que ainda dá para agir.", "Renovação desligada é o sinal mais forte.")
-    marcador(doc, f" O mensal saiu {p(100 * cat('plano', 'mensal'))} no trimestre, contra {p(100 * cat('plano', 'anual'))} do anual. Os canais da loja e do site ficam "
-                  f"próximos ({p(100 * cat('canal_cobranca', 'app_store'))} a {p(100 * cat('canal_cobranca', 'web_cartao'))}).", "Plano pesa mais que canal.")
-    figura(doc, EDA / "eda_churn_mensal_plano.png", "Figura 7 · Churn mensal por plano, jan/2025 a set/2026 (série do objetivo 1). A linha pontilhada marca o reajuste do mensal.")
-    paragrafo(doc, "No mensal, o churn subiu depois de março de 2026 e chegou ao pico em abril, logo após o reajuste de R$ 34,90 para R$ 39,90. "
-                   "No anual, a alta vem de meados de 2025. A coincidência com o reajuste é uma hipótese para o objetivo 2, não uma conclusão.")
 
     # 6. limitações
     doc.add_heading("6. Limitações e próximos passos", level=1)
@@ -509,7 +544,7 @@ def montar():
     tabela_simples(doc, ["Indicador"] + ORDEM, [[rot] + [fmt(S[sg][ch]) for sg in ORDEM] for rot, ch, fmt in linhas_ap],
                    [5.3, 2.8, 2.8, 2.8, 2.8])
     paragrafo(doc, "")
-    tit = paragrafo(doc, "Teste do cotovelo, de 1 a 10 grupos (Figura 1)", tam=10.5, depois=3)
+    tit = paragrafo(doc, "Teste do cotovelo, de 1 a 10 grupos (Figura 4)", tam=10.5, depois=3)
     tit.runs[0].bold = True
     tit.paragraph_format.keep_with_next = True
     linhas_cot = []
@@ -519,7 +554,7 @@ def montar():
         linhas_cot.append([str(k_) + (" (escolhido)" if k_ == kc else ""), n(round(c_["inercia"])), p(ve(k_), 1), ganho, d(c_["dist_reta"], 2)])
     tabela_simples(doc, ["Grupos (k)", "Inércia", "Variação explicada", "Ganho sobre k − 1", "Distância da reta"], linhas_cot,
                    [3.3, 3.3, 3.3, 3.3, 3.3])
-    tit = paragrafo(doc, "Preparação das variáveis da segmentação (seção 2)", tam=10.5, depois=3)
+    tit = paragrafo(doc, "Preparação das variáveis da segmentação (seção 4)", tam=10.5, depois=3)
     tit.runs[0].bold = True
     tit.paragraph_format.keep_with_next = True
     ROT_VAR = {"treinos_semana": "Treinos por semana", "sessoes_app_mes": "Aberturas do app/mês", "dias_sem_treinar": "Dias sem treinar",
