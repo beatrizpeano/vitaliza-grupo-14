@@ -392,21 +392,34 @@ def montar():
         marcador(doc, b_, a_)
     paragrafo(doc, "Plano, canal de pagamento, renovação, idade, sexo, região e nível não formaram os grupos. Eles servem para descrever as personas. "
                    "A saída também ficou de fora: um segmento que fosse só \"quem vai sair\" não diria nada sobre como falar com cada pessoa.", depois=6)
-    sil = R["escolha_k"]["silhueta"]
-    paragrafo(doc, f"O algoritmo (k-means) agrupa assinantes parecidos. Testamos de 2 a 8 grupos. Com 3 grupos a separação estatística é um pouco melhor "
-                   f"(silhueta {d(sil['3'], 2)} contra {d(sil['4'], 2)} com 4), mas um único grupo reúne quase dois terços da base e mistura quem corre com quem treina em casa. "
-                   f"Com 4 grupos esse bloco se divide pela modalidade, o que muda a mensagem certa para cada um. "
+    ek = R["escolha_k"]
+    sil, cot, kc = ek["silhueta"], ek["cotovelo"], ek["k_cotovelo"]
+    ve = lambda k_: 100 * cot[str(k_)]["var_explicada"]
+    paragrafo(doc, "Quantos grupos? ", tam=10.5).runs[0].bold = True
+    doc.paragraphs[-1].add_run(
+        f"O algoritmo (k-means) agrupa assinantes parecidos, mas o número de grupos é uma escolha. Usamos três leituras. "
+        f"A primeira é o teste do cotovelo (Figura 1): cada grupo a mais deixa os grupos mais compactos, e o cotovelo é o ponto a partir do qual o ganho fica pequeno. "
+        f"A curva dobra em {kc} grupos, que explicam {p(ve(kc))} da variação entre assinantes; do 5º grupo em diante, cada grupo acrescenta menos de "
+        f"{n(int(ve(kc + 1) - ve(kc)) + 1)} pontos percentuais. Pelo critério objetivo (ponto da curva mais distante da reta entre 1 e 10 grupos), "
+        f"3 grupos ficam logo atrás ({d(cot['3']['dist_reta'], 2)} contra {d(cot[str(kc)]['dist_reta'], 2)}). "
+        f"A segunda é a silhueta, que mede o quanto cada assinante está mais perto do próprio grupo que do vizinho: com 3 grupos ela é um pouco melhor "
+        f"({d(sil['3'], 2)} contra {d(sil['4'], 2)} com 4).")
+    paragrafo(doc, f"A terceira é o uso no negócio. Na prática, 3 ou 4 grupos são defensáveis pelos números. O 4º grupo foi escolhido porque separa quem treina ao ar livre de quem treina em casa, "
+                   f"e isso muda a mensagem que cada um recebe. Com 3 grupos, um único grupo reúne {p(100 * ek['maior_grupo_k3'])} da base e mistura quem corre com quem treina em vídeo; "
+                   f"com 4, esse bloco se divide pela modalidade e os outros dois grupos praticamente não mudam. "
                    f"Os grupos são estáveis: rodando de novo com outros pontos de partida ou com amostras de 80% da base, a concordância com o resultado final ficou acima de "
-                   f"{d(R['escolha_k']['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico).", depois=8)
-    figura(doc, SEG / "seg_perfil.png", legenda="Figura 1 · Quanto cada segmento se afasta da média da base em cada variável (em desvios-padrão). Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14.5))
+                   f"{d(ek['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico).", depois=8)
+    figura(doc, SEG / "seg_cotovelo.png", legenda=f"Figura 1 · Teste do cotovelo: inércia (soma dos quadrados das distâncias de cada assinante ao centro do seu grupo) de 1 a 10 grupos. "
+                                                   f"A linha tracejada liga os extremos; o círculo marca o ponto mais distante dela. Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14))
+    figura(doc, SEG / "seg_perfil.png", legenda="Figura 2 · Quanto cada segmento se afasta da média da base em cada variável (em desvios-padrão).", largura=Cm(14.5))
 
     # 3. visão geral
     doc.add_heading("3. Os quatro segmentos", level=1)
-    figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 2 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.")
-    figura(doc, SEG / "seg_modalidade.png", "Figura 3 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(15))
+    figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 3 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.")
+    figura(doc, SEG / "seg_modalidade.png", "Figura 4 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(15))
 
     # 4. personas
-    doc.add_heading("4. Cartões de persona", level=1)
+    doc.add_heading("4. Cartões de persona", level=1).paragraph_format.page_break_before = True
     paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
                    "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
     for sg in ORDEM:
@@ -420,7 +433,7 @@ def montar():
     paragrafo(doc, f"Para ligar comportamento e saída sem usar informação do futuro, pegamos os {n(BASE['ativos_coorte'])} assinantes ativos em 30/06/2026, "
                    f"medimos o comportamento de abril a junho e comparamos com quem saiu de julho a setembro ({p(100 * BASE['saida_coorte'], 1)} da coorte). "
                    "Os padrões abaixo são correlações: mostram o que acompanha a saída, não o que a causa.")
-    figura(doc, EDA / "eda_saida_por_uso.png", "Figura 4 · Saída em jul–set por faixa (quintil) de comportamento em abr–jun. Fonte: notebooks/02_eda.ipynb.")
+    figura(doc, EDA / "eda_saida_por_uso.png", "Figura 5 · Saída em jul–set por faixa (quintil) de comportamento em abr–jun. Fonte: notebooks/02_eda.ipynb.")
     for a_, b_ in [
         ("Uso e recência são o principal sinal. ", f"Do quinto que menos treinava para o que mais treinava, a saída cai de {p(100 * q('treinos_semana', 'Q1'))} para {p(100 * q('treinos_semana', 'Q5'))}. "
                                                   f"Com aberturas do app, cai de {p(100 * q('sessoes_app_mes', 'Q1'))} para {p(100 * q('sessoes_app_mes', 'Q5'))}. "
@@ -430,13 +443,13 @@ def montar():
         ("Variáveis de perfil quase não separam quem sai. ", "Idade, nível declarado, região, sexo e engajamento social variam menos de 4 pontos percentuais entre as faixas."),
     ]:
         marcador(doc, b_, a_)
-    figura(doc, EDA / "eda_saida_por_perfil.png", "Figura 5 · Saída em jul–set por situação em 30/06 (entre parênteses, número de assinantes).", largura=Cm(14))
+    figura(doc, EDA / "eda_saida_por_perfil.png", "Figura 6 · Saída em jul–set por situação em 30/06 (entre parênteses, número de assinantes).", largura=Cm(14))
     marcador(doc, f" {p(100 * cat('renovacao_desligada', 'True'))} de quem estava com a renovação desligada em 30/06 saiu até setembro, contra "
                   f"{p(100 * cat('renovacao_desligada', 'False'))} de quem estava com ela ligada. Isso não é uma previsão sofisticada: é o primeiro aviso de saída. "
                   "Mesmo assim, ele mostra quem está no intervalo em que ainda dá para agir.", "Renovação desligada é o sinal mais forte.")
     marcador(doc, f" O mensal saiu {p(100 * cat('plano', 'mensal'))} no trimestre, contra {p(100 * cat('plano', 'anual'))} do anual. Os canais da loja e do site ficam "
                   f"próximos ({p(100 * cat('canal_cobranca', 'app_store'))} a {p(100 * cat('canal_cobranca', 'web_cartao'))}).", "Plano pesa mais que canal.")
-    figura(doc, EDA / "eda_churn_mensal_plano.png", "Figura 6 · Churn mensal por plano, jan/2025 a set/2026 (série do objetivo 1). A linha pontilhada marca o reajuste do mensal.")
+    figura(doc, EDA / "eda_churn_mensal_plano.png", "Figura 7 · Churn mensal por plano, jan/2025 a set/2026 (série do objetivo 1). A linha pontilhada marca o reajuste do mensal.")
     paragrafo(doc, "No mensal, o churn subiu depois de março de 2026 e chegou ao pico em abril, logo após o reajuste de R$ 34,90 para R$ 39,90. "
                    "No anual, a alta vem de meados de 2025. A coincidência com o reajuste é uma hipótese para o objetivo 2, não uma conclusão.")
 
@@ -464,6 +477,17 @@ def montar():
                  ("Anuais que renovam em out–dez", "anuais que renovam em out-dez (n)", lambda v: n(v))]
     tabela_simples(doc, ["Indicador"] + ORDEM, [[rot] + [fmt(S[sg][ch]) for sg in ORDEM] for rot, ch, fmt in linhas_ap],
                    [5.3, 2.8, 2.8, 2.8, 2.8])
+    paragrafo(doc, "")
+    tit = paragrafo(doc, "Teste do cotovelo, de 1 a 10 grupos (Figura 1)", tam=10.5, depois=3)
+    tit.runs[0].bold = True
+    tit.paragraph_format.keep_with_next = True
+    linhas_cot = []
+    for k_ in range(1, 11):
+        c_ = cot[str(k_)]
+        ganho = "—" if k_ == 1 else d(ve(k_) - ve(k_ - 1)) + " p.p."
+        linhas_cot.append([str(k_) + (" (escolhido)" if k_ == kc else ""), n(round(c_["inercia"])), p(ve(k_), 1), ganho, d(c_["dist_reta"], 2)])
+    tabela_simples(doc, ["Grupos (k)", "Inércia", "Variação explicada", "Ganho sobre k − 1", "Distância da reta"], linhas_cot,
+                   [3.3, 3.3, 3.3, 3.3, 3.3])
     paragrafo(doc, "Como reproduzir: notebooks/01_contar_e_medir_a_base.ipynb (base e regras), notebooks/02_eda.ipynb (variáveis e EDA), "
                    "notebooks/03_segmentacao.ipynb (segmentos) e src/relatorio_segmentacao.py (este documento). As variáveis por assinante são montadas em src/features.py.",
               tam=9, cor=TINTA_2)
