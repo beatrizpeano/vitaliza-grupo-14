@@ -103,9 +103,12 @@ def larguras(tabela, cms):
 
 
 def nao_quebrar_linha(tabela):
+    depois = {qn(f"w:{x}") for x in ("trHeight", "tblHeader", "tblCellSpacing", "jc", "hidden")}
     for linha in tabela.rows:
         trPr = linha._tr.get_or_add_trPr()
-        e = OxmlElement("w:cantSplit"); trPr.append(e)
+        e = OxmlElement("w:cantSplit")
+        seguinte = next((c for c in trPr if c.tag in depois), None)   # o esquema exige cantSplit antes destes
+        trPr.insert(list(trPr).index(seguinte), e) if seguinte is not None else trPr.append(e)
 
 
 def texto(celula, conteudo, negrito=False, tam=9, cor=TINTA, alinhar=None, italico=False):
@@ -158,7 +161,8 @@ def campo_pagina(par):
             e = OxmlElement("w:instrText"); e.set(qn("xml:space"), "preserve"); e.text = conteudo; run._r.append(e)
 
 
-def tabela_simples(doc, cab, linhas, cms, destaque_col0=None, corpo=WD_ALIGN_PARAGRAPH.CENTER):
+def tabela_simples(doc, cab, linhas, cms, destaque_col0=None, corpo=WD_ALIGN_PARAGRAPH.CENTER, inteira=True):
+    """inteira=False: tabela longa pode continuar na página seguinte, com o cabeçalho repetido (linhas nunca se partem)."""
     t = doc.add_table(rows=1 + len(linhas), cols=len(cab))
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     bordas(t); margens_celula(t, 0.12); larguras(t, cms); nao_quebrar_linha(t)
@@ -176,7 +180,9 @@ def tabela_simples(doc, cab, linhas, cms, destaque_col0=None, corpo=WD_ALIGN_PAR
                 bd = OxmlElement("w:tcBorders"); e = OxmlElement("w:left")
                 e.set(qn("w:val"), "single"); e.set(qn("w:sz"), "36"); e.set(qn("w:color"), cor)
                 bd.append(e); tcPr.append(bd)
-    for linha in t.rows[:-1]:                 # tabela inteira na mesma página
+    trPr = t.rows[0]._tr.get_or_add_trPr()
+    trPr.append(OxmlElement("w:tblHeader"))   # cabeçalho repete se a tabela continuar
+    for linha in (t.rows[:-1] if inteira else t.rows[:2]):   # inteira: tabela toda junta; senão, cabeçalho + 1ª linha
         for c in linha.cells:
             for pp in c.paragraphs:
                 pp.paragraph_format.keep_with_next = True
@@ -284,7 +290,7 @@ def cartao(doc, seg):
         ("Como treinam", ritmo + f"Principais treinos: {tipos}."),
         ("Relação com o app", f"{d(s['aberturas do app/mês (mediana)'])} aberturas do app por mês (mediana). "
                               f"{d(s['seguidores (média)'])} seguidores e {d(s['posts em 90 dias (média)'])} posts em 90 dias, em média."),
-        ("O que valorizam", pz["valoriza"]),
+        ("Hipótese de necessidade", pz["valoriza"]),
         ("Risco", f"{p(s['renovação desligada em 30/09 (%)'])} já desligaram a renovação. No trimestre de referência, "
                   f"{p(s['saída jul-set de perfis iguais em 30/06 (%)'])} dos assinantes com este perfil saíram "
                   f"({p(s['  só plano mensal (%)'])} entre os mensais). {n(s['anuais que renovam em out-dez (n)'])} anuais renovam em out–dez/2026."),
@@ -303,6 +309,7 @@ def cartao(doc, seg):
         pp = c.add_paragraph(); pp.paragraph_format.space_after = Pt(0); pp.paragraph_format.left_indent = Cm(0.2)
         a = pp.add_run("▸ " + rot); a.bold = True; a.font.size = Pt(8)
         b = pp.add_run(corpo); b.font.size = Pt(8)
+    nao_quebrar_linha(t)
     for linha in t.rows:                       # o cartão inteiro fica numa página só
         for c in linha.cells:
             for pp in c.paragraphs:
@@ -362,7 +369,8 @@ def montar():
                   f"continua assinante entre o aviso de renovação desligada e a expiração: é nesse intervalo que o CRM pode agir.", "Há uma janela de ação clara.")
     marcador(doc, f" Os Recém-chegados ({p(rc['% da base'])} da base, cerca de um mês de casa) treinam {d(rc['treinos/semana desde que assinou, na janela (mediana)'])} "
                   f"vezes por semana desde que assinaram, mais que qualquer outro grupo. Mesmo assim, {p(rc['saída jul-set de perfis iguais em 30/06 (%)'])} dos perfis iguais saíram, "
-                  f"e {p(rc['anual com renovação desligada (%)'])} dos anuais já desligaram a renovação. O problema não é falta de uso: é ainda não terem criado vínculo.",
+                  f"e {p(rc['anual com renovação desligada (%)'])} dos anuais já desligaram a renovação. O problema não parece ser falta de uso. A hipótese é que ainda não criaram vínculo: "
+                  f"o pouco tempo de casa e a rede pequena apontam nessa direção, mas não comprovam.",
              "Quem acabou de chegar treina muito, mas sai mais que a média.")
     marcador(doc, f" Na EDA, quem menos treinava saiu {p(100 * q('treinos_semana', 'Q1'))} no trimestre seguinte, contra {p(100 * q('treinos_semana', 'Q5'))} de quem mais treinava. "
                   f"Dias sem treinar mostram o mesmo padrão: {p(100 * q('dias_sem_treinar', 'Q1'))} contra {p(100 * q('dias_sem_treinar', 'Q5'))}. Idade, região, nível e rede social "
@@ -378,7 +386,9 @@ def montar():
     tabela_simples(doc, ["Segmento", "Assinantes", "% base", "% receita", "Treinos/ sem.", "Dias sem treinar", "Renovação desligada", "Saída de perfis iguais**"],
                    linhas, [3.0, 1.9, 1.5, 1.6, 1.7, 1.9, 2.3, 2.6], destaque_col0=COR)
     paragrafo(doc, "* Recém-chegados: ritmo desde a assinatura (na janela de 90 dias, eles têm cerca de um mês de casa). "
-                   f"** Saída em jul–set/2026 dos assinantes que tinham o mesmo perfil em 30/06/2026. Média da base: {p(100 * BASE['saida_coorte'], 1)}.",
+                   f"** Saída em jul–set/2026 dos assinantes que tinham o mesmo perfil em 30/06/2026. Média da base: {p(100 * BASE['saida_coorte'], 1)}. "
+                   f"Percentuais arredondados: a soma de % base dá {p(sum(round(S[sg]['% da base']) for sg in ORDEM))} por arredondamento. "
+                   "Dias sem treinar: mediana, em dias inteiros.",
               tam=8, cor=TINTA_2, italico=True)
 
     # 2. EDA
@@ -390,8 +400,12 @@ def montar():
     for a_, b_ in [
         ("Uso e recência são o principal sinal. ", f"Do quinto que menos treinava para o que mais treinava, a saída cai de {p(100 * q('treinos_semana', 'Q1'))} para {p(100 * q('treinos_semana', 'Q5'))}. "
                                                   f"Com aberturas do app, cai de {p(100 * q('sessoes_app_mes', 'Q1'))} para {p(100 * q('sessoes_app_mes', 'Q5'))}. "
-                                                  "Treinos, minutos e dias ativos medem praticamente a mesma coisa (correlação acima de 0,95)."),
-        ("Quem treina mais ao ar livre sai um pouco mais ", f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}). A modalidade quase não tem relação com a intensidade de uso."),
+                                                  f"Para dias sem treinar, a saída sobe de {p(100 * q('dias_sem_treinar', 'Q1'))} para {p(100 * q('dias_sem_treinar', 'Q5'))}. "
+                                                  "Treinos, minutos e dias ativos medem praticamente a mesma coisa (correlação acima de 0,95). "
+                                                  "Já a frequência de treino representa a intensidade de uso, e os dias sem treinar representam a recência: são dimensões relacionadas, "
+                                                  "mas não equivalentes, e ambas ajudam a identificar comportamentos distintos."),
+        ("A modalidade pesa pouco. ", f"A saída aumenta de {p(100 * q('pct_ar_livre', 'Q1'))} para {p(100 * q('pct_ar_livre', 'Q5'))} entre os quintis de menor e maior "
+                                      "participação de treinos ao ar livre. A modalidade quase não tem relação com a intensidade de uso."),
         ("Variáveis de perfil quase não separam quem sai. ", "Idade, nível declarado, região, sexo e engajamento social variam menos de 4 pontos percentuais entre as faixas."),
     ]:
         marcador(doc, b_, a_)
@@ -422,15 +436,16 @@ def montar():
          f"({p(100 * q('dias_sem_treinar', 'Q1'))} a {p(100 * q('dias_sem_treinar', 'Q5'))}).",
          "Entram dias sem treinar e % dos treinos nos últimos 30 dias (ritmo recente).",
          f"Adormecidos: {n(sx('Adormecidos', 'dias sem treinar (mediana)'))} dias sem treinar. Recém-chegados: {p(sx('Recém-chegados', '% treinos nos últimos 30d (média)'))} dos treinos no último mês."],
-        [f"Modalidade não depende da intensidade ({d(pv['pct_ar_livre']['maior_rho'], 2)}). Quem treina mais ao ar livre sai um pouco mais "
-         f"({p(100 * q('pct_ar_livre', 'Q1'))} contra {p(100 * q('pct_ar_livre', 'Q5'))}).",
+        [f"Modalidade não depende da intensidade ({d(pv['pct_ar_livre']['maior_rho'], 2)}). A saída aumenta de {p(100 * q('pct_ar_livre', 'Q1'))} para "
+         f"{p(100 * q('pct_ar_livre', 'Q5'))} entre os quintis de menor e maior participação de treinos ao ar livre.",
          "Entra % dos treinos ao ar livre.",
          f"Separa Ao ar livre ({p(sx('Ao ar livre', '% treinos ao ar livre (média)'))} na rua) de Em casa ({p(100 - sx('Em casa', '% treinos ao ar livre (média)'))} em vídeo). É o 4º grupo da escolha de k (seção 4)."],
         [f"Tempo de casa muda a saída sem seguir uma linha reta: varia {amp('tempo_casa_meses')} pontos percentuais entre as faixas.",
          "Entra tempo de casa: separa quem ainda está criando o hábito de quem já tem a rotina.",
          f"Define os Recém-chegados ({d(sx('Recém-chegados', 'tempo de casa em meses (mediana)'))} mês de casa, contra cerca de 10 nos outros grupos)."],
         [f"Rede social separa pouco a saída (até {amp('seguidores')} pontos entre as faixas).",
-         "Entra como índice social único, para descrever o engajamento, não o risco. É a variável mais fraca da lista.",
+         "Entra como índice social único, por razão de negócio: descreve o engajamento, não o risco. Como entra na distância do k-means, "
+         f"também ajuda a formar os grupos; sem ele, {p(100 * R['sensibilidade']['igual_sem_social'])} ficariam no mesmo segmento.",
          f"Recém-chegados ainda têm rede pequena ({d(sx('Recém-chegados', 'seguidores (média)'))} seguidor em média, contra cerca de 2 nos outros)."],
         [f"Renovação desligada ({p(100 * cat('renovacao_desligada', 'True'))} contra {p(100 * cat('renovacao_desligada', 'False'))}) e plano mensal "
          f"({p(100 * cat('plano', 'mensal'))} contra {p(100 * cat('plano', 'anual'))}) são os sinais mais fortes de saída.",
@@ -439,7 +454,7 @@ def montar():
         ["Idade, sexo, região e nível quase não separam a saída.",
          "Ficam fora dos grupos.",
          "Só descrevem as personas (seção 5)."],
-    ], [5.6, 5.3, 5.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
+    ], [5.6, 5.3, 5.6], corpo=WD_ALIGN_PARAGRAPH.LEFT, inteira=False)
     paragrafo(doc, "O resultado são sete variáveis de comportamento, em quatro eixos:", depois=3)
     for a_, b_ in [("Intensidade: ", "treinos por semana e aberturas do app por mês."),
                    ("Recência e ritmo: ", "dias desde o último treino e quanto dos treinos caiu nos últimos 30 dias."),
@@ -476,10 +491,17 @@ def montar():
          "Fica só treinos por semana; seguidores, seguindo e posts viram um índice social único.",
          f"Entre as 7 variáveis finais, a maior correlação é {d(pv['treinos_semana']['maior_rho'], 2)} (treinos × aberturas do app), mantida por medir hábitos diferentes. "
          "Sem isso, a intensidade de uso contaria três vezes."],
-    ], [2.6, 4.7, 4.6, 4.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
+    ], [2.6, 4.7, 4.6, 4.6], corpo=WD_ALIGN_PARAGRAPH.LEFT, inteira=False)
     paragrafo(doc, f"Dois limites: mesmo com o log, dias sem treinar segue um pouco assimétrica ({d(pv['dias_sem_treinar']['assimetria_depois'])}) por causa do teto; "
                    f"% nos últimos 30 dias não foi transformada ({d(pv['pct_ultimos_30d']['assimetria_depois'])}) porque já vai de 0 a 1. O detalhe por variável está no apêndice.",
-              tam=9, cor=TINTA_2, depois=8)
+              tam=9, cor=TINTA_2, depois=6)
+    se = R["sensibilidade"]
+    paragrafo(doc, f"Testamos se duas decisões mudam os grupos. Os {n(se['sem_treino'])} assinantes sem treino caíram todos em Adormecidos, "
+                   "coerente com zero treino; a mediana de % ao ar livre não os puxou para Ao ar livre ou Em casa. "
+                   f"Refazendo a segmentação sem eles, {p(100 * se['igual_sem_754'])} dos demais ficam no mesmo segmento, e os que mudam vão para Adormecidos: "
+                   "a fronteira desse grupo é a menos nítida. Sem o índice social, "
+                   f"{p(100 * se['igual_sem_social'])} ficam no mesmo segmento: ele participa da formação dos grupos, mas não muda sua composição de forma relevante. "
+                   "Detalhe no apêndice.", "Testes de sensibilidade. ", tam=10, depois=8)
 
     ek = R["escolha_k"]
     sil, cot, kc = ek["silhueta"], ek["cotovelo"], ek["k_cotovelo"]
@@ -493,11 +515,15 @@ def montar():
         f"3 grupos ficam logo atrás ({d(cot['3']['dist_reta'], 2)} contra {d(cot[str(kc)]['dist_reta'], 2)}). "
         f"A segunda é a silhueta, que mede o quanto cada assinante está mais perto do próprio grupo que do vizinho: com 3 grupos ela é um pouco melhor "
         f"({d(sil['3'], 2)} contra {d(sil['4'], 2)} com 4).")
-    paragrafo(doc, f"A terceira é o uso no negócio. Na prática, 3 ou 4 grupos são defensáveis pelos números. O 4º grupo foi escolhido porque separa quem treina ao ar livre de quem treina em casa, "
-                   f"e isso muda a mensagem que cada um recebe. Com 3 grupos, um único grupo reúne {p(100 * ek['maior_grupo_k3'])} da base e mistura quem corre com quem treina em vídeo; "
-                   f"com 4, esse bloco se divide pela modalidade e os outros dois grupos praticamente não mudam. "
-                   f"Os grupos são estáveis: rodando de novo com outros pontos de partida ou com amostras de 80% da base, a concordância com o resultado final ficou acima de "
-                   f"{d(ek['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico).", depois=8)
+    paragrafo(doc, f"A terceira é o uso no negócio. Na prática, 3 ou 4 grupos são defensáveis pelos números, e a escolha não busca maximizar a qualidade geométrica dos grupos: "
+                   f"busca equilibrar qualidade estatística e utilidade comercial. Embora três grupos apresentem melhor silhueta ({d(sil['3'], 2)} contra {d(sil['4'], 2)}), "
+                   "a solução com quatro traz ganho de interpretabilidade para o negócio. Ela permite diferenciar assinantes que treinam ao ar livre daqueles que usam treinos em vídeo, "
+                   f"possibilitando estratégias de relacionamento específicas: com 3 grupos, um único grupo reúne {p(100 * ek['maior_grupo_k3'])} da base e mistura os dois perfis; "
+                   "com 4, esse bloco se divide pela modalidade e os outros dois grupos praticamente não mudam. "
+                   "Consideramos essa vantagem suficiente para aceitar a redução moderada na separação estatística.", depois=4)
+    paragrafo(doc, f"rodando de novo com outros pontos de partida ou com amostras de 80% da base, a concordância com o resultado final ficou acima de "
+                   f"{d(ek['ari_amostras_min'], 2)} (índice de Rand ajustado, em que 1 é idêntico). Os grupos não dependem do acaso da execução.",
+              "A solução é estável: ", depois=8)
     figura(doc, SEG / "seg_cotovelo.png", legenda=f"Figura 4 · Teste do cotovelo: inércia (soma dos quadrados das distâncias de cada assinante ao centro do seu grupo) de 1 a 10 grupos. "
                                                    f"A linha tracejada liga os extremos; o círculo marca o ponto mais distante dela. Fonte: notebooks/03_segmentacao.ipynb.", largura=Cm(14))
 
@@ -510,7 +536,7 @@ def montar():
     figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 6 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.", largura=Cm(15))
     figura(doc, SEG / "seg_modalidade.png", "Figura 7 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(13.5))
 
-    doc.add_heading("Cartões de persona", level=2)
+    doc.add_heading("Cartões de persona", level=2).paragraph_format.page_break_before = True   # cartões não quebram bem sozinhos (célula mesclada)
     paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
                    "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
     for sg in ORDEM:
@@ -543,6 +569,7 @@ def montar():
                  ("Anuais que renovam em out–dez", "anuais que renovam em out-dez (n)", lambda v: n(v))]
     tabela_simples(doc, ["Indicador"] + ORDEM, [[rot] + [fmt(S[sg][ch]) for sg in ORDEM] for rot, ch, fmt in linhas_ap],
                    [5.3, 2.8, 2.8, 2.8, 2.8])
+    paragrafo(doc, "Medianas de dias sem treinar e de idade em números inteiros, como no resumo dos segmentos.", tam=8, cor=TINTA_2, italico=True)
     paragrafo(doc, "")
     tit = paragrafo(doc, "Teste do cotovelo, de 1 a 10 grupos (Figura 4)", tam=10.5, depois=3)
     tit.runs[0].bold = True
@@ -567,6 +594,18 @@ def montar():
                    linhas_prep, [3.4, 1.4, 2.8, 2.6, 2.1, 4.2])
     paragrafo(doc, "Assimetria 0 indica distribuição simétrica; acima de 1, cauda longa. Desvio da média em desvios-padrão, depois da padronização. "
                    "Correlação de Spearman em valor absoluto.", tam=8, cor=TINTA_2, italico=True)
+    tit = paragrafo(doc, "Testes de sensibilidade (seção 4)", tam=10.5, depois=3)
+    tit.runs[0].bold = True
+    tit.paragraph_format.keep_with_next = True
+    tabela_simples(doc, ["Teste", "Assinantes", "Índice de Rand ajustado", "Mesmo segmento", "Leitura"], [
+        ["Sem o índice social", n(BASE["ativos"]), d(se["ari_sem_social"], 2), p(100 * se["igual_sem_social"], 1),
+         "A variável participa, mas não muda a composição dos grupos."],
+        [f"Sem os {n(se['sem_treino'])} sem treino", n(BASE["ativos"] - se["sem_treino"]), d(se["ari_sem_754"], 2), p(100 * se["igual_sem_754"], 1),
+         f"Os {n(se['viram_adormecidos_sem_754'])} que mudam vão para Adormecidos."],
+    ], [3.6, 2.2, 2.7, 2.4, 5.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
+    paragrafo(doc, f"Os {n(se['sem_treino'])} assinantes sem treino em jul–set estão todos no segmento Adormecidos. "
+                   "Mesmo segmento: % de assinantes que ficam no mesmo grupo, depois de casar cada grupo do teste com o segmento mais parecido.",
+              tam=8, cor=TINTA_2, italico=True)
     paragrafo(doc, "Como reproduzir: notebooks/01_contar_e_medir_a_base.ipynb (base e regras), notebooks/02_eda.ipynb (variáveis e EDA), "
                    "notebooks/03_segmentacao.ipynb (segmentos) e src/relatorio_segmentacao.py (este documento). As variáveis por assinante são montadas em src/features.py.",
               tam=9, cor=TINTA_2)

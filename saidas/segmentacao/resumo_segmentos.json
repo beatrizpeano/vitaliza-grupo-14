@@ -73,6 +73,20 @@
   },
   "maior_grupo_k3": 0.6397342913305768
  },
+ "sensibilidade": {
+  "ari_sem_social": 0.9257447634331605,
+  "igual_sem_social": 0.9672608960889311,
+  "sem_treino": 754,
+  "sem_treino_por_segmento": {
+   "Ao ar livre": 0,
+   "Em casa": 0,
+   "Recém-chegados": 0,
+   "Adormecidos": 754
+  },
+  "ari_sem_754": 0.8830645386236479,
+  "igual_sem_754": 0.9469962140152868,
+  "viram_adormecidos_sem_754": 702
+ },
  "preparacao": {
   "linhas_com_vazio": 754,
   "teto_180": 325,
