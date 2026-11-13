@@ -36,9 +36,9 @@
     "dist_reta": 0.42382746384578257
    },
    "4": {
-    "inercia": 49945.39657962805,
-    "var_explicada": 0.5163657117716682,
-    "dist_reta": 0.4427582332088187
+    "inercia": 49945.396579628046,
+    "var_explicada": 0.5163657117716683,
+    "dist_reta": 0.4427582332088188
    },
    "5": {
     "inercia": 46089.54059329785,
@@ -72,6 +72,88 @@
    }
   },
   "maior_grupo_k3": 0.6397342913305768
+ },
+ "preparacao": {
+  "linhas_com_vazio": 754,
+  "teto_180": 325,
+  "linhas_acima_3dp": 1,
+  "rho_treinos_minutos": 0.9705190355238986,
+  "rho_treinos_dias_ativos": 0.991771772833325,
+  "rho_minutos_dias_ativos": 0.9623683194032172,
+  "rho_seguidores_seguindo": 0.7886731983933961,
+  "idade_vazia": 897,
+  "variaveis": {
+   "treinos_semana": {
+    "vazios": 0,
+    "log": true,
+    "assimetria_antes": 0.9793144623117759,
+    "assimetria_depois": -0.2350213628113068,
+    "z_max": 3.1566498764267545,
+    "acima_3dp": 1,
+    "maior_rho": 0.7545795704530524,
+    "par_maior_rho": "sessoes_app_mes"
+   },
+   "sessoes_app_mes": {
+    "vazios": 0,
+    "log": true,
+    "assimetria_antes": 1.46249597410889,
+    "assimetria_depois": -0.009568229564254535,
+    "z_max": 2.8711871791553882,
+    "acima_3dp": 0,
+    "maior_rho": 0.7545795704530524,
+    "par_maior_rho": "treinos_semana"
+   },
+   "dias_sem_treinar": {
+    "vazios": 0,
+    "log": true,
+    "assimetria_antes": 3.530999773689234,
+    "assimetria_depois": 0.9860289460970875,
+    "z_max": 2.686888322467822,
+    "acima_3dp": 0,
+    "maior_rho": 0.5623599267347581,
+    "par_maior_rho": "treinos_semana"
+   },
+   "pct_ultimos_30d": {
+    "vazios": 754,
+    "log": false,
+    "assimetria_antes": 0.9134778995411711,
+    "assimetria_depois": 0.8182361681275642,
+    "z_max": 2.346552548915573,
+    "acima_3dp": 0,
+    "maior_rho": 0.43147698855609395,
+    "par_maior_rho": "dias_sem_treinar"
+   },
+   "pct_ar_livre": {
+    "vazios": 754,
+    "log": false,
+    "assimetria_antes": -0.2904573843762993,
+    "assimetria_depois": -0.36338821302428054,
+    "z_max": 1.6311699363941772,
+    "acima_3dp": 0,
+    "maior_rho": 0.06868773319238262,
+    "par_maior_rho": "dias_sem_treinar"
+   },
+   "tempo_casa": {
+    "vazios": 0,
+    "log": true,
+    "assimetria_antes": 2.1328303465162546,
+    "assimetria_depois": -0.13802324869629484,
+    "z_max": 2.272054462810211,
+    "acima_3dp": 0,
+    "maior_rho": 0.3806207077942823,
+    "par_maior_rho": "social"
+   },
+   "social": {
+    "vazios": 0,
+    "log": true,
+    "assimetria_antes": 0.7715040680903205,
+    "assimetria_depois": -0.7402757915707884,
+    "z_max": 2.4902228091523146,
+    "acima_3dp": 0,
+    "maior_rho": 0.3806207077942823,
+    "par_maior_rho": "tempo_casa"
+   }
+  }
  },
  "segmentos": {
   "Ao ar livre": {

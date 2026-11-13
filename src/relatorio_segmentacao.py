@@ -158,17 +158,17 @@ def campo_pagina(par):
             e = OxmlElement("w:instrText"); e.set(qn("xml:space"), "preserve"); e.text = conteudo; run._r.append(e)
 
 
-def tabela_simples(doc, cab, linhas, cms, destaque_col0=None):
+def tabela_simples(doc, cab, linhas, cms, destaque_col0=None, corpo=WD_ALIGN_PARAGRAPH.CENTER):
     t = doc.add_table(rows=1 + len(linhas), cols=len(cab))
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     bordas(t); margens_celula(t, 0.12); larguras(t, cms); nao_quebrar_linha(t)
     for j, c in enumerate(cab):
-        texto(t.cell(0, j), c, negrito=True, tam=8.5, alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
+        texto(t.cell(0, j), c, negrito=True, tam=8.5, alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else corpo)
         sombrear(t.cell(0, j), FUNDO)
     for i, linha in enumerate(linhas, start=1):
         for j, v in enumerate(linha):
             texto(t.cell(i, j), str(v), tam=8.5, negrito=(j == 0),
-                  alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
+                  alinhar=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else corpo)
         if destaque_col0:
             cor = destaque_col0.get(linha[0])
             if cor:
@@ -392,6 +392,37 @@ def montar():
         marcador(doc, b_, a_)
     paragrafo(doc, "Plano, canal de pagamento, renovação, idade, sexo, região e nível não formaram os grupos. Eles servem para descrever as personas. "
                    "A saída também ficou de fora: um segmento que fosse só \"quem vai sair\" não diria nada sobre como falar com cada pessoa.", depois=6)
+    pr = R["preparacao"]
+    pv = pr["variaveis"]
+    paragrafo(doc, "Como preparamos as variáveis. ", tam=10.5, depois=3).runs[0].bold = True
+    doc.paragraphs[-1].add_run("O k-means agrupa por distância, então vazios, valores extremos, escalas diferentes e variáveis repetidas mudam os grupos. "
+                               "Nenhum assinante foi excluído; todas as decisões estão registradas em decisoes.md.")
+    assim = lambda v: d(pv[v]["assimetria_antes"])
+    tabela_simples(doc, ["Tema", "O que encontramos", "O que fizemos", "Efeito"], [
+        ["Valores ausentes",
+         f"{n(pr['linhas_com_vazio'])} assinantes ({p(100 * pr['linhas_com_vazio'] / BASE['ativos'])}) não treinaram em jul–set e não têm % ao ar livre nem % nos últimos 30 dias. "
+         "As outras 5 variáveis não têm vazios.",
+         "% ao ar livre recebe a mediana da base (a modalidade não pesa para eles); ritmo recente recebe 0 (não houve treino recente).",
+         f"A base fica inteira ({n(BASE['ativos'])}). A idade ({n(pr['idade_vazia'])} vazios, incluindo as impossíveis) não forma grupos: só descreve as personas."],
+        ["Outliers",
+         f"Distribuições muito tortas: dias sem treinar (assimetria {assim('dias_sem_treinar')}), tempo de casa ({assim('tempo_casa')}) e aberturas do app ({assim('sessoes_app_mes')}).",
+         f"Escala log em 5 variáveis e teto de 180 dias sem treinar ({n(pr['teto_180'])} assinantes). Ninguém removido.",
+         f"Só {n(pr['linhas_acima_3dp'])} assinante fica a mais de 3 desvios da média: o k-means não é puxado por poucos casos extremos."],
+        ["Padronização",
+         "Escalas muito diferentes: de 0 a 1 (percentuais) a 0 a 73 (meses de casa).",
+         "Cada variável vira média 0 e desvio 1, depois do log.",
+         "Nenhuma variável domina só por ter números maiores."],
+        ["Alta correlação",
+         f"Treinos por semana, minutos por semana e dias ativos medem quase o mesmo (Spearman de {d(pr['rho_minutos_dias_ativos'], 2)} a {d(pr['rho_treinos_dias_ativos'], 2)}). "
+         f"Seguidores e seguindo andam juntos ({d(pr['rho_seguidores_seguindo'], 2)}).",
+         "Fica só treinos por semana; seguidores, seguindo e posts viram um índice social único.",
+         f"Entre as 7 variáveis finais, a maior correlação é {d(pv['treinos_semana']['maior_rho'], 2)} (treinos × aberturas do app), mantida por medir hábitos diferentes. "
+         "Sem isso, a intensidade de uso contaria três vezes."],
+    ], [2.6, 4.7, 4.6, 4.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
+    paragrafo(doc, f"Dois limites: mesmo com o log, dias sem treinar segue um pouco assimétrica ({d(pv['dias_sem_treinar']['assimetria_depois'])}) por causa do teto; "
+                   f"% nos últimos 30 dias não foi transformada ({d(pv['pct_ultimos_30d']['assimetria_depois'])}) porque já vai de 0 a 1. O detalhe por variável está no apêndice.",
+              tam=9, cor=TINTA_2, depois=8)
+
     ek = R["escolha_k"]
     sil, cot, kc = ek["silhueta"], ek["cotovelo"], ek["k_cotovelo"]
     ve = lambda k_: 100 * cot[str(k_)]["var_explicada"]
@@ -419,7 +450,7 @@ def montar():
     figura(doc, SEG / "seg_modalidade.png", "Figura 4 · Tipos de treino registrados em jul–set/2026 por segmento.", largura=Cm(15))
 
     # 4. personas
-    doc.add_heading("4. Cartões de persona", level=1).paragraph_format.page_break_before = True
+    doc.add_heading("4. Cartões de persona", level=1)
     paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
                    "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
     for sg in ORDEM:
@@ -488,6 +519,19 @@ def montar():
         linhas_cot.append([str(k_) + (" (escolhido)" if k_ == kc else ""), n(round(c_["inercia"])), p(ve(k_), 1), ganho, d(c_["dist_reta"], 2)])
     tabela_simples(doc, ["Grupos (k)", "Inércia", "Variação explicada", "Ganho sobre k − 1", "Distância da reta"], linhas_cot,
                    [3.3, 3.3, 3.3, 3.3, 3.3])
+    tit = paragrafo(doc, "Preparação das variáveis da segmentação (seção 2)", tam=10.5, depois=3)
+    tit.runs[0].bold = True
+    tit.paragraph_format.keep_with_next = True
+    ROT_VAR = {"treinos_semana": "Treinos por semana", "sessoes_app_mes": "Aberturas do app/mês", "dias_sem_treinar": "Dias sem treinar",
+               "pct_ultimos_30d": "% treinos nos últimos 30 dias", "pct_ar_livre": "% treinos ao ar livre", "tempo_casa": "Tempo de casa",
+               "social": "Índice social"}
+    linhas_prep = [[ROT_VAR[v], n(c_["vazios"]), "log + padronização" if c_["log"] else "padronização",
+                    f"{d(c_['assimetria_antes'])} → {d(c_['assimetria_depois'])}", d(c_["z_max"]),
+                    f"{d(c_['maior_rho'], 2)} ({ROT_VAR[c_['par_maior_rho']].lower()})"] for v, c_ in pv.items()]
+    tabela_simples(doc, ["Variável", "Vazios", "Transformação", "Assimetria antes → depois", "Maior desvio da média", "Maior correlação (com)"],
+                   linhas_prep, [3.4, 1.4, 2.8, 2.6, 2.1, 4.2])
+    paragrafo(doc, "Assimetria 0 indica distribuição simétrica; acima de 1, cauda longa. Desvio da média em desvios-padrão, depois da padronização. "
+                   "Correlação de Spearman em valor absoluto.", tam=8, cor=TINTA_2, italico=True)
     paragrafo(doc, "Como reproduzir: notebooks/01_contar_e_medir_a_base.ipynb (base e regras), notebooks/02_eda.ipynb (variáveis e EDA), "
                    "notebooks/03_segmentacao.ipynb (segmentos) e src/relatorio_segmentacao.py (este documento). As variáveis por assinante são montadas em src/features.py.",
               tam=9, cor=TINTA_2)
