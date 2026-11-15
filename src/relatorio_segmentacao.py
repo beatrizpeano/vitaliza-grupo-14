@@ -1,4 +1,4 @@
-"""Gera saidas/relatorio_segmentacao_vitaliza.docx (Customer Segmentation Report, semana 5).
+"""Gera saidas/relatorio_segmentacao_vitaliza.docx (Customer Segmentation Report, primeira etapa).
 
 Todos os números vêm de saidas/segmentacao/resumo_segmentos.json (notebook 03) e
 saidas/eda/saida_por_variavel.csv (notebook 02). Rode os notebooks antes.
@@ -203,7 +203,7 @@ PERSONAS = {
         "abordagem": [
             ("Mensagem: ", "desafio de corrida com meta (ex.: preparação para uma prova de 5 ou 10 km)."),
             ("Canal: ", "push e e-mail, de custo quase zero. WhatsApp e CS ficam para quem desacelerar."),
-            ("Oferta: ", "nenhum desconto por padrão. A maioria fica de qualquer jeito, e o cupom seria custo sem retorno."),
+            ("Oferta: ", "nenhum desconto por padrão. A baixa saída histórica sugere evitar descontos indiscriminados; o benefício da oferta precisa ser testado."),
             ("Atenção: ", f"os mensais deste grupo saíram {p(k('Ao ar livre', '  só plano mensal (%)'))} no trimestre de referência. Vale acompanhar quem reduz a frequência."),
         ],
     },
@@ -214,7 +214,7 @@ PERSONAS = {
         "abordagem": [
             ("Mensagem: ", "conteúdo novo e plano de treino personalizado em vídeo (força, HIIT, yoga)."),
             ("Canal: ", "push e e-mail."),
-            ("Oferta: ", "plano de treino ou conteúdo personalizado, sem custo direto. Desconto não é necessário."),
+            ("Oferta: ", "plano de treino ou conteúdo personalizado, sem custo direto. Priorizar inicialmente conteúdo sem desconto e avaliar o efeito."),
             ("Atenção: ", "é o grupo de menor risco, e por isso deve receber poucos contatos dos canais com teto."),
         ],
     },
@@ -349,7 +349,8 @@ def montar():
     # capa
     doc.add_paragraph("Vitaliza · Customer Segmentation Report", style="Title")
     paragrafo(doc, "Quem são os assinantes pagantes e onde estão os riscos de saída", tam=13, cor=TINTA_2, depois=2)
-    paragrafo(doc, f"Grupo 14 · Semana 5 · base de {n(BASE['ativos'])} pagantes ativos em 30/09/2026 · novembro de 2026", tam=9.5, cor=TINTA_2, depois=14)
+    paragrafo(doc, f"Grupo 14 · Primeira etapa · base de {n(BASE['ativos'])} pagantes ativos em 30/09/2026 · novembro de 2026", tam=9.5, cor=TINTA_2, depois=2)
+    paragrafo(doc, "Milena Carvalho, Beatriz Peano, Luisa Hauck e Vitor Lima", tam=9.5, cor=TINTA_2, depois=14)
 
     # 1. resumo executivo
     doc.add_heading("1. Resumo executivo", level=1)
@@ -496,11 +497,15 @@ def montar():
                    f"% nos últimos 30 dias não foi transformada ({d(pv['pct_ultimos_30d']['assimetria_depois'])}) porque já vai de 0 a 1. O detalhe por variável está no apêndice.",
               tam=9, cor=TINTA_2, depois=6)
     se = R["sensibilidade"]
+    mudam_754 = round((1 - se["igual_sem_754"]) * (BASE["ativos"] - se["sem_treino"]))   # o JSON guarda a fração que fica; aqui, quantos mudam
+    outros_754 = mudam_754 - se["viram_adormecidos_sem_754"]
     paragrafo(doc, f"Testamos se duas decisões mudam os grupos. Os {n(se['sem_treino'])} assinantes sem treino caíram todos em Adormecidos, "
-                   "coerente com zero treino; a mediana de % ao ar livre não os puxou para Ao ar livre ou Em casa. "
-                   f"Refazendo a segmentação sem eles, {p(100 * se['igual_sem_754'])} dos demais ficam no mesmo segmento, e os que mudam vão para Adormecidos: "
-                   "a fronteira desse grupo é a menos nítida. Sem o índice social, "
-                   f"{p(100 * se['igual_sem_social'])} ficam no mesmo segmento: ele participa da formação dos grupos, mas não muda sua composição de forma relevante. "
+                   "coerente com zero treino; a mediana de % ao ar livre não os puxou para Ao ar livre ou Em casa. Ainda assim, a imputação evita perder esses "
+                   "assinantes, mas não torna a modalidade matematicamente neutra em todas as distâncias. "
+                   f"Refazendo a segmentação sem eles, {p(100 * se['igual_sem_754'])} dos demais ficam no mesmo segmento. Dos {n(mudam_754)} que mudam, "
+                   f"{n(se['viram_adormecidos_sem_754'])} passam para Adormecidos e {n(outros_754)} para outros grupos: a fronteira dos Adormecidos é a menos nítida. "
+                   f"Sem o índice social, {p(100 * se['igual_sem_social'])} ficam no mesmo segmento: ele participa da formação dos grupos, mas não muda sua composição de forma relevante. "
+                   "Esses testes avaliam escolhas de construção; não demonstram estabilidade ao longo do tempo. "
                    "Detalhe no apêndice.", "Testes de sensibilidade. ", tam=10, depois=8)
 
     ek = R["escolha_k"]
@@ -549,9 +554,12 @@ def montar():
     doc.add_heading("6. Limitações e próximos passos", level=1)
     for a_, b_ in [
         ("Correlação não é causa. ", "Os segmentos e os padrões descrevem quem sai, não por que sai. O efeito de agir sobre cada grupo só pode ser medido com grupos sorteados, e a campanha de agosto será usada para isso no objetivo 6."),
-        ("Risco histórico, não previsão. ", "A saída de \"perfis iguais\" é a do trimestre jul–set. O modelo de probabilidade de saída por assinante é o objetivo 4."),
+        ("Risco histórico, não previsão. ", "A saída de \"perfis iguais\" é a do trimestre jul–set. Para classificar os ativos de 30/06, usamos a padronização e os centros ajustados em setembro: "
+                                           "é uma comparação retrospectiva, não uma previsão que estivesse disponível em junho. O modelo de probabilidade de saída por assinante é o objetivo 4."),
         ("Texto e imagem ainda não entraram. ", "Objetivos declarados no cadastro, posts, mensagens ao suporte e mapas de calor serão lidos no objetivo 5 e podem refinar as personas."),
-        ("Receita aproximada. ", "Usa preço cheio e as taxas de cada canal. Não considera o cupom de influenciador no primeiro ano do anual, porque a base não diz quem o usou."),
+        ("Receita aproximada. ", "Usa preço cheio e as taxas de cada canal; o anual é dividido por 12. Não é caixa recebido no mês nem lucro, e não desconta o custo de servir. "
+                                  "O preço cheio pode superestimar a receita de quem entrou no anual promocional: os pagamentos trazem os valores com cupom e permitem "
+                                  "investigar o preço efetivo, mas esse ajuste não entrou nesta estimativa."),
         ("Dados tratados. ", "Horários do Garmin convertidos de UTC, nomes de treino unificados, idades impossíveis descartadas e registros posteriores ao corte excluídos. Tudo está registrado em decisoes.md."),
     ]:
         marcador(doc, b_, a_)
@@ -601,7 +609,7 @@ def montar():
         ["Sem o índice social", n(BASE["ativos"]), d(se["ari_sem_social"], 2), p(100 * se["igual_sem_social"], 1),
          "A variável participa, mas não muda a composição dos grupos."],
         [f"Sem os {n(se['sem_treino'])} sem treino", n(BASE["ativos"] - se["sem_treino"]), d(se["ari_sem_754"], 2), p(100 * se["igual_sem_754"], 1),
-         f"Os {n(se['viram_adormecidos_sem_754'])} que mudam vão para Adormecidos."],
+         f"{n(mudam_754)} mudam: {n(se['viram_adormecidos_sem_754'])} para Adormecidos e {n(outros_754)} para outros grupos."],
     ], [3.6, 2.2, 2.7, 2.4, 5.6], corpo=WD_ALIGN_PARAGRAPH.LEFT)
     paragrafo(doc, f"Os {n(se['sem_treino'])} assinantes sem treino em jul–set estão todos no segmento Adormecidos. "
                    "Mesmo segmento: % de assinantes que ficam no mesmo grupo, depois de casar cada grupo do teste com o segmento mais parecido.",
