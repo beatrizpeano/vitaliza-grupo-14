@@ -12,7 +12,7 @@ EIXO = "#c3c2b7"
 NEUTRO = "#f0efec"
 
 # ordem fixa; a cor segue o segmento, nunca a posição no gráfico
-CATEGORIAS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+CATEGORIAS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8a5cc7"]
 AZUL = CATEGORIAS[0]
 VERMELHO = "#e34948"
 AZUL_ESCURO = "#184f95"

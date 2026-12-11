@@ -4,6 +4,9 @@ Uso:
     from features import montar_features
     df = montar_features("2026-09-30")   # ativos ao fim de 30/09/2026, janela jul-set
 
+Treinos e aberturas do app são medidos só no período pago dentro da janela de 90 dias:
+para quem assinou há menos de 90 dias, a janela começa em inicio_pago, sem o teste grátis.
+
 Só usa informação até o fim do dia do corte. Lê dados/brutos/ sem alterar e
 dados/processados/assinaturas_periodos.parquet (gerado pelo notebook 01).
 """
@@ -94,10 +97,14 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
     df["dias_semana_pretendidos"] = pd.to_numeric(o["dias_por_semana"].str.extract(r"(\d+)")[0], errors="coerce")
     df.loc[~df["dias_semana_pretendidos"].between(1, 7), "dias_semana_pretendidos"] = np.nan
 
-    # treinos na janela
+    # treinos na janela, só no período pago: quem assinou há menos de 90 dias tem a janela encurtada,
+    # e os treinos do teste grátis (antes de inicio_pago) ficam de fora
+    ini_pago = df["inicio_pago"].clip(lower=ini_janela)
+    df["dias_assinante_janela"] = (fim_corte - ini_pago).dt.days
+    semanas = df["dias_assinante_janela"] / 7
     a = atividades_limpas()
     hist = a[(a["user_id"].isin(ids)) & (a["inicio"] < fim_corte)]
-    j = hist[hist["inicio"] >= ini_janela]
+    j = hist[hist["inicio"] >= hist["user_id"].map(ini_pago)]
     g = j.groupby("user_id")
     df["treinos_semana"] = g.size().reindex(ids, fill_value=0) / semanas
     df["minutos_semana"] = g["duracao_min"].sum().reindex(ids, fill_value=0) / semanas
@@ -107,15 +114,22 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
     df["pct_manha"] = g["inicio"].apply(lambda s: s.dt.hour.between(5, 11).mean()).reindex(ids)
     df["pct_com_companhia"] = g["com_companhia"].mean().reindex(ids)
     df["pct_ultimos_30d"] = j[j["inicio"] >= ini_30d].groupby("user_id").size().reindex(ids, fill_value=0) / g.size().reindex(ids)
+    # ritmo recente: % nos últimos 30 dias dividido pelo que se esperaria com ritmo constante
+    # (1 = constante, acima de 1 = acelerou, abaixo de 1 = desacelerou); não depende do tempo de casa
+    df["ritmo_recente"] = df["pct_ultimos_30d"] / (df["dias_assinante_janela"].clip(upper=30) / df["dias_assinante_janela"])
     ultimo = hist.groupby("user_id")["inicio"].max().reindex(ids)
     df["dias_sem_treinar"] = ((fim_corte - ultimo).dt.days).fillna(LIMITE_DIAS_SEM_TREINO).clip(upper=LIMITE_DIAS_SEM_TREINO)
     df["origem_principal"] = g["origem"].agg(lambda s: s.value_counts().index[0]).reindex(ids)
 
-    # app (uso_mensal): média dos 3 meses que terminam no mês do corte
+    # app (uso_mensal): média dos meses da janela de 3 meses em que a pessoa já era assinante
+    # (o arquivo é mensal: no mês em que assinou, entra o mês inteiro, incluindo o teste grátis)
     um = _ler("uso_mensal.csv")
     meses = [str(corte.to_period("M") - k) for k in range(3)]
+    mes_ini = df["inicio_pago"].dt.strftime("%Y-%m")
     um = um[um["mes"].isin(meses) & um["user_id"].isin(ids)]
-    df["sessoes_app_mes"] = um.groupby("user_id")["sessoes_app"].sum().reindex(ids, fill_value=0) / 3
+    um = um[um["mes"] >= um["user_id"].map(mes_ini)]
+    n_meses = ((corte.year * 12 + corte.month) - (df["inicio_pago"].dt.year * 12 + df["inicio_pago"].dt.month) + 1).clip(1, 3)
+    df["sessoes_app_mes"] = um.groupby("user_id")["sessoes_app"].sum().reindex(ids, fill_value=0) / n_meses
 
     # social
     am = _ler("amizades.csv")
