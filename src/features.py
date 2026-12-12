@@ -116,8 +116,9 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
     df["pct_manha"] = g["inicio"].apply(lambda s: s.dt.hour.between(5, 11).mean()).reindex(ids)
     df["pct_com_companhia"] = g["com_companhia"].mean().reindex(ids)
     df["pct_ultimos_30d"] = j[j["inicio"] >= ini_30d].groupby("user_id").size().reindex(ids, fill_value=0) / g.size().reindex(ids)
-    # ritmo recente: % nos últimos 30 dias dividido pelo que se esperaria com ritmo constante
-    # (1 = constante, acima de 1 = acelerou, abaixo de 1 = desacelerou); não depende do tempo de casa
+    # Com mais de 30 dias pagos, 1 é a referência de ritmo constante.
+    # Com até 30 dias pagos e algum treino, o índice vale 1 por construção:
+    # todo o período pago observado está dentro da janela recente.
     df["ritmo_recente"] = df["pct_ultimos_30d"] / (df["dias_assinante_janela"].clip(upper=30) / df["dias_assinante_janela"])
     ultimo = hist.groupby("user_id")["inicio"].max().reindex(ids)
     df["dias_sem_treinar"] = ((fim_corte - ultimo).dt.days).fillna(LIMITE_DIAS_SEM_TREINO).clip(upper=LIMITE_DIAS_SEM_TREINO)
