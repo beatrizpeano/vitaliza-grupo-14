@@ -37,7 +37,7 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 Os notebooks registram Python 3.10.8. Use Python 3.10 e execute os comandos a partir da raiz do repositório.
 
 1. Clone o repositório com acesso autorizado e entre na pasta do projeto.
-2. Crie `dados/brutos/` e coloque nela os arquivos CSV e `atividades.parquet` do data room, diretamente nessa pasta, sem renomear ou alterar os originais. Preserve também a subpasta `heatmaps/` do material recebido. Os dados não são versionados no Git.
+2. Crie `dados/brutos/` e coloque nela os arquivos CSV e `atividades.parquet` do data room, diretamente nessa pasta, sem renomear ou alterar os originais. Organize os heatmaps recebidos em `dados/brutos/heatmaps_90d/`, separados por data. Os dados não são versionados no Git.
 3. Crie e ative um ambiente virtual:
 
 ```bash
