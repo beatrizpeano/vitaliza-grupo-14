@@ -13,7 +13,7 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
-| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | XGBoost treinado na coorte de 30/06 (saída em jul–set), score de todos os ativos em 30/09, threshold por custo e três clientes reais para o Slide 4. |
+| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | Chance de sair em 60 dias, com separação no tempo (treino jan–mar, validação mai, teste jul): quatro modelos comparados, threshold por plano escolhido na validação, score dos ativos em 30/09 e três clientes reais para o Slide 4. |
 | 5 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
 | 6 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
 

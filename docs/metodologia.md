@@ -32,13 +32,15 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 
 ## Modelo de saída
 
-[Notebook 04](../notebooks/04_modelo_saida.ipynb). **Desenho:** treino e teste na coorte de 30/06/2026 (14.059 ativos; resposta = fim da assinatura em jul–set, 16,7%), com variáveis calculadas só até 30/06; aplicação aos 14.753 ativos de 30/09 para estimar a saída em out–dez. Todas as features do notebook 02 entram (one-hot nas categóricas); separação 70/30 estratificada; XGBoost raso com early stopping e duas referências (regra "renovação desligada" e regressão logística).
+[Notebook 04](../notebooks/04_modelo_saida.ipynb). **Pergunta:** a chance de cada assinante sair nos 60 dias seguintes ao corte (até 29/11/2026), como pede o enunciado.
 
-**Avaliação:** AUC-ROC 0,90 e AUC-PR 0,72 no teste (acaso: 0,17); validação cruzada 0,90 ± 0,005. Como o anual só sai na renovação e quem desligou a renovação já avisou, a medida honesta de antecipação é a AUC no grupo difícil (mensais e anuais que renovam no trimestre, com renovação ligada): 0,66. Sem as variáveis de contrato, a AUC geral cai para 0,77.
+**Desenho, com separação no tempo:** coortes de fim de mês, com variáveis calculadas só até a data (`src/features.py`) e resposta = fim da assinatura nos 60 dias seguintes. Treino 31/01, 28/02 e 31/03/2026 (42.076 linhas, 14,0% de saída); validação 31/05 (14.102; 12,1%); teste 31/07 (14.032; 10,5%). Uma coorte só entra num papel se a resposta dela era conhecida antes da coorte seguinte. O modelo final é refeito com as sete coortes de 31/01 a 31/07 e aplicado aos 14.753 ativos de 30/09. Os segmentos são ajustados em cada coorte, na própria data, com o procedimento do notebook 03.
 
-**Threshold:** 0,40, primeiro ponto acima do equilíbrio p* = custo ÷ (reversão × LTV) = 0,36, com LTV calculado com a receita e o churn mensal do próprio grupo. Custo por ação (R$ 30) e reversão (20%) são premissas.
+**Modelos:** regra "renovação desligada", regressão logística, árvore de decisão (profundidade 4), Random Forest e XGBoost, todos com semente fixa e um núcleo. O XGBoost tem a maior AUC-PR na validação (0,71) e é o escolhido. No teste: AUC 0,93 e AUC-PR 0,75 (logística 0,92 e 0,72; acaso 0,5 e 0,10). Como o anual só sai na renovação e quem desligou a renovação já avisou, a medida honesta de antecipação é a AUC no grupo difícil (mensais e anuais que renovam em 60 dias, com renovação ligada): 0,68. Sem as variáveis de contrato, a AUC cai para 0,81.
 
-**Limites:** uma só coorte, sem validação em outro período; premissas de custo e reversão não medidas; o modelo se apoia sobretudo no calendário do contrato (plano, tempo de casa, renovação), e importância não é causa.
+**Threshold:** escolhido na validação, por plano, pelo maior valor líquido = VP × reversão × LTV − marcados × custo. Custos da seção 03 do enunciado (oferta + contato), LTV pela margem (R$ 352) e reversão de 20% (premissa). Resultado: 0,40 no anual e 0,70 no mensal, acima dos pontos de equilíbrio (0,36 e 0,52). No teste: precisão 96% e recall 53%; quase todos os marcados já tinham desligado a renovação.
+
+**Limites:** coortes só de 2026; o score superestima a saída quando ela cai (0,145 contra 0,105 no teste); a reversão ainda é premissa; o modelo se apoia sobretudo no calendário do contrato (próxima cobrança e renovação), e importância não é causa.
 
 ## Entregas
 
