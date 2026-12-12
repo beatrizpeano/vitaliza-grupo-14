@@ -48,6 +48,7 @@ Proporções e origem principal ficam ausentes quando não há treino. Contagens
 
 - `saiu_jul_set`: na coorte de junho, fim da assinatura até 30/09/2026; desfecho, não variável de agrupamento.
 - `social`: log(1 + seguidores + seguindo + posts_90d) na matriz de sensibilidade; não integra o modelo principal.
+- Receita mensal equivalente bruta e líquida: ver o [método de vínculo das cobranças](metodologia.md#receita-mensal-equivalente-por-segmento). As taxas e as situações de cobertura também saem no resumo do notebook 03.
 - `segmento`: Recém-chegados por regra de tempo de casa; demais por K-means, conforme [metodologia](metodologia.md).
 
 No agrupamento, as cinco variáveis são treinos_semana, sessoes_app_mes, dias_sem_treinar, ritmo_recente e pct_ar_livre. As quatro primeiras passam por log(1+x); ritmo ausente vira zero e pct_ar_livre ausente recebe a mediana da base do K-means. Todas são padronizadas. Os dados descritivos originais não são substituídos por essas imputações.

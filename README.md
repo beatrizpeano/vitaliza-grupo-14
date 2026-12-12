@@ -13,7 +13,8 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
-| 4 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Síntese, personas, resultados e metodologia. |
+| 4 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
+| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Síntese, personas, resultados e metodologia. |
 
 ## Estrutura do projeto
 
@@ -68,6 +69,8 @@ python -m jupyterlab
 
 ```bash
 python src/relatorio_segmentacao.py
+python src/relatorio_executivo.py
+python -m unittest discover -s tests
 ```
 
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.

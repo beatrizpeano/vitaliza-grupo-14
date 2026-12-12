@@ -23,3 +23,14 @@ Recém-chegados são assinantes com menos de três meses de casa (dias/30,44). N
 ## Estado da revisão
 
 Esta documentação descreve a implementação existente e o ajuste do filtro interno. A reprodução integral dos notebooks em ambiente limpo ainda está pendente. Não foram alterados cálculos de segmentação neste bloco documental.
+
+## Receita mensal equivalente por segmento
+
+Selecionamos a última ocorrência de início ou renovação do contrato vigente até o corte. Vinculamos a cobrança aprovada pela conta, pelo canal e pela data local de Brasília. Um registro ambíguo ou sem vínculo impede a publicação automática dos totais. A anuidade efetivamente cobrada é dividida por 12. O líquido aplica 15% para lojas, 3,5% para cartão e 0,99% para Pix Automático. Uma reversão integral comprovada pela cobrança negativa e pelo evento no mesmo dia recebe receita equivalente zero. O total conserva a regra da base ativa.
+
+O notebook 03 também compara a saída dos Adormecidos por plano com um agrupamento ajustado somente em junho, como teste de robustez da classificação retrospectiva de setembro. A comparação é descritiva e depende das oportunidades de expiração no trimestre.
+
+## Entregas
+
+- [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
+- [Relatório técnico](../saidas/relatorio_segmentacao_vitaliza.docx) com método, diagnósticos e perfis completos.

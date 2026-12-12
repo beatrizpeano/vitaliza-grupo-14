@@ -40,6 +40,10 @@ def p(x, casas=0):
     return f"{x:.{casas}f}%".replace(".", ",")
 
 
+def moeda(x):
+    return f"{x:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
 def d(x, casas=1):
     return f"{x:.{casas}f}".replace(".", ",")
 
@@ -285,7 +289,7 @@ def cartao(doc, seg):
 
     if seg == "Recém-chegados":
         ritmo = (f"{d(s['treinos/semana (mediana)'])} treinos por semana desde que assinaram (mediana, só o período pago, sem o teste grátis), "
-                 f"no ritmo dos grupos engajados. ")
+                 f"com diferenças de uso dentro do próprio grupo. ")
     elif seg == "Adormecidos":
         ritmo = (f"{d(s['treinos/semana (mediana)'])} treino por semana (mediana) e {n(s['dias sem treinar (mediana)'])} dias sem treinar. "
                  f"{p(s['sem treino no período pago (%)'])} não treinaram nenhuma vez em jul–set. ")
@@ -370,7 +374,7 @@ def montar():
     paragrafo(doc, "Milena Carvalho, Beatriz Peano, Luisa Hauck e Vitor Lima", tam=9.5, cor=TINTA_2, depois=14)
 
     # 1. resumo executivo
-    doc.add_heading("1. Resumo executivo", level=1)
+    doc.add_heading("1. Cinco perfis descrevem o uso da Vitaliza", level=1)
     ad, rc, ar, ec, es = S["Adormecidos"], S["Recém-chegados"], S["Ao ar livre"], S["Em casa"], S["Esporádicos"]
     aa = R["anuais_adormecidos"]
     rv = R["revisao"]; pub = rv["publico_out_dez"]; rcp = rv["recem_por_comportamento"]
@@ -387,24 +391,33 @@ def montar():
                   f"{n(ad['dias sem treinar (mediana)'])} dias parados. Os dois grupos concentram a renovação desligada "
                   f"({p(es['renovação desligada em 30/09 (%)'])} e {p(ad['renovação desligada em 30/09 (%)'])}).",
              "Um em cada quatro assinantes treina pouco ou parou.")
-    marcador(doc, f" {p(ad['plano anual (%)'])} dos Adormecidos são anuais. O mensal que para de treinar sai logo: entre quem tinha esse perfil em 30/06, "
+    marcador(doc, f" {p(ad['plano anual (%)'])} dos Adormecidos são anuais. Entre os assinantes com esse perfil em 30/06, "
                   f"{p(100 * aa['saida_mensal'])} dos mensais saíram no trimestre seguinte, contra {p(100 * aa['saida_anual'])} dos anuais. Parte da receita do anual vem de "
-                  "pessoas que já pararam de usar o app e só ficam até a renovação.", "Quem para e fica é quase sempre anual.")
+                  "pessoas que já pararam de usar o app e só ficam até a renovação.", "A saída observada entre Adormecidos foi maior no mensal.")
     marcador(doc, f" {n(es['anuais que renovam em out-dez (n)'])} Esporádicos e {n(ad['anuais que renovam em out-dez (n)'])} Adormecidos anuais renovam entre outubro e dezembro de 2026, "
                   f"e {n(pub['Esporádicos']['ja_desligaram'])} e {n(pub['Adormecidos']['ja_desligaram'])} deles já desligaram a renovação. "
                   "Quem paga pela loja continua assinante entre o aviso de renovação desligada e a expiração: é nesse intervalo que o CRM pode agir.",
              "Há uma janela de ação com data e tamanho conhecidos.")
     marcador(doc, f" Os Recém-chegados ({n(rc['assinantes'])}, {p(rc['% da base'])}) treinam {d(rc['treinos/semana (mediana)'])} vezes por semana desde que assinaram, "
-                  f"no ritmo dos grupos engajados, mas abrem menos o app ({d(rc['aberturas do app/mês (mediana)'], 0)} vezes por mês) e ainda têm rede pequena. "
+                  f"e abrem menos o app que os grupos engajados ({d(rc['aberturas do app/mês (mediana)'], 0)} vezes por mês) e ainda têm rede pequena. "
                   f"Perfis iguais saíram {p(rc['saída jul-set de perfis iguais em 30/06 (%)'])} no trimestre ({p(rc['  só plano mensal (%)'])} entre os mensais). "
                   f"O grupo não é homogêneo: {p(100 * (rcp['Esporádicos']['% dos Recém-chegados'] + rcp['Adormecidos']['% dos Recém-chegados']))} já treinam como Esporádicos ou Adormecidos. "
                   "A hipótese é que ainda não criaram vínculo com o app, o que o tempo de casa e a rede pequena sugerem, mas não comprovam.",
-             "Quem acabou de chegar treina, mas ainda não criou vínculo.")
+             "Os Recém-chegados já treinam e têm perfis de uso diferentes.")
     idades = [S[sg]["idade (mediana)"] for sg in ORDEM]; mulheres = [S[sg]["mulheres (%)"] for sg in ORDEM]; loja = [S[sg]["paga pela loja (%)"] for sg in ORDEM]
     marcador(doc, f" Idade mediana ({d(min(idades))} a {d(max(idades))} anos), sexo ({p(min(mulheres))} a {p(max(mulheres))} de mulheres) e canal de cobrança "
                   f"({p(min(loja))} a {p(max(loja))} pagando pela loja) são praticamente iguais nos cinco grupos. Esses atributos não servem para diferenciar a comunicação.",
              "O que não diferencia os grupos.")
 
+    robustez = aa["modelo_ajustado_em_junho"]
+    mensais, anuais = robustez["mensal"], robustez["anual"]
+    paragrafo(doc, f"Na checagem ajustada somente com os dados de junho, saíram "
+                   f"{n(mensais['saidas'])} de {n(mensais['assinantes'])} Adormecidos mensais "
+                   f"e {n(anuais['saidas'])} de {n(anuais['assinantes'])} anuais em jul-set. "
+                   "A diferença é observacional e os contratos anuais têm menos oportunidades de expirar no trimestre.")
+    paragrafo(doc, f"Receita mensal equivalente no corte: R$ {moeda(BASE['receita_bruta_mes'])} bruta "
+                   f"e R$ {moeda(BASE['receita_liq_mes'])} líquida de taxas. "
+                   "O executivo separado está em saidas/relatorio_executivo_vitaliza.pdf.")
     doc.add_heading("Resumo dos segmentos", level=2)
     linhas = []
     for sg in ORDEM:
@@ -628,9 +641,7 @@ def montar():
         ("Aberturas do app com o teste grátis. ", f"O uso do app vem por mês. No mês da assinatura, entram as aberturas da semana de teste grátis: "
                                                   f"vale para {n(R['revisao']['app_teste']['teste_no_mesmo_mes'])} Recém-chegados. Os treinos não têm esse problema, porque têm data e hora."),
         ("Texto e imagem ainda não entraram. ", "Objetivos declarados no cadastro, posts, mensagens ao suporte e mapas de calor serão lidos no objetivo 5 e podem refinar as personas."),
-        ("Receita aproximada. ", "Usa preço cheio e as taxas de cada canal; o anual é dividido por 12. Não é caixa recebido no mês nem lucro, e não desconta o custo de servir. "
-                                  "O preço cheio pode superestimar a receita de quem entrou no anual promocional: os pagamentos trazem os valores com cupom e permitem "
-                                  "investigar o preço efetivo, mas esse ajuste não entrou nesta estimativa."),
+        ("Receita mensal equivalente. ", "Usa o valor efetivo da cobrança vinculada ao evento do contrato vigente, com desconto quando aplicado e anuidade dividida por 12. O total líquido desconta a taxa de cobrança. Uma cobrança integralmente revertida teve valor zero. Caixa do mês, lucro e previsão de renovação são outras métricas."),
         ("Dados tratados. ", "Horários do Garmin convertidos de UTC, nomes de treino unificados, idades impossíveis descartadas e registros posteriores ao corte excluídos. Tudo está registrado em decisoes.md."),
     ]:
         marcador(doc, b_, a_)

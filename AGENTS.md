@@ -1,8 +1,7 @@
 # Projeto Vitaliza · grupo 14
 
 ## O case
-A Vitaliza é um app de assinatura para quem treina. O grupo estuda a saída de assinantes:
-quem sai, por quê e em quem vale a pena agir. Enunciado e dicionário de dados estão em docs/.
+A Vitaliza é um app de assinatura para quem treina. O grupo caracteriza os assinantes pagantes: quem são, como treinam e como usam o aplicativo. A saída histórica e a receita complementam esse retrato. Enunciado e dicionário de dados estão em docs/.
 
 ## Os dados
 - Os arquivos originais estão em dados/brutos/. Nunca altere, mova ou apague esses arquivos.
