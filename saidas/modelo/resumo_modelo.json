@@ -25,9 +25,9 @@
    "modelo_final": 98388,
    "aplicacao": 14753
   },
-  "variaveis": 59,
+  "variaveis": 58,
   "modelo_escolhido": "XGBoost",
-  "arvores_xgboost": 426
+  "arvores_xgboost": 406
  },
  "coortes": {
   "2026-01-31": {
@@ -97,35 +97,35 @@
    "saida_observada": 0.12076301233867537
   },
   "Regressão logística": {
-   "auc_roc": 0.9092390295146735,
-   "auc_pr": 0.690693188989654,
-   "brier": 0.059589827774253,
-   "auc_roc_grupo_dificil": 0.6513825407630716,
-   "score_medio": 0.13476834395104956,
+   "auc_roc": 0.906305117989882,
+   "auc_pr": 0.6827168678215398,
+   "brier": 0.0599699833928083,
+   "auc_roc_grupo_dificil": 0.6397627226128905,
+   "score_medio": 0.1348710880820608,
    "saida_observada": 0.12076301233867537
   },
   "Árvore de decisão": {
-   "auc_roc": 0.8933534218967235,
-   "auc_pr": 0.6139461777744355,
-   "brier": 0.06060557228960661,
-   "auc_roc_grupo_dificil": 0.5875713477178232,
-   "score_medio": 0.1294820865758981,
+   "auc_roc": 0.8922303131202642,
+   "auc_pr": 0.604856121529733,
+   "brier": 0.0606738982687417,
+   "auc_roc_grupo_dificil": 0.5831532757074411,
+   "score_medio": 0.1292979665572154,
    "saida_observada": 0.12076301233867537
   },
   "Random Forest": {
-   "auc_roc": 0.9104439265625621,
-   "auc_pr": 0.6967255427205897,
-   "brier": 0.06123777824430067,
-   "auc_roc_grupo_dificil": 0.6550384650781356,
-   "score_medio": 0.13590382598917924,
+   "auc_roc": 0.9085445632655486,
+   "auc_pr": 0.6926492806481693,
+   "brier": 0.06165516461440201,
+   "auc_roc_grupo_dificil": 0.6475101374399513,
+   "score_medio": 0.1364002016877188,
    "saida_observada": 0.12076301233867537
   },
   "XGBoost": {
-   "auc_roc": 0.9150958653731901,
-   "auc_pr": 0.706964739016431,
-   "brier": 0.0585940431117606,
-   "auc_roc_grupo_dificil": 0.6711016918523786,
-   "score_medio": 0.13651402294635773,
+   "auc_roc": 0.9126153175556323,
+   "auc_pr": 0.7023023465562944,
+   "brier": 0.05880186759324162,
+   "auc_roc_grupo_dificil": 0.6613523119473684,
+   "score_medio": 0.13600406050682068,
    "saida_observada": 0.12076301233867537
   }
  },
@@ -139,35 +139,35 @@
    "saida_observada": 0.10468928164196123
   },
   "Regressão logística": {
-   "auc_roc": 0.9200945410759451,
-   "auc_pr": 0.7164008792422233,
-   "brier": 0.049810074884674725,
-   "auc_roc_grupo_dificil": 0.6519316625415057,
-   "score_medio": 0.14367565109294086,
+   "auc_roc": 0.9190074671714463,
+   "auc_pr": 0.7134099262757869,
+   "brier": 0.04991492431230145,
+   "auc_roc_grupo_dificil": 0.6466888470276488,
+   "score_medio": 0.14391508510972753,
    "saida_observada": 0.10468928164196123
   },
   "Árvore de decisão": {
-   "auc_roc": 0.9160909208196544,
-   "auc_pr": 0.6784503196857303,
-   "brier": 0.04803600792949133,
-   "auc_roc_grupo_dificil": 0.6273939396710438,
-   "score_medio": 0.13662487402243215,
+   "auc_roc": 0.9159372772120278,
+   "auc_pr": 0.675816896011057,
+   "brier": 0.048005346161654854,
+   "auc_roc_grupo_dificil": 0.6266736875688373,
+   "score_medio": 0.1369062556996601,
    "saida_observada": 0.10468928164196123
   },
   "Random Forest": {
-   "auc_roc": 0.9258522072579929,
-   "auc_pr": 0.741202582669855,
-   "brier": 0.05136795667473699,
-   "auc_roc_grupo_dificil": 0.6744229346761444,
-   "score_medio": 0.14545702299398516,
+   "auc_roc": 0.9249908168751887,
+   "auc_pr": 0.7379782640151922,
+   "brier": 0.05167716198172984,
+   "auc_roc_grupo_dificil": 0.6701189489170943,
+   "score_medio": 0.1458204072469154,
    "saida_observada": 0.10468928164196123
   },
   "XGBoost": {
-   "auc_roc": 0.9275711679303769,
-   "auc_pr": 0.7450264805221793,
-   "brier": 0.04892933310117581,
-   "auc_roc_grupo_dificil": 0.6790438008786797,
-   "score_medio": 0.14520052075386047,
+   "auc_roc": 0.9272077172168676,
+   "auc_pr": 0.7436576242664679,
+   "brier": 0.048770499811291564,
+   "auc_roc_grupo_dificil": 0.6769437535307721,
+   "score_medio": 0.14431500434875488,
    "saida_observada": 0.10468928164196123
   },
   "Acaso (taxa de saída)": {
@@ -184,198 +184,202 @@
    "assinantes": 6941.0,
    "saidas": 10.0,
    "saida": 0.0014407145944388417,
-   "score_medio": 0.0013124258257448673,
+   "score_medio": 0.0012973867123946548,
    "% das saídas": 0.0068073519400953025
   },
   "anual · renova em 60 dias · renovação desligada": {
    "assinantes": 546.0,
    "saidas": 525.0,
    "saida": 0.9615384615384616,
-   "score_medio": 0.9564189910888672,
+   "score_medio": 0.9559941291809082,
    "% das saídas": 0.3573859768550034
   },
   "anual · renova em 60 dias · renovação ligada": {
    "assinantes": 799.0,
    "saidas": 90.0,
    "saida": 0.11264080100125157,
-   "score_medio": 0.13637283444404602,
+   "score_medio": 0.13497141003608704,
    "% das saídas": 0.06126616746085772
   },
   "mensal · renovação desligada": {
    "assinantes": 235.0,
    "saidas": 232.0,
    "saida": 0.9872340425531915,
-   "score_medio": 0.9873808026313782,
+   "score_medio": 0.9869776368141174,
    "% das saídas": 0.15793056501021102
   },
   "mensal · renovação ligada": {
    "assinantes": 5511.0,
    "saidas": 612.0,
    "saida": 0.1110506260206859,
-   "score_medio": 0.21142132580280304,
+   "score_medio": 0.20944805443286896,
    "% das saídas": 0.41660993873383256
   }
  },
  "sem_variaveis_de_contrato": {
-  "arvores": 814.0,
-  "auc_roc": 0.8127425522134948,
-  "auc_pr": 0.4826402888617687,
-  "brier": 0.07482030652847828,
-  "auc_roc_grupo_dificil": 0.6499821175284799,
-  "score_medio": 0.15512840449810028,
+  "arvores": 553.0,
+  "auc_roc": 0.8124391934629047,
+  "auc_pr": 0.4815581804908414,
+  "brier": 0.07488039032102146,
+  "auc_roc_grupo_dificil": 0.6503767257601067,
+  "score_medio": 0.15617059171199799,
   "saida_observada": 0.10468928164196123
  },
  "importancia_top10": {
-  "dias_ate_renovacao": 0.23466505937373108,
-  "renovacao_desligada": 0.09338687135286076,
-  "dias_sem_treinar": 0.01561007674485999,
-  "tempo_casa_meses": 0.012033954722521046,
-  "renova_60d": 0.009857352300430212,
-  "curtidas_90d": 0.005118664829192654,
-  "plano": 0.0026389095622459504,
-  "ritmo_recente": 0.0022586829499809504,
-  "canal_aquisicao": 0.0015894405470762373,
-  "canal_cobranca": 0.001112990934132907
+  "dias_ate_renovacao": 0.23700929073765026,
+  "renovacao_desligada": 0.09386768291622338,
+  "dias_sem_treinar": 0.017290012862064264,
+  "tempo_casa_meses": 0.012697415509155773,
+  "renova_60d": 0.010151011807230836,
+  "plano": 0.0046871622705702,
+  "posts_90d": 0.003380538667823485,
+  "ritmo_recente": 0.001961945694313361,
+  "canal_aquisicao": 0.0017861184531255958,
+  "canal_cobranca": 0.0010714792544283646
  },
  "premissas": {
-  "Receita líquida por assinante (R$/mês)": {
-   "valor": 27.4859901969091,
-   "origem": "resumo_segmentos.json: receita_liq_mes ÷ ativos (notebook 03)"
+  "LTV pela margem · mensal (R$)": {
+   "valor": 246.6222532723801,
+   "origem": "saidas/uplift/ltv_por_plano.csv (PR #7)"
   },
-  "Custo de servir (R$/mês)": {
-   "valor": 4.2,
-   "origem": "enunciado, seção 03"
+  "LTV pela margem · anual (R$)": {
+   "valor": 620.9410897563658,
+   "origem": "saidas/uplift/ltv_por_plano.csv (PR #7)"
   },
-  "Churn mensal médio jan–set/2026": {
-   "valor": 0.06615494141460938,
-   "origem": "serie_mensal.parquet, recorte total (notebook 01)"
+  "Reversão do cupom · mensal": {
+   "valor": 0.3867203219315892,
+   "origem": "uplift ÷ saída do controle, campanha de agosto (PR #7)"
   },
-  "LTV pela margem (R$)": {
-   "valor": 351.9916985636801,
-   "origem": "(receita − custo de servir) ÷ churn mensal"
-  },
-  "Taxa de reversão": {
-   "valor": 0.2,
-   "origem": "premissa, a medir com a campanha de agosto"
+  "Reversão do cupom · anual": {
+   "valor": 0.0,
+   "origem": "efeito não significativo na campanha: zero"
   }
  },
  "custo_e_p_eq": {
   "mensal · WhatsApp": {
    "custo": 36.309999999999995,
-   "p_eq": 0.5157792093984714
+   "p_eq": 0.3807123743075927
   },
   "mensal · CS": {
    "custo": 53.91,
-   "p_eq": 0.7657851054439988
+   "p_eq": 0.5652493555197555
   },
   "anual · WhatsApp": {
    "custo": 25.4,
-   "p_eq": 0.36080396361115874
+   "p_eq": null
   },
   "anual · CS": {
    "custo": 43.0,
-   "p_eq": 0.6108098596566861
+   "p_eq": null
   }
  },
  "threshold": {
-  "mensal": 0.7,
-  "anual": 0.4
+  "mensal": 0.5,
+  "anual": null
+ },
+ "reversao": {
+  "mensal": 0.3867203219315892,
+  "anual": 0.0
+ },
+ "ltv": {
+  "anual": 620.9410897563658,
+  "mensal": 246.6222532723801
  },
  "no_threshold_teste": {
   "todos": {
    "mensal": {
     "assinantes": 5746.0,
     "saídas": 844.0,
-    "marcados": 244.0,
-    "VP": 237.0,
-    "FP": 7.0,
-    "valor líquido (R$)": 7824.7665119184385,
-    "precisão": 0.9713114754098361,
-    "recall": 0.28080568720379145
+    "marcados": 325.0,
+    "VP": 263.0,
+    "FP": 62.0,
+    "valor líquido (R$)": 13282.569178600044,
+    "precisão": 0.8092307692307692,
+    "recall": 0.31161137440758296
    },
    "anual": {
     "assinantes": 8286.0,
     "saídas": 625.0,
-    "marcados": 563.0,
-    "VP": 536.0,
-    "FP": 27.0,
-    "valor líquido (R$)": 23433.31008602651,
-    "precisão": 0.9520426287744227,
-    "recall": 0.8576
+    "marcados": 0.0,
+    "VP": 0.0,
+    "FP": 0.0,
+    "valor líquido (R$)": 0.0,
+    "precisão": null,
+    "recall": 0.0
    },
    "total": {
     "assinantes": 14032.0,
     "saídas": 1469.0,
-    "marcados": 807.0,
-    "VP": 773.0,
-    "FP": 34.0,
-    "valor líquido (R$)": 31258.07659794495,
-    "precisão": 0.9578686493184635,
-    "recall": 0.5262083049693669
+    "marcados": 325.0,
+    "VP": 263.0,
+    "FP": 62.0,
+    "valor líquido (R$)": 13282.569178600044,
+    "precisão": 0.8092307692307692,
+    "recall": 0.17903335602450646
    }
   },
   "Esporádicos + Adormecidos": {
    "mensal": {
     "assinantes": 665.0,
     "saídas": 149.0,
-    "marcados": 64.0,
-    "VP": 63.0,
-    "FP": 1.0,
-    "valor líquido (R$)": 2111.2554019023696,
-    "precisão": 0.984375,
-    "recall": 0.4228187919463087
+    "marcados": 86.0,
+    "VP": 72.0,
+    "FP": 14.0,
+    "valor líquido (R$)": 3744.256277031191,
+    "precisão": 0.8372093023255814,
+    "recall": 0.48322147651006714
    },
    "anual": {
     "assinantes": 3337.0,
     "saídas": 552.0,
-    "marcados": 522.0,
-    "VP": 498.0,
-    "FP": 24.0,
-    "valor líquido (R$)": 21799.573176942537,
-    "precisão": 0.9540229885057471,
-    "recall": 0.9021739130434783
+    "marcados": 0.0,
+    "VP": 0.0,
+    "FP": 0.0,
+    "valor líquido (R$)": 0.0,
+    "precisão": null,
+    "recall": 0.0
    },
    "total": {
     "assinantes": 4002.0,
     "saídas": 701.0,
-    "marcados": 586.0,
-    "VP": 561.0,
-    "FP": 25.0,
-    "valor líquido (R$)": 23910.828578844907,
-    "precisão": 0.9573378839590444,
-    "recall": 0.8002853067047075
+    "marcados": 86.0,
+    "VP": 72.0,
+    "FP": 14.0,
+    "valor líquido (R$)": 3744.256277031191,
+    "precisão": 0.8372093023255814,
+    "recall": 0.10271041369472182
    }
   },
   "grupo difícil": {
    "mensal": {
     "assinantes": 5511.0,
     "saídas": 612.0,
-    "marcados": 9.0,
-    "VP": 5.0,
-    "FP": 4.0,
-    "valor líquido (R$)": 25.20169856368011,
-    "precisão": 0.5555555555555556,
-    "recall": 0.008169934640522876
+    "marcados": 90.0,
+    "VP": 31.0,
+    "FP": 59.0,
+    "valor líquido (R$)": -311.31104738934846,
+    "precisão": 0.34444444444444444,
+    "recall": 0.05065359477124183
    },
    "anual": {
     "assinantes": 799.0,
     "saídas": 90.0,
-    "marcados": 16.0,
-    "VP": 10.0,
-    "FP": 6.0,
-    "valor líquido (R$)": 297.5833971273602,
-    "precisão": 0.625,
-    "recall": 0.1111111111111111
+    "marcados": 0.0,
+    "VP": 0.0,
+    "FP": 0.0,
+    "valor líquido (R$)": 0.0,
+    "precisão": null,
+    "recall": 0.0
    },
    "total": {
     "assinantes": 6310.0,
     "saídas": 702.0,
-    "marcados": 25.0,
-    "VP": 15.0,
-    "FP": 10.0,
-    "valor líquido (R$)": 322.7850956910403,
-    "precisão": 0.6,
-    "recall": 0.021367521367521368
+    "marcados": 90.0,
+    "VP": 31.0,
+    "FP": 59.0,
+    "valor líquido (R$)": -311.31104738934846,
+    "precisão": 0.34444444444444444,
+    "recall": 0.04415954415954416
    }
   }
  },
@@ -383,145 +387,146 @@
   "Ao ar livre": {
    "assinantes": 3874.0,
    "saída": 0.06427465152297367,
-   "auc_roc": 0.8654036837003186,
-   "% marcados": 0.019359834796076406,
-   "precisão": 0.9333333333333333,
-   "recall": 0.28112449799196787
+   "auc_roc": 0.8688170613488437,
+   "% marcados": 0.021683014971605574,
+   "precisão": 0.7023809523809523,
+   "recall": 0.23694779116465864
   },
   "Em casa": {
    "assinantes": 3653.0,
    "saída": 0.062414453873528605,
-   "auc_roc": 0.875663977461903,
-   "% marcados": 0.019983575143717493,
-   "precisão": 0.9452054794520548,
-   "recall": 0.3026315789473684
+   "auc_roc": 0.8689076706364451,
+   "% marcados": 0.017793594306049824,
+   "precisão": 0.7538461538461538,
+   "recall": 0.2149122807017544
   },
   "Esporádicos": {
    "assinantes": 1935.0,
    "saída": 0.14108527131782947,
-   "auc_roc": 0.9602006497313356,
-   "% marcados": 0.10180878552971576,
-   "precisão": 0.9543147208121827,
-   "recall": 0.6886446886446886
+   "auc_roc": 0.9603615397839224,
+   "% marcados": 0.014470284237726097,
+   "precisão": 0.8928571428571429,
+   "recall": 0.09157509157509157
   },
   "Adormecidos": {
    "assinantes": 2067.0,
    "saída": 0.20706337687469764,
-   "auc_roc": 0.991590068026435,
-   "% marcados": 0.18819545234639573,
-   "precisão": 0.9588688946015425,
-   "recall": 0.8714953271028038
+   "auc_roc": 0.9917418872916584,
+   "% marcados": 0.028059990324141266,
+   "precisão": 0.8103448275862069,
+   "recall": 0.10981308411214953
   },
   "Recém-chegados": {
    "assinantes": 2503.0,
    "saída": 0.11626048741510188,
-   "auc_roc": 0.8535743802936809,
-   "% marcados": 0.029165001997602878,
-   "precisão": 1.0,
-   "recall": 0.2508591065292096
+   "auc_roc": 0.8520021998098469,
+   "% marcados": 0.03595685177786656,
+   "precisão": 0.9222222222222223,
+   "recall": 0.2852233676975945
   }
  },
  "aplicacao_30_09": {
   "Ao ar livre": {
    "ativos": 4358.0,
-   "score_medio": 0.08886340260505676,
-   "acima": 50.0,
-   "% acima": 0.011473152822395595,
-   "acima com renovação ligada": 2.0,
+   "score_medio": 0.08802709728479385,
+   "acima": 44.0,
+   "% acima": 0.010096374483708122,
+   "acima com renovação ligada": 9.0,
    "acima · anual que não renova em 60 dias": 0.0
   },
   "Em casa": {
    "ativos": 3808.0,
-   "score_medio": 0.08293899893760681,
-   "acima": 68.0,
-   "% acima": 0.017857142857142856,
-   "acima com renovação ligada": 1.0,
+   "score_medio": 0.08223883807659149,
+   "acima": 54.0,
+   "% acima": 0.014180672268907563,
+   "acima com renovação ligada": 5.0,
    "acima · anual que não renova em 60 dias": 0.0
   },
   "Esporádicos": {
    "ativos": 1785.0,
-   "score_medio": 0.15618069469928741,
-   "acima": 219.0,
-   "% acima": 0.1226890756302521,
+   "score_medio": 0.1561206430196762,
+   "acima": 8.0,
+   "% acima": 0.004481792717086834,
    "acima com renovação ligada": 0.0,
    "acima · anual que não renova em 60 dias": 0.0
   },
   "Adormecidos": {
    "ativos": 1765.0,
-   "score_medio": 0.19453391432762146,
-   "acima": 315.0,
-   "% acima": 0.17847025495750707,
-   "acima com renovação ligada": 12.0,
-   "acima · anual que não renova em 60 dias": 3.0
+   "score_medio": 0.19427524507045746,
+   "acima": 20.0,
+   "% acima": 0.0113314447592068,
+   "acima com renovação ligada": 8.0,
+   "acima · anual que não renova em 60 dias": 0.0
   },
   "Recém-chegados": {
    "ativos": 3037.0,
-   "score_medio": 0.1461522877216339,
-   "acima": 64.0,
-   "% acima": 0.02107342772472835,
-   "acima com renovação ligada": 0.0,
+   "score_medio": 0.14636413753032684,
+   "acima": 66.0,
+   "% acima": 0.021731972341126112,
+   "acima com renovação ligada": 2.0,
    "acima · anual que não renova em 60 dias": 0.0
   },
   "total": {
    "ativos": 14753.0,
-   "score_medio": 0.1199144497513771,
-   "acima": 716.0,
-   "% acima": 0.048532501864027654,
-   "acima com renovação ligada": 15.0,
-   "acima · anual que não renova em 60 dias": 3.0
+   "score_medio": 0.1194920763373375,
+   "acima": 192.0,
+   "% acima": 0.013014302175828645,
+   "acima com renovação ligada": 24.0,
+   "acima · anual que não renova em 60 dias": 0.0
   }
  },
+ "anuais_score_040_sem_oferta_paga": 548,
  "capacidade": {
-  "acima_threshold": 716,
-  "whatsapp_outubro": 716,
+  "acima_threshold": 192,
+  "whatsapp_outubro": 192,
   "whatsapp_novembro": 0,
-  "reversao_extra_para_cs": 0.05108132213354111
+  "reversao_extra_para_cs": 0.07644447782464088
  },
  "tres_clientes": [
   {
-   "user_id": "u_3b1db5fe",
+   "user_id": "u_6fafd128",
    "segmento": "Adormecidos",
-   "score": 0.9961360096931458,
-   "threshold": 0.7,
+   "score": 0.995209276676178,
+   "threshold": 0.5,
    "acima": true,
    "plano": "mensal",
    "renovacao_desligada": true,
-   "dias_ate_renovacao": 5.0,
-   "tempo_casa_meses": 3.843626806833114,
-   "treinos_semana": 1.2444444444444445,
-   "dias_sem_treinar": 37.0,
-   "sessoes_app_mes": 8.333333333333334,
+   "dias_ate_renovacao": 6.0,
+   "tempo_casa_meses": 7.752956636005256,
+   "treinos_semana": 1.1666666666666665,
+   "dias_sem_treinar": 31.0,
+   "sessoes_app_mes": 1.6666666666666667,
    "ritmo_recente": 0.0
   },
   {
-   "user_id": "u_3b4da7fc",
+   "user_id": "u_7541efb8",
    "segmento": "Esporádicos",
-   "score": 0.3679078221321106,
-   "threshold": 0.4,
+   "score": 0.47948554158210754,
+   "threshold": 0.5,
    "acima": false,
-   "plano": "anual",
+   "plano": "mensal",
    "renovacao_desligada": false,
-   "dias_ate_renovacao": 51.0,
-   "tempo_casa_meses": 22.306176084099867,
-   "treinos_semana": 0.07777777777777778,
-   "dias_sem_treinar": 13.0,
-   "sessoes_app_mes": 1.0,
-   "ritmo_recente": 3.0
+   "dias_ate_renovacao": 8.0,
+   "tempo_casa_meses": 6.767411300919842,
+   "treinos_semana": 2.022222222222222,
+   "dias_sem_treinar": 17.0,
+   "sessoes_app_mes": 2.6666666666666665,
+   "ritmo_recente": 0.46153846153846156
   },
   {
-   "user_id": "u_6eb788b0",
+   "user_id": "u_203763fa",
    "segmento": "Ao ar livre",
-   "score": 0.00013516188482753932,
-   "threshold": 0.4,
+   "score": 0.00014056373038329184,
+   "threshold": null,
    "acima": false,
    "plano": "anual",
    "renovacao_desligada": false,
-   "dias_ate_renovacao": 117.0,
-   "tempo_casa_meses": 68.13403416557162,
-   "treinos_semana": 3.1888888888888887,
-   "dias_sem_treinar": 0.0,
-   "sessoes_app_mes": 18.333333333333332,
-   "ritmo_recente": 1.0975609756097562
+   "dias_ate_renovacao": 152.0,
+   "tempo_casa_meses": 6.9973718791064385,
+   "treinos_semana": 1.8666666666666667,
+   "dias_sem_treinar": 3.0,
+   "sessoes_app_mes": 11.666666666666666,
+   "ritmo_recente": 1.0
   }
  ]
 }
