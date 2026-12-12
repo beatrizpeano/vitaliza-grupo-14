@@ -6,7 +6,7 @@ Uso:
 
 Frequência e composição dos treinos usam o período pago dentro da janela de 90 dias.
 A recência usa todo o histórico até o corte, inclusive eventual teste grátis.
-Aberturas do app usam meses de calendário desde o início pago (até três);
+Aberturas do app usam meses de calendário completos até o corte, desde o início pago (até três);
 o primeiro mês pode incluir uso anterior ao pagamento, pois a fonte é mensal.
 
 Só usa informação até o fim do dia do corte. Lê dados/brutos/ sem alterar e
@@ -126,12 +126,17 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
 
     # app (uso_mensal): média dos meses da janela de 3 meses em que a pessoa já era assinante
     # (o arquivo é mensal: no mês em que assinou, entra o mês inteiro, incluindo o teste grátis)
+    # Só entram meses completos até o corte: num corte no meio do mês, o mês corrente
+    # traria aberturas posteriores ao corte. Sem nenhum mês completo pago, fica vazio.
     um = _ler("uso_mensal.csv")
-    meses = [str(corte.to_period("M") - k) for k in range(3)]
+    fim_de_mes = fim_corte.day == 1
+    ultimo = corte.to_period("M") - (0 if fim_de_mes else 1)
+    meses = [str(ultimo - k) for k in range(3)]
     mes_ini = df["inicio_pago"].dt.strftime("%Y-%m")
     um = um[um["mes"].isin(meses) & um["user_id"].isin(ids)]
     um = um[um["mes"] >= um["user_id"].map(mes_ini)]
-    n_meses = ((corte.year * 12 + corte.month) - (df["inicio_pago"].dt.year * 12 + df["inicio_pago"].dt.month) + 1).clip(1, 3)
+    n_meses = ((ultimo.year * 12 + ultimo.month) - (df["inicio_pago"].dt.year * 12 + df["inicio_pago"].dt.month) + 1).clip(upper=3)
+    n_meses = n_meses.where(n_meses >= 1)
     df["sessoes_app_mes"] = um.groupby("user_id")["sessoes_app"].sum().reindex(ids, fill_value=0) / n_meses
 
     # social
