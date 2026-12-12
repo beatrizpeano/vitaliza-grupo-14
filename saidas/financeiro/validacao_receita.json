@@ -1,0 +1,15 @@
+{
+  "pagamentos_originais": 165548,
+  "ativos": 14753,
+  "pagamentos_apos_deduplicacao": 163607,
+  "pagamentos_ate_corte": 163607,
+  "pagamentos_dos_ativos": 75248,
+  "estimados": 14719,
+  "sem_estimativa": 34,
+  "reversao_pendente": 2,
+  "preco_cheio_mes_base": 409924.798875,
+  "preco_cheio_mes_comparavel": 408772.4585833333,
+  "equivalente_mes_comparavel": 404391.2265833333,
+  "diferenca_mes_comparavel": -4381.231999999996,
+  "segmentacao": "não aplicada; aguardando versão final do grupo"
+}

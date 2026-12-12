@@ -34,3 +34,7 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
 - [Relatório técnico](../saidas/relatorio_segmentacao_vitaliza.docx) com método, diagnósticos e perfis completos.
+
+## Receita
+
+O grupo usa R$ 405.500,81 como receita líquida mensal equivalente em 30/09/2026 (`src/receita.py`). A conferência independente (`src/receita_conferencia.py`) confirma o valor nas 14.719 contas comuns. Detalhes em [revisao_financeira_milena.md](revisao_financeira_milena.md).
