@@ -1,0 +1,33 @@
+{
+ "nome": "retencao_v1_proposta",
+ "corte": "2026-09-30",
+ "horizonte_dias": 60,
+ "limiar": {
+  "mensal": 0.17934171855449677,
+  "anual": null
+ },
+ "regra_limiar": "início do terço de maior score entre os mensais com renovação ligada no corte",
+ "elegivel_acao": "mensal com renovação ligada",
+ "elegivel_oferta_paga": "elegível a ação e score >= limiar",
+ "canal": "push e e-mail (onde o efeito foi medido); WhatsApp e CS só como cenário",
+ "custo_contato": 0.4,
+ "oferta": {
+  "cupom": 35.91,
+  "desafio": 0.0
+ },
+ "resgate_padrao": 0.25,
+ "orcamento_mensal": 40000.0,
+ "efeito_conservador": {
+  "cupom": 0.033599259784632005,
+  "desafio": 0.012605453452165984
+ },
+ "efeito_central": {
+  "cupom": 0.06022279940689947,
+  "desafio": 0.04053985362539096
+ },
+ "ltv": {
+  "anual": 620.9410897563658,
+  "mensal": 246.6222532723801
+ },
+ "fonte_efeitos": "saidas/modelo/efeitos_por_renovacao.csv"
+}
