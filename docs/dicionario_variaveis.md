@@ -28,7 +28,7 @@ Implementação: [features.py](../src/features.py) e [notebook 02](../notebooks/
 | ritmo_recente | atividades, assinaturas_periodos | `pct_ultimos_30d / (min(30, dias_assinante_janela) / dias_assinante_janela)`. Para quem tem até 30 dias pagos e treinou na janela, o índice vale 1 por construção. Acima de 30 dias, 1 é a referência de ritmo constante. |
 | dias_sem_treinar | atividades | Dias inteiros entre último treino histórico e início do dia seguinte ao corte; teto de 180, inclusive sem histórico; pode incluir treino gratuito |
 | origem_principal | atividades | Origem mais frequente dos treinos pagos na janela |
-| sessoes_app_mes | uso_mensal | Soma de sessões nos meses elegíveis / número de meses elegíveis (1–3); mês inicial inteiro, podendo incluir teste gratuito |
+| sessoes_app_mes | uso_mensal | Soma de sessões nos meses elegíveis / número de meses elegíveis (1–3); só meses completos até o corte (num corte no meio do mês, o mês corrente fica de fora; sem mês completo pago, vazio); mês inicial inteiro, podendo incluir teste gratuito |
 | seguidores | amizades | Contagem de registros como seguido até a data de corte |
 | seguindo | amizades | Contagem de registros como seguidor até a data de corte |
 | posts_90d | feed_posts | Contagem de posts na janela |
