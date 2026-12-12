@@ -35,6 +35,10 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
+## Aplicativo de retenção
+
+Veja o [guia do protótipo](docs/app_vitaliza.md) para rodar a demonstração local, importar scores e configurar a GenAI.
+
 ## Como reproduzir
 
 Os notebooks registram Python 3.10.8. Use Python 3.10 e execute os comandos a partir da raiz do repositório.
