@@ -2,7 +2,7 @@
 from pathlib import Path
 import argparse, json
 import pandas as pd
-from receita import calcular_receita
+from receita_conferencia import calcular_receita
 
 def main():
     raiz=Path(__file__).resolve().parents[1]

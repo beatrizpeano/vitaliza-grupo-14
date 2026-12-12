@@ -2,7 +2,7 @@
 
 ## Problema e alteração
 
-O notebook 03 estima receita mensal usando preços de tabela (R$ 39,90 mensal e R$ 299,90/12 anual). Isso ignora o valor efetivamente cobrado, inclusive cupons. O novo módulo `src/receita.py` calcula uma **estimativa mensal equivalente líquida das taxas de canal**, com o último pagamento aprovado até 30/09/2026. O plano anual é dividido por 12. A taxa acompanha o meio do pagamento.
+O notebook 03 estima receita mensal usando preços de tabela (R$ 39,90 mensal e R$ 299,90/12 anual). Isso ignora o valor efetivamente cobrado, inclusive cupons. O módulo `src/receita_conferencia.py` calcula uma **estimativa mensal equivalente líquida das taxas de canal**, com o último pagamento aprovado até 30/09/2026. O plano anual é dividido por 12. A taxa acompanha o meio do pagamento.
 
 O módulo é independente da segmentação. `src/validar_receita.py` aceita o arquivo final de segmentos, verifica a correspondência exata dos assinantes e agrega sem executar ou modificar o K-Means.
 
@@ -24,6 +24,10 @@ O módulo é independente da segmentação. `src/validar_receita.py` aceita o ar
 
 O total anterior para todos os 14.753 era R$ 409.924,80/mês. **Não comparar esse total diretamente aos R$ 404.391,23**, pois o segundo exclui 34 casos sem estimativa. A queda de R$ 4.381,23 usa a mesma população em ambos os lados. A diferença reflete valores pagos e meios de pagamento observados; não é atribuída exclusivamente a cupons.
 
+## Integração com o PR #2
+
+O PR #2 (Vitor) também criou `src/receita.py`, com outro método: a cobrança vinculada ao último início ou renovação do contrato (R$ 405.500,81 líquidos, 14.753 de 14.753 contas vinculadas). Na atualização desta branch a partir da `main`, o módulo do PR #2 manteve o nome `src/receita.py` e este cálculo passou a `src/receita_conferencia.py` (teste em `tests/test_receita_conferencia.py`), sem mudança de conteúdo. A comparação entre os dois métodos e a escolha do grupo ficam registradas neste documento.
+
 ## Regras e limites
 
 1. Não altera dados brutos. O corte inclui todo o dia 30/09 em Brasília; registros UTC são convertidos antes do filtro.
@@ -41,7 +45,7 @@ O total anterior para todos os 14.753 era R$ 409.924,80/mês. **Não comparar es
 Na raiz do repositório, após executar o notebook 01 e instalar as dependências:
 
 ```sh
-python -m unittest discover -s tests -p 'test_receita.py'
+python -m unittest discover -s tests -p 'test_receita_conferencia.py'
 python src/validar_receita.py
 ```
 

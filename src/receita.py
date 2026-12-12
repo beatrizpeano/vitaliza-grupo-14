@@ -1,64 +1,108 @@
-"""Estimativa mensal equivalente dos ativos, pelo último pagamento aprovado.
-Não é caixa do mês, receita contábil reconhecida ou margem de contribuição.
-"""
+"""Receita mensal equivalente do contrato vigente na data de corte."""
 import pandas as pd
 
-TAXAS = {'app_store': .15, 'google_play': .15, 'cartao': .035, 'pix_automatico': .0099}
-PRECO = {'mensal': 39.90, 'anual': 299.90 / 12}
-CANAL = {'app_store': .15, 'google_play': .15, 'web_cartao': .035, 'web_pix': .0099}
+
+METODOS = {"app_store": "app_store", "google_play": "google_play",
+           "cartao": "web_cartao", "pix_automatico": "web_pix"}
+TAXAS_BPS = {"app_store": 1500, "google_play": 1500, "web_cartao": 350, "web_pix": 99}
+MESES_PLANO = {"mensal": 1, "anual": 12}
 
 
-def valor_numerico(s):
-    s = s.astype(str).str.replace('R$', '', regex=False).str.strip()
-    br = s.str.contains(',', regex=False)
-    s.loc[br] = s.loc[br].str.replace('.', '', regex=False).str.replace(',', '.', regex=False)
-    return pd.to_numeric(s, errors='raise')
+def data_brasilia(values):
+    utc = values.str.endswith("Z", na=False)
+    local = pd.to_datetime(values.where(~utc), format="mixed")
+    lojas = pd.to_datetime(values.where(utc), format="mixed", utc=True)
+    return local.fillna(lojas.dt.tz_convert("America/Sao_Paulo").dt.tz_localize(None))
 
 
-def calcular_receita(ativos, pagamentos, corte='2026-09-30'):
-    """Retorna indicadores individuais e auditoria. ativos tem índice user_id.
-    Contrato atual informa a periodicidade; pagamento informa valor e meio efetivos.
-    Sem vínculo de estorno com cobrança original, casos com reversão posterior
-    ao último aprovado são marcados para conciliação e não estimados.
+def receita_no_corte(periodos, eventos, pagamentos, corte):
+    """Vincula o evento contratual mais recente à cobrança aprovada do mesmo dia.
+
+    A fonte de pagamentos não fornece ID do contrato. O vínculo exige conta, canal,
+    data local e um evento do plano vigente. Ambiguidades ficam sem receita apurada.
     """
-    if not ativos.index.is_unique:
-        raise ValueError('Ativos: user_id duplicado')
-    p = pagamentos.copy()
-    auditoria = {'pagamentos_originais': len(p), 'ativos': len(ativos)}
-    p = p.drop_duplicates(subset=[c for c in p.columns if c != 'pagamento_id'])
-    auditoria['pagamentos_apos_deduplicacao'] = len(p)
-    if p.pagamento_id.duplicated().any():
-        raise ValueError('pagamento_id conflitante após deduplicação')
-    p['valor'] = valor_numerico(p.valor)
-    utc = p.data_hora.str.endswith('Z')
-    p['t'] = pd.to_datetime(p.data_hora.str.rstrip('Z').str.replace('T', ' ', regex=False))
-    p.loc[utc, 't'] -= pd.Timedelta(hours=3)
-    limite = pd.Timestamp(corte) + pd.Timedelta(days=1)
-    p = p[p.t < limite]
-    auditoria['pagamentos_ate_corte'] = len(p)
-    p = p[p.user_id.isin(ativos.index)]
-    auditoria['pagamentos_dos_ativos'] = len(p)
-    aprovados = p[(p.status == 'aprovado') & (p.valor > 0)].sort_values(['t', 'pagamento_id'])
-    ultimo = aprovados.drop_duplicates('user_id', keep='last').set_index('user_id')
-    d = ativos[['plano', 'canal_cobranca']].join(ultimo[['valor', 'metodo', 't']], validate='one_to_one')
-    reversoes = p[p.status.isin(['estornado', 'chargeback'])].groupby('user_id').t.max()
-    d['reversao_pendente'] = reversoes.reindex(d.index).ge(d.t)
-    d['taxa'] = d.metodo.map(TAXAS)
-    d['divisor'] = d.plano.map({'mensal': 1, 'anual': 12})
-    # Cobranças fora de um ciclo nominal são sinalizadas, sem carregar preço antigo.
-    fim_ciclo = pd.Series(pd.NaT, index=d.index, dtype='datetime64[ns]')
-    for plano, meses in [('mensal', 1), ('anual', 12)]:
-        m = d.plano.eq(plano) & d.t.notna()
-        fim_ciclo.loc[m] = d.loc[m, 't'].map(lambda t: t + pd.DateOffset(months=meses))
-    d['ciclo_vigente'] = fim_ciclo.gt(pd.Timestamp(corte))
-    d['elegivel'] = d.valor.notna() & d.taxa.notna() & d.divisor.notna() & d.ciclo_vigente & ~d.reversao_pendente
-    d['preco_cheio_liq_mes'] = d.plano.map(PRECO) * (1-d.canal_cobranca.map(CANAL))
-    d['equivalente_liq_mes'] = (d.valor / d.divisor * (1-d.taxa)).where(d.elegivel)
-    d['diferenca_mes'] = d.equivalente_liq_mes - d.preco_cheio_liq_mes
-    auditoria.update({'estimados': int(d.elegivel.sum()), 'sem_estimativa': int((~d.elegivel).sum()),
-                      'reversao_pendente': int(d.reversao_pendente.sum()),
-                      'preco_cheio_mes_base': float(d.preco_cheio_liq_mes.sum()),
-                      'preco_cheio_mes_comparavel': float(d.loc[d.elegivel,'preco_cheio_liq_mes'].sum()),
-                      'equivalente_mes_comparavel': float(d.equivalente_liq_mes.sum(min_count=1)),
-                      'diferenca_mes_comparavel': float(d.diferenca_mes.sum(min_count=1))})
-    return d, auditoria
+    dia = pd.Timestamp(corte).normalize()
+    limite = dia + pd.Timedelta(days=1)
+    ativos = periodos.loc[
+        periodos.inicio_pago.le(dia) & (periodos.fim.isna() | periodos.fim.gt(dia)),
+        ["assinatura_id", "user_id", "inicio_pago", "plano", "canal_cobranca"],
+    ].copy()
+    if ativos.user_id.duplicated().any() or ativos.assinatura_id.duplicated().any():
+        raise ValueError("Mais de um contrato vigente para a mesma conta ou assinatura")
+    if not ativos.plano.isin(MESES_PLANO).all() or not ativos.canal_cobranca.isin(TAXAS_BPS).all():
+        raise ValueError("Plano ou canal vigente sem regra financeira")
+
+    cobrancas = pagamentos.drop_duplicates(
+        subset=["user_id", "data_hora", "valor", "metodo", "status", "tentativa"]
+    ).copy()
+    duplicatas = len(pagamentos) - len(cobrancas)
+    if cobrancas.pagamento_id.duplicated().any():
+        raise ValueError("Um ID de pagamento possui registros conflitantes")
+    cobrancas["quando"] = data_brasilia(cobrancas.data_hora)
+    cobrancas["dia"] = cobrancas.quando.dt.normalize()
+    cobrancas["canal_cobranca"] = cobrancas.metodo.map(METODOS)
+    valor = cobrancas.valor.str.replace("R$", "", regex=False).str.strip().str.replace(",", ".", regex=False)
+    if not valor.str.fullmatch(r"-?\d+\.\d{2}", na=False).all():
+        raise ValueError("Formato monetário inválido")
+    cobrancas["centavos"] = valor.str.replace(".", "", regex=False).astype("int64")
+    cobrancas = cobrancas[cobrancas.quando.lt(limite)]
+
+    vigencias = eventos.loc[eventos.evento.isin(["assinatura_iniciada", "renovacao"]),
+                           ["user_id", "plano", "canal_cobranca", "data_hora"]].copy()
+    vigencias["evento_em"] = data_brasilia(vigencias.data_hora)
+    vigencias = vigencias.merge(ativos, on=["user_id", "plano", "canal_cobranca"], validate="many_to_one")
+    vigencias = vigencias.loc[vigencias.evento_em.lt(limite) & vigencias.evento_em.ge(vigencias.inicio_pago)]
+    ultimo = vigencias.groupby("user_id")["evento_em"].max().rename("evento_em").reset_index()
+    referencia = ativos.merge(ultimo, on="user_id", how="left", validate="one_to_one")
+    referencia["dia"] = referencia.evento_em.dt.normalize()
+
+    aprovadas = cobrancas.loc[cobrancas.status.eq("aprovado") & cobrancas.centavos.gt(0)]
+    candidatos = referencia.merge(aprovadas, on=["user_id", "canal_cobranca", "dia"], validate="one_to_many")
+    contagem = candidatos.groupby("user_id").size()
+    unicos = candidatos.loc[candidatos.user_id.map(contagem).eq(1)]
+    confirmadas = referencia.merge(
+        unicos[["user_id", "pagamento_id", "quando", "centavos"]], on="user_id",
+        how="left", validate="one_to_one",
+    )
+
+    reversoes = cobrancas.loc[cobrancas.status.isin(["estornado", "chargeback"]) & cobrancas.centavos.lt(0),
+                              ["user_id", "canal_cobranca", "quando", "centavos", "status"]].copy()
+    reversoes["centavos"] = -reversoes.centavos
+    confrontos = unicos[["user_id", "canal_cobranca", "quando", "centavos"]].merge(
+        reversoes, on=["user_id", "canal_cobranca", "centavos"], suffixes=("_pago", "_reversao"))
+    confrontos = confrontos.loc[confrontos.quando_reversao.ge(confrontos.quando_pago)]
+    eventos_reversao = eventos.loc[eventos.evento.isin(["reembolso", "chargeback"]),
+                                   ["user_id", "canal_cobranca", "data_hora", "evento"]].copy()
+    eventos_reversao["quando_reversao"] = data_brasilia(eventos_reversao.data_hora)
+    eventos_reversao["status"] = eventos_reversao.evento.replace({"reembolso": "estornado"})
+    chaves_reversao = ["user_id", "canal_cobranca", "quando_reversao", "status"]
+    reversoes_correspondentes = confrontos.merge(
+        eventos_reversao[chaves_reversao].drop_duplicates(), on=chaves_reversao, validate="many_to_one")
+    no_mesmo_dia = reversoes_correspondentes.quando_reversao.dt.normalize().eq(
+        reversoes_correspondentes.quando_pago.dt.normalize())
+    confirmadas_reversoes = reversoes_correspondentes.loc[no_mesmo_dia, "user_id"]
+    reversao_unica = confrontos.groupby("user_id").size().eq(1)
+    confirmadas_reversoes = confirmadas_reversoes.loc[confirmadas_reversoes.map(reversao_unica)]
+    confirmadas["situacao"] = "confirmado"
+    confirmadas.loc[confirmadas.evento_em.isna(), "situacao"] = "sem evento elegível"
+    sem_pagamento = confirmadas.evento_em.notna() & confirmadas.pagamento_id.isna()
+    confirmadas.loc[sem_pagamento, "situacao"] = "sem pagamento aprovado no dia"
+    confirmadas.loc[confirmadas.user_id.map(contagem).gt(1), "situacao"] = "pagamento ambíguo"
+    confirmadas.loc[confirmadas.user_id.isin(confrontos.user_id), "situacao"] = "reversão ambígua"
+    revertida = confirmadas.user_id.isin(confirmadas_reversoes)
+    confirmadas.loc[revertida, "situacao"] = "cobrança integralmente revertida"
+    elegivel = confirmadas.situacao.eq("confirmado")
+    bruto = confirmadas.centavos.where(elegivel) / 100 / confirmadas.plano.map(MESES_PLANO)
+    bruto = bruto.mask(revertida, 0)
+    confirmadas["receita_bruta_mes"] = bruto
+    confirmadas["receita_liq_mes"] = bruto * (1 - confirmadas.canal_cobranca.map(TAXAS_BPS) / 10_000)
+    return confirmadas.set_index("user_id"), {
+        "pagamentos_brutos": len(pagamentos),
+        "duplicatas_pagamentos": duplicatas,
+        "pagamentos_deduplicados": len(pagamentos) - duplicatas,
+        "pagamentos_ate_corte": len(cobrancas),
+        "eventos_vigentes_ate_corte": len(vigencias),
+        "eventos_vinculados": int(referencia.evento_em.notna().sum()),
+        "candidatos_aprovados": len(candidatos),
+        "situacoes": confirmadas.situacao.value_counts().to_dict(),
+    }

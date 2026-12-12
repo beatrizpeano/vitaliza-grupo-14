@@ -1,24 +1,89 @@
 # Projeto Vitaliza · grupo 14
 
-A Vitaliza é um app de assinatura para quem treina. Neste projeto, o grupo analisa a
-saída de assinantes (churn): quem sai, por quê e em quem vale a pena agir.
-A data de corte da análise é 30/09/2026.
+MBA em Inteligência Artificial e Dados para Negócios — Inteli.
 
-## Pastas
+**Objetivo desta etapa:** entender quem são os assinantes pagos da Vitaliza, como treinam, como utilizam o aplicativo e quais perfis de comportamento os diferenciam. A análise de saída e receita complementa a caracterização para orientar futuras decisões de retenção.
 
-| Pasta | O que guarda |
-|-------|--------------|
-| `docs/` | Enunciado do case e dicionário de dados |
-| `dados/brutos/` | Arquivos originais do data room. Nunca altere, mova ou apague |
-| `dados/processados/` | Tabelas intermediárias geradas pelo grupo |
-| `notebooks/` | Notebooks de exploração e análise |
-| `src/` | Código Python reutilizável (funções, scripts) |
-| `saidas/` | Resultados finais: gráficos, tabelas e relatórios |
+Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte de 30/06/2026 e observa o trimestre seguinte.
 
-A pasta `dados/` não vai para o Git (veja `.gitignore`).
+## Por onde começar
 
-## Arquivos principais
+| Ordem | Arquivo | Finalidade |
+|---|---|---|
+| 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
+| 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
+| 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
+| 4 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
+| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
 
-- `AGENTS.md`: regras do projeto, para o grupo e para assistentes de IA
-- `CLAUDE.md`: aponta para o `AGENTS.md`
-- `decisoes.md`: registro de toda decisão de limpeza de dados
+Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega.
+
+## Estrutura do projeto
+
+| Pasta ou arquivo | Conteúdo |
+|---|---|
+| [docs/](docs/) | Enunciado e dicionário de dados originais do case. |
+| `dados/brutos/` | Arquivos originais do data room, mantidos sem alterações. |
+| `dados/processados/` | Tabelas intermediárias geradas pelos notebooks. |
+| [notebooks/](notebooks/) | Etapas de análise, na ordem indicada acima. |
+| [src/features.py](src/features.py) | Construção das variáveis por assinante. |
+| [src/graficos.py](src/graficos.py) | Funções de visualização. |
+| [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
+| [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
+| [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
+| [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
+| [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
+| [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
+
+## Como reproduzir
+
+Os notebooks registram Python 3.10.8. Use Python 3.10 e execute os comandos a partir da raiz do repositório.
+
+1. Clone o repositório com acesso autorizado e entre na pasta do projeto.
+2. Crie `dados/brutos/` e coloque nela os arquivos CSV e `atividades.parquet` do data room, diretamente nessa pasta, sem renomear ou alterar os originais. Organize os heatmaps recebidos em `dados/brutos/heatmaps_90d/`, separados por data. Os dados não são versionados no Git.
+3. Crie e ative um ambiente virtual:
+
+```bash
+python -m venv .venv
+```
+
+Windows (PowerShell):
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Linux/macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+4. Instale as dependências e abra o JupyterLab:
+
+```bash
+python -m pip install -r requirements.txt
+python -m jupyterlab
+```
+
+5. Execute todas as células dos notebooks 01, 02 e 03, nessa ordem, usando o ambiente virtual. O notebook 02 gera as features consumidas pelo 03.
+6. Na raiz do projeto, gere o relatório atualizado:
+
+```bash
+python src/relatorio_segmentacao.py
+python src/relatorio_executivo.py
+python -m unittest discover -s tests
+```
+
+Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
+
+## Conferência dos resultados
+
+- Compare os indicadores do notebook 01 com os valores de referência do enunciado.
+- Confira se a soma dos tamanhos dos segmentos corresponde à base de assinantes ativos.
+- Compare `saidas/segmentacao/perfil_segmentos.csv` e `resumo_segmentos.json` com o relatório regenerado.
+- Registre divergências e verificações na revisão do pull request.
+
+## Colaboração
+
+Cada integrante deve trabalhar em uma branch, registrar alterações em commits identificáveis e abrir um pull request para revisão por outro integrante. A revisão deve indicar o que foi conferido e o que permanece pendente. A entrega deve incluir o link do repositório com acesso concedido ao professor, preservando o histórico de contribuições.
