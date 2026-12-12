@@ -4,8 +4,10 @@ Uso:
     from features import montar_features
     df = montar_features("2026-09-30")   # ativos ao fim de 30/09/2026, janela jul-set
 
-Treinos e aberturas do app são medidos só no período pago dentro da janela de 90 dias:
-para quem assinou há menos de 90 dias, a janela começa em inicio_pago, sem o teste grátis.
+Frequência e composição dos treinos usam o período pago dentro da janela de 90 dias.
+A recência usa todo o histórico até o corte, inclusive eventual teste grátis.
+Aberturas do app usam meses de calendário desde o início pago (até três);
+o primeiro mês pode incluir uso anterior ao pagamento, pois a fonte é mensal.
 
 Só usa informação até o fim do dia do corte. Lê dados/brutos/ sem alterar e
 dados/processados/assinaturas_periodos.parquet (gerado pelo notebook 01).
