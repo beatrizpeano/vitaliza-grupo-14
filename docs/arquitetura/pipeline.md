@@ -1,0 +1,101 @@
+# Pipeline · fluxogramas
+
+Dois fluxos: o dos **dados** (o que roda, em que ordem, e onde se confere) e o do **trabalho do grupo** (como uma mudança chega à `main`).
+Não há CI: o pipeline é executado à mão, na ordem abaixo, com a `.venv` ativada ([ADR 0010](../adr/0010-ambiente-e-verificacao.md)).
+Os componentes estão descritos no [C4](c4.md).
+
+## 1 · Fluxo dos dados
+
+Losangos = pontos de conferência. Se um deles falha, a execução para: nenhum número segue adiante sem ser explicado.
+
+```mermaid
+flowchart TD
+    inicio(["Início: data room recebido"]) --> copia["Copiar os arquivos para dados/brutos/<br/>sem renomear nem alterar"]
+    copia --> inv["src/inventario.py<br/>(opcional)"]
+    inv --> o_inv[/"saidas/inventario.md"/]
+    copia --> nb01["<b>Notebook 01 · Base</b><br/>deduplica pagamentos, converte fusos,<br/>exclui contas internas, reconstrói períodos"]
+    nb01 --> c01{"Números do enunciado<br/>reproduzidos?"}
+    c01 -- "não" --> corr01["Investigar e registrar<br/>em decisoes.md"] --> nb01
+    c01 -- "sim" --> p01[("assinaturas_periodos.parquet<br/>serie_mensal.parquet")]
+
+    p01 --> nb02["<b>Notebook 02 · EDA</b><br/>features.py em 30/06 e 30/09<br/>(janela de 90 dias, só período pago)"]
+    nb02 --> c02{"Coorte 30/06: 14.059 ativos,<br/>2.343 saídas? Base 30/09: 14.753?"}
+    c02 -- "não" --> corr02["Revisar features.py<br/>e o dicionário"] --> nb02
+    c02 -- "sim" --> p02[("features_corte_2026-06-30.parquet<br/>features_corte_2026-09-30.parquet")]
+    nb02 --> o02[/"saidas/eda/"/]
+
+    p02 --> nb03["<b>Notebook 03 · Segmentação</b><br/>Recém-chegados por regra; k-means k = 4 nos demais;<br/>receita por cobrança efetiva (receita.py)"]
+    nb03 --> c03{"Receita com cobertura total?<br/>Soma dos segmentos = base?"}
+    c03 -- "não" --> corr03["Para: conferir situações<br/>de cobrança antes de publicar"] --> nb03
+    c03 -- "sim" --> p03[("segmentos_corte_2026-09-30.parquet")]
+    nb03 --> o03[/"saidas/segmentacao/<br/>resumo_segmentos.json"/]
+
+    p02 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>(proposto, PR #5)<br/>XGBoost na coorte de junho; score em 30/09"]
+    p03 --> nb04
+    o03 -- "receita por assinante (LTV)" --> nb04
+    nb04 --> c04{"Segmentos reproduzem<br/>4.358 / 3.808 / 1.785 / 1.765 / 3.037?"}
+    c04 -- "não" --> corr04["Notebook 03 mudou:<br/>reexecutar 03 e conferir"] --> nb04
+    c04 -- "sim" --> o04[/"saidas/modelo/<br/>resumo_modelo.json"/]
+
+    p01 --> rec["src/validar_receita.py<br/>src/comparar_receitas.py"]
+    rec --> o_rec[/"saidas/financeiro/"/]
+    tst["python -m unittest discover -s tests"] --> c_tst{"Testes de receita<br/>passam?"}
+    c_tst -- "não" --> corr_t["Corrigir receita*.py"] --> tst
+    c_tst -- "sim" --> rec
+
+    o03 --> rel["src/relatorio_segmentacao.py<br/>src/relatorio_executivo.py"]
+    o02 --> rel
+    rel --> o_rel[/"relatorio_segmentacao_vitaliza.docx<br/>relatorio_executivo_vitaliza.pdf"/]
+
+    o_rel --> deck(["Board deck · Slides 2, 4 e 5"])
+    o04 --> deck
+    o_rec --> deck
+    o04 -. "score e segmento (proposto)" .-> app(["App GenAI da Tecnologia"])
+
+    classDef nb fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef prop fill:#438dd5,stroke:#2e6295,color:#fff,stroke-dasharray: 5 5
+    classDef chk fill:#fff3cd,stroke:#b58900,color:#000
+    classDef dado fill:#e8eef5,stroke:#5d82a8,color:#000
+    classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
+    class nb01,nb02,nb03 nb
+    class nb04,o04 prop
+    class c01,c02,c03,c04,c_tst chk
+    class p01,p02,p03 dado
+    class deck,app ext
+```
+
+### Ordem de execução
+
+| Passo | Comando ou arquivo | Depende de | Produz |
+|---|---|---|---|
+| 0 | Copiar o data room para `dados/brutos/` | — | 12 arquivos originais |
+| 1 | `notebooks/01_contar_e_medir_a_base.ipynb` | passo 0 | períodos e série mensal |
+| 2 | `notebooks/02_eda.ipynb` | passo 1 | features em 30/06 e 30/09, `saidas/eda/` |
+| 3 | `notebooks/03_segmentacao.ipynb` | passos 1 e 2 | segmentos, `saidas/segmentacao/` |
+| 4 | `notebooks/04_modelo_saida.ipynb` (PR #5) | passos 1 a 3 | `saidas/modelo/` |
+| 5 | `python -m unittest discover -s tests` | — | conferência dos cálculos de receita |
+| 6 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
+| 7 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |
+
+## 2 · Fluxo de trabalho do grupo
+
+Como uma mudança chega à `main`, seguindo o [AGENTS.md](../../AGENTS.md) e a seção "Colaboração" do [README](../../README.md).
+
+```mermaid
+flowchart TD
+    a(["Pergunta ou correção"]) --> b["Plano apresentado ao grupo<br/>(e aprovado, se feito com IA)"]
+    b --> c["git switch main && git pull<br/>git switch -c nome-da-branch"]
+    c --> d["Notebook ou script em notebooks/ ou src/<br/>mostrando linhas antes e depois de cada filtro"]
+    d --> e{"Decisão de limpeza<br/>ou de método?"}
+    e -- "limpeza" --> f["Nova linha em decisoes.md<br/>(motivo, critério, linhas afetadas, quem)"]
+    e -- "método" --> g["ADR em docs/adr/<br/>(contexto, alternativas, consequências)"]
+    e -- "nenhuma" --> h
+    f --> h["Executar o notebook inteiro<br/>e os testes"]
+    g --> h
+    h --> i["Commits pequenos, em português,<br/>pela conta de quem fez"]
+    i --> j["Push e pull request para a main"]
+    j --> k["Revisão por outro integrante:<br/>o que foi conferido e o que ficou pendente"]
+    k --> l{"Aprovado?"}
+    l -- "pede mudanças" --> d
+    l -- "sim" --> m(["Merge na main"])
+```
