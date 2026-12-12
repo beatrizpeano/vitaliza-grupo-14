@@ -66,3 +66,36 @@ Este PR acrescenta cálculo e relatório financeiro separado. **O notebook 03, o
 ## Texto para Negócios
 
 A estimativa pelo preço cheio superestima o valor mensal equivalente na população comparável em cerca de R$ 4,4 mil por mês (1,07%). O valor corrigido é R$ 404,4 mil para 14.719 assinantes; 34 ativos dependem de conciliação. Para priorizar retenção, o valor deve ser combinado com custo da intervenção e efeito incremental esperado. O cálculo isolado não comprova retorno financeiro de uma campanha.
+
+
+## Conciliação das metodologias de receita
+
+As duas metodologias desenvolvidas pelo grupo buscam estimar o valor mensal equivalente líquido das taxas de canal, considerando os pagamentos efetivos dos assinantes.
+
+| Indicador | Vitor | Milena |
+|---|---:|---:|
+| Assinantes ativos | 14.753 | 14.753 |
+| Contas com estimativa | 14.753 | 14.719 |
+| Cobertura da base | 100% | 99,77% |
+| Valor mensal equivalente | R$ 405.500,81 | R$ 404.391,23 |
+
+A diferença entre as metodologias é de R$ 1.109,58 mensais (0,27%), associada a dois fatores:
+
+- **Cobertura da base:** 34 assinantes permanecem sem estimativa na metodologia de conferência, por não atenderem aos critérios de elegibilidade do pagamento.
+- **Regra de ciclo:** a metodologia do Vitor considera a cobrança vinculada ao último início ou renovação do contrato, enquanto a metodologia de conferência considera o último pagamento aprovado elegível até a data de corte.
+
+A contribuição individual de cada fator para a divergência ainda precisa ser conciliada.
+
+## Recomendação para o Board Deck
+
+Recomenda-se utilizar R$ 405.500,81 mensais como referência principal, condicionada à validação da regra de ciclo, por contemplar a totalidade dos 14.753 assinantes ativos.
+
+O valor de R$ 404.391,23 permanece como referência de conferência financeira independente, permitindo avaliar a sensibilidade do indicador aos critérios de elegibilidade dos pagamentos.
+
+A diferença de apenas 0,27% indica proximidade entre as estimativas, embora não elimine a necessidade de conciliação metodológica.
+
+A escolha definitiva deverá ser validada pelo grupo, garantindo consistência entre a metodologia financeira, a segmentação e os indicadores apresentados no Board Deck.
+
+## Solicitação de revisão
+
+Solicita-se a revisão do Vitor ou da Luisa quanto à regra de ciclo, ao tratamento dos 34 casos pendentes e à definição do indicador financeiro oficial do projeto.
