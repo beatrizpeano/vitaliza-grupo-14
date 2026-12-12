@@ -1,0 +1,25 @@
+# Metodologia de análise
+
+## Escopo e sequência
+
+O objetivo é caracterizar os assinantes pagantes da Vitaliza e identificar diferenças de comportamento e oportunidades de retenção. O corte principal é 30/09/2026. A coorte de 30/06/2026 permite comparar perfis anteriores com saídas em julho–setembro.
+
+1. [Notebook 01 — Base](../notebooks/01_contar_e_medir_a_base.ipynb): valida vínculos, duplicatas, datas e fusos; exclui contas internas pelo domínio de e-mail; reconstrói períodos pagos e série mensal. Ativo ao fim do corte: início pago até o corte e fim ausente ou posterior. Ativo no início do mês: início anterior ao dia 1 e fim no dia 1 ou depois (ou ausente). A saída corresponde ao fim do período, não simplesmente ao desligamento da renovação.
+2. [Notebook 02 — EDA](../notebooks/02_eda.ipynb): constrói variáveis nos dois cortes com [features.py](../src/features.py), examina distribuições, correlações de Spearman e associações entre características de junho e saídas posteriores. Ver [dicionário](dicionario_variaveis.md).
+3. [Notebook 03 — Segmentação](../notebooks/03_segmentacao.ipynb): aplica regra de ciclo de vida e agrupamento comportamental, caracteriza os segmentos e examina sinais de risco. Resultados em [saidas/segmentacao](../saidas/segmentacao/).
+
+## Segmentação
+
+Recém-chegados são assinantes com menos de três meses de casa (dias/30,44). Nos demais, K-means com quatro grupos usa cinco variáveis comportamentais, com transformação logarítmica de quatro delas, imputação e padronização descritas no dicionário. Tempo de casa e medidas sociais descrevem os grupos, mas não entram no modelo principal. A escolha de quatro grupos combina cotovelo, silhueta e interpretação de negócio. A estabilidade é examinada com sementes e subamostras; a sensibilidade considera cortes de dois e quatro meses, exclusão de pessoas sem treino e inclusão do índice social. Esses testes não demonstram estabilidade temporal.
+
+## Interpretação e limites
+
+- Treinos na janela consideram apenas o período pago; recência considera todo o histórico. Sessões do app são mensais e podem incluir teste gratuito no mês inicial.
+- Associações históricas não estabelecem causalidade nem constituem probabilidades individuais calibradas de churn. A coorte de junho recebe a escala e os centros ajustados em setembro: é uma comparação retrospectiva, não validação prospectiva.
+- Planos anuais podem permanecer ativos após desligar a renovação; a data de fim e o sinal de intenção devem ser analisados separadamente.
+- A receita do notebook 03 ainda utiliza preço cheio e taxas de canal; não representa receita efetiva com descontos. A correção financeira é uma etapa posterior.
+- As decisões de limpeza e exceções estão em [decisoes.md](../decisoes.md). As instruções de execução estão no [README](../README.md).
+
+## Estado da revisão
+
+Esta documentação descreve a implementação existente e o ajuste do filtro interno. A reprodução integral dos notebooks em ambiente limpo ainda está pendente. Não foram alterados cálculos de segmentação neste bloco documental.
