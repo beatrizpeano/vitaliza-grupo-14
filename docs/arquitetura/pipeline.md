@@ -30,11 +30,13 @@ flowchart TD
     c03 -- "sim" --> p03[("segmentos_corte_2026-09-30.parquet")]
     nb03 --> o03[/"saidas/segmentacao/<br/>resumo_segmentos.json"/]
 
-    p02 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>(proposto, PR #5)<br/>XGBoost na coorte de junho; score em 30/09"]
-    p03 --> nb04
+    p01 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>(em revisão no PR #5)<br/>score de cada ativo em 30/09"]
     o03 -- "receita por assinante (LTV)" --> nb04
-    nb04 --> c04{"Segmentos reproduzem<br/>4.358 / 3.808 / 1.785 / 1.765 / 3.037?"}
-    c04 -- "não" --> corr04["Notebook 03 mudou:<br/>reexecutar 03 e conferir"] --> nb04
+    copia --> up["src/uplift_agosto.py<br/>(proposto, PR #7)<br/>campanha de agosto"]
+    up --> o_up[/"saidas/uplift/"/]
+    o_up -. "taxa de reversão" .-> nb04
+    nb04 --> c04{"Segmentos de 30/09 iguais aos do 03?<br/>Duas execuções dão o mesmo resumo?"}
+    c04 -- "não" --> corr04["Reexecutar o 03, ou fixar<br/>sementes e núcleos"] --> nb04
     c04 -- "sim" --> o04[/"saidas/modelo/<br/>resumo_modelo.json"/]
 
     p01 --> rec["src/validar_receita.py<br/>src/comparar_receitas.py"]
@@ -47,7 +49,7 @@ flowchart TD
     o02 --> rel
     rel --> o_rel[/"relatorio_segmentacao_vitaliza.docx<br/>relatorio_executivo_vitaliza.pdf"/]
 
-    o_rel --> deck(["Board deck · Slides 2, 4 e 5"])
+    o_rel --> deck(["Deck do grupo"])
     o04 --> deck
     o_rec --> deck
     o04 -. "score e segmento (proposto)" .-> app(["App GenAI da Tecnologia"])
@@ -58,7 +60,7 @@ flowchart TD
     classDef dado fill:#e8eef5,stroke:#5d82a8,color:#000
     classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
     class nb01,nb02,nb03 nb
-    class nb04,o04 prop
+    class nb04,o04,up,o_up prop
     class c01,c02,c03,c04,c_tst chk
     class p01,p02,p03 dado
     class deck,app ext
@@ -68,11 +70,12 @@ flowchart TD
 
 | Passo | Comando ou arquivo | Depende de | Produz |
 |---|---|---|---|
-| 0 | Copiar o data room para `dados/brutos/` | — | 12 arquivos originais |
+| 0 | Copiar o data room para `dados/brutos/` | — | 12 arquivos originais e `heatmaps_90d/` |
 | 1 | `notebooks/01_contar_e_medir_a_base.ipynb` | passo 0 | períodos e série mensal |
 | 2 | `notebooks/02_eda.ipynb` | passo 1 | features em 30/06 e 30/09, `saidas/eda/` |
 | 3 | `notebooks/03_segmentacao.ipynb` | passos 1 e 2 | segmentos, `saidas/segmentacao/` |
-| 4 | `notebooks/04_modelo_saida.ipynb` (PR #5) | passos 1 a 3 | `saidas/modelo/` |
+| 4 | `notebooks/04_modelo_saida.ipynb` (em revisão, PR #5) | passos 1 a 3 | `saidas/modelo/` |
+| 4b | `python src/uplift_agosto.py` (proposto, PR #7) | passo 0 | `saidas/uplift/` |
 | 5 | `python -m unittest discover -s tests` | — | conferência dos cálculos de receita |
 | 6 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
 | 7 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |
@@ -80,6 +83,7 @@ flowchart TD
 ## 2 · Fluxo de trabalho do grupo
 
 Como uma mudança chega à `main`, seguindo o [AGENTS.md](../../AGENTS.md) e a seção "Colaboração" do [README](../../README.md).
+O ramo tracejado (ADR para decisões de método) é uma proposta do [ADR 0009](../adr/0009-registro-de-decisoes-e-adrs.md) e só vale se o grupo aceitar.
 
 ```mermaid
 flowchart TD
@@ -88,7 +92,7 @@ flowchart TD
     c --> d["Notebook ou script em notebooks/ ou src/<br/>mostrando linhas antes e depois de cada filtro"]
     d --> e{"Decisão de limpeza<br/>ou de método?"}
     e -- "limpeza" --> f["Nova linha em decisoes.md<br/>(motivo, critério, linhas afetadas, quem)"]
-    e -- "método" --> g["ADR em docs/adr/<br/>(contexto, alternativas, consequências)"]
+    e -. "método (proposto)" .-> g["ADR em docs/adr/<br/>(proposto no ADR 0009)"]
     e -- "nenhuma" --> h
     f --> h["Executar o notebook inteiro<br/>e os testes"]
     g --> h
@@ -98,4 +102,7 @@ flowchart TD
     k --> l{"Aprovado?"}
     l -- "pede mudanças" --> d
     l -- "sim" --> m(["Merge na main"])
+
+    classDef prop fill:#ffffff,stroke:#2e6295,color:#000,stroke-dasharray: 5 5
+    class g prop
 ```

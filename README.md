@@ -34,7 +34,7 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
-| [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise; as decisões de método também têm ADR em `docs/adr/`. |
+| [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
 ## Como reproduzir

@@ -28,7 +28,7 @@ Isso escondia os anuais pagos a R$ 239,90 e tratava uma cobrança revertida como
 
 - O notebook 03 interrompe a execução se a receita não cobrir toda a base, para não publicar total parcial.
 - Os 32 assinantes em nova tentativa de cobrança viram um achado para o deck: risco de saída **involuntária**, que se trata com cobrança, não com campanha de retenção.
-- A receita por assinante (R$ 27,49) alimenta o LTV do modelo de saída ([ADR 0007](0007-modelo-de-saida-xgboost.md)).
+- A receita por assinante (R$ 27,49) alimenta o LTV do modelo de saída (notebook 04, em revisão no PR #5).
 - O indicador é uma estimativa mensal equivalente; não é caixa recebido, receita contábil nem lucro.
 - `tests/` cobre os dois cálculos ([ADR 0010](0010-ambiente-e-verificacao.md)).
 

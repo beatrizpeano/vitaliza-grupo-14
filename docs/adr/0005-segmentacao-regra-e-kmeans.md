@@ -24,15 +24,15 @@ Resultado em 30/09: Ao ar livre 4.358, Em casa 3.808, Esporádicos 1.785, Adorme
 
 - **k-means único com tempo de casa e índice social** (entrega parcial): descartado por instabilidade (67,7% e 60,5%).
 - **k = 3:** quem treina pouco mas não parou ficava misturado com quem parou ou com os engajados.
-- **k ≥ 5:** a silhueta cai e surgem grupos que só diferem em grau.
+- **k ≥ 5:** a silhueta de k = 4 é a maior entre 3 e 8 grupos (notebook 03). Que os grupos extras "só diferem em grau" é leitura nossa (reconstruída em 12/12).
 - **Corte de 2 ou 4 meses para Recém-chegados:** testado na sensibilidade; muda sobretudo quem entra ou sai desse grupo.
 
 ## Consequências
 
 - Silhueta 0,35 (antes 0,23), cotovelo em k = 4 e ARI ≥ 0,98 entre sementes e amostras. A sensibilidade mantém de 94% a 97% dos assinantes no mesmo segmento.
 - Surge o grupo **Esporádicos**, o mais acionável: ainda treina, mas pouco.
-- A coorte de junho recebe a escala e os centros ajustados em setembro. É uma comparação retrospectiva, não uma validação prospectiva.
-- O notebook 04 depende desses segmentos e confere os tamanhos com um `assert` ([ADR 0007](0007-modelo-de-saida-xgboost.md)).
+- No notebook 03, a coorte de junho recebe a escala e os centros ajustados em setembro: é uma comparação retrospectiva, não uma validação prospectiva (`docs/metodologia.md`, "Interpretação e limites"). O próprio 03 compara com um agrupamento ajustado só em junho, como teste de robustez.
+- O modelo de saída (notebook 04, em revisão no PR #5) usa o mesmo procedimento e confere, com um `assert`, que os segmentos de 30/09 reproduzem os do 03.
 
 ## Fontes
 

@@ -28,7 +28,7 @@ e os do site em horário de Brasília (21.951 eventos mudam de dia na conversão
 ## Consequências
 
 - Os números da base batem com os do enunciado, o que dá confiança nas etapas seguintes.
-- Um anual que desliga a renovação continua ativo até a data de fim. Isso separa "avisou que vai sair" de "saiu", e é a base do calendário do contrato no [ADR 0007](0007-modelo-de-saida-xgboost.md).
+- Um anual que desliga a renovação continua ativo até a data de fim. Isso separa "avisou que vai sair" de "saiu", e é a base do calendário do contrato no modelo de saída (notebook 04, em revisão no PR #5).
 - 8 chargebacks com data diferente da `data_fim` ficam marcados, sem alteração. O dicionário não diz se chargeback encerra a assinatura.
 
 ## Fontes

@@ -19,15 +19,15 @@ O registro não diz se houve divergência de fato antes dessa decisão.
 
 ## Alternativas consideradas
 
-- **Editar o DOCX à mão:** descartado; os números ficam desatualizados a cada mudança.
-- **Exportar o notebook como relatório:** descartado; mistura código e texto de negócio.
-- **Recalcular nos scripts:** descartado; criaria uma segunda fonte para o mesmo número.
+- **Editar o DOCX à mão** (reconstruída em 12/12): descartado; os números ficam desatualizados a cada mudança.
+- **Exportar o notebook como relatório** (reconstruída em 12/12): descartado; mistura código e texto de negócio.
+- **Recalcular nos scripts** (reconstruída em 12/12): descartado; criaria uma segunda fonte para o mesmo número.
 
 ## Consequências
 
 - Mudou o notebook, basta reexecutá-lo e rodar o script: relatório e notebook dizem a mesma coisa.
 - O JSON vira um contrato: renomear uma chave quebra o relatório. Por isso o notebook 03 grava os nomes de forma explícita.
-- O notebook 04 segue o mesmo padrão com `saidas/modelo/resumo_modelo.json` ([ADR 0007](0007-modelo-de-saida-xgboost.md)), mas ainda não há script que o transforme em relatório.
+- O notebook 04 (em revisão no PR #5) segue o mesmo padrão com `saidas/modelo/resumo_modelo.json`, mas ainda não há script que o transforme em relatório.
 
 ## Fontes
 
