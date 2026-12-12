@@ -302,7 +302,9 @@ def cartao(doc, seg):
                      f"{p(s['relógio conectado (%)'])} com relógio conectado."
                      + (f" {p(s['veio por influenciador (%)'])} chegaram por influenciador (o maior índice entre os grupos)." if seg == "Recém-chegados" else "")),
         ("Como treinam", ritmo + f"Principais treinos: {tipos}."),
-        ("Relação com o app", f"{d(s['aberturas do app/mês (mediana)'])} aberturas do app por mês (mediana). "
+        ("Relação com o app", f"{d(s['aberturas do app/mês (mediana)'])} aberturas do app por mês (mediana"
+                              + ("; inclui o teste grátis no mês da assinatura"
+                                 if seg == "Recém-chegados" else "") + "). "
                               f"{d(s['seguidores (média)'])} seguidores e {d(s['posts em 90 dias (média)'])} posts em 90 dias, em média."),
         ("Hipótese de necessidade", pz["valoriza"]),
         ("Risco", f"{p(s['renovação desligada em 30/09 (%)'])} já desligaram a renovação. No trimestre de referência, "
@@ -371,6 +373,7 @@ def montar():
     doc.add_heading("1. Resumo executivo", level=1)
     ad, rc, ar, ec, es = S["Adormecidos"], S["Recém-chegados"], S["Ao ar livre"], S["Em casa"], S["Esporádicos"]
     aa = R["anuais_adormecidos"]
+    rv = R["revisao"]; pub = rv["publico_out_dez"]; rcp = rv["recem_por_comportamento"]
     paragrafo(doc, f"Dividimos os {n(BASE['ativos'])} assinantes pagantes ativos em 30/09/2026 em cinco segmentos. Quem tem menos de {BASE['meses_recem']} meses de casa "
                    "forma os Recém-chegados, um estágio de entrada. Os demais foram agrupados só pelo jeito de usar a Vitaliza nos 90 dias até o corte, "
                    "sem usar a informação de quem saiu. A saída entra depois, como segunda camada, para medir o risco de cada grupo.")
@@ -387,12 +390,14 @@ def montar():
     marcador(doc, f" {p(ad['plano anual (%)'])} dos Adormecidos são anuais. O mensal que para de treinar sai logo: entre quem tinha esse perfil em 30/06, "
                   f"{p(100 * aa['saida_mensal'])} dos mensais saíram no trimestre seguinte, contra {p(100 * aa['saida_anual'])} dos anuais. Parte da receita do anual vem de "
                   "pessoas que já pararam de usar o app e só ficam até a renovação.", "Quem para e fica é quase sempre anual.")
-    marcador(doc, f" {n(es['anuais que renovam em out-dez (n)'])} Esporádicos e {n(ad['anuais que renovam em out-dez (n)'])} Adormecidos anuais renovam entre outubro e dezembro de 2026. "
+    marcador(doc, f" {n(es['anuais que renovam em out-dez (n)'])} Esporádicos e {n(ad['anuais que renovam em out-dez (n)'])} Adormecidos anuais renovam entre outubro e dezembro de 2026, "
+                  f"e {n(pub['Esporádicos']['ja_desligaram'])} e {n(pub['Adormecidos']['ja_desligaram'])} deles já desligaram a renovação. "
                   "Quem paga pela loja continua assinante entre o aviso de renovação desligada e a expiração: é nesse intervalo que o CRM pode agir.",
              "Há uma janela de ação com data e tamanho conhecidos.")
     marcador(doc, f" Os Recém-chegados ({n(rc['assinantes'])}, {p(rc['% da base'])}) treinam {d(rc['treinos/semana (mediana)'])} vezes por semana desde que assinaram, "
                   f"no ritmo dos grupos engajados, mas abrem menos o app ({d(rc['aberturas do app/mês (mediana)'], 0)} vezes por mês) e ainda têm rede pequena. "
                   f"Perfis iguais saíram {p(rc['saída jul-set de perfis iguais em 30/06 (%)'])} no trimestre ({p(rc['  só plano mensal (%)'])} entre os mensais). "
+                  f"O grupo não é homogêneo: {p(100 * (rcp['Esporádicos']['% dos Recém-chegados'] + rcp['Adormecidos']['% dos Recém-chegados']))} já treinam como Esporádicos ou Adormecidos. "
                   "A hipótese é que ainda não criaram vínculo com o app, o que o tempo de casa e a rede pequena sugerem, mas não comprovam.",
              "Quem acabou de chegar treina, mas ainda não criou vínculo.")
     idades = [S[sg]["idade (mediana)"] for sg in ORDEM]; mulheres = [S[sg]["mulheres (%)"] for sg in ORDEM]; loja = [S[sg]["paga pela loja (%)"] for sg in ORDEM]
@@ -502,7 +507,9 @@ def montar():
         "\"desde que assinou\" contava os treinos do teste grátis. Com isso, quem acabou de chegar parecia usar pouco, e a taxa corrigida aparecia inflada (2,9 treinos por semana, "
         "\"mais que qualquer outro grupo\", o que estava errado). Agora as duas medidas usam só o período pago. Com as medidas corrigidas, o tempo de casa e o índice social, "
         "que crescem com o tempo, eram o que sustentava o grupo dos novos dentro do k-means, e os grupos ficavam instáveis (sem o índice social, só 68% ficavam no mesmo segmento). "
-        "Por isso o tempo de casa virou regra e o índice social saiu do k-means. O efeito colateral útil é um grupo novo, os Esporádicos. Detalhe em decisoes.md.")
+        "Por isso o tempo de casa virou regra e o índice social saiu do k-means. O efeito colateral útil é um grupo novo, os Esporádicos. "
+        f"Um limite ficou: o arquivo de uso do app é mensal, então no mês em que a pessoa começou a pagar entram também as aberturas da semana de teste grátis "
+        f"({n(R['revisao']['app_teste']['teste_no_mesmo_mes'])} assinantes, todos Recém-chegados). Para eles, as aberturas do app podem estar um pouco acima do uso pago. Detalhe em decisoes.md.")
     paragrafo(doc, "Como preparamos as variáveis. ", tam=10.5, depois=3).runs[0].bold = True
     doc.paragraphs[-1].add_run("O k-means agrupa por distância, então vazios, valores extremos, escalas diferentes e variáveis repetidas mudam os grupos. "
                                "Nenhum assinante foi excluído; todas as decisões estão registradas em decisoes.md.")
@@ -572,6 +579,37 @@ def montar():
     figura(doc, SEG / "seg_tamanho_receita_risco.png", "Figura 6 · Tamanho, receita líquida e saída de perfis iguais no trimestre de referência. A linha tracejada é a média da base.", largura=Cm(15))
     figura(doc, SEG / "seg_modalidade.png", "Figura 7 · Tipos de treino registrados no período pago de jul–set/2026, por segmento.", largura=Cm(13.5))
 
+    doc.add_heading("Quatro leituras para a estratégia", level=2)
+    mm = rv["saida_mensal_por_mes_de_casa"]; ep = rv["esporadicos_por_ritmo"]
+    acel, est = ep["acelerando (ritmo > 1)"], ep["estável ou caindo (ritmo ≤ 1)"]
+    marcador(doc, f" Aplicando aos Recém-chegados os mesmos centros do k-means, {p(100 * rcp['Ao ar livre']['% dos Recém-chegados'])} já treinam como Ao ar livre, "
+                  f"{p(100 * rcp['Em casa']['% dos Recém-chegados'])} como Em casa, {p(100 * rcp['Esporádicos']['% dos Recém-chegados'])} como Esporádicos e "
+                  f"{p(100 * rcp['Adormecidos']['% dos Recém-chegados'])} como Adormecidos. Os {n(rcp['Esporádicos']['assinantes'] + rcp['Adormecidos']['assinantes'])} "
+                  "dos dois últimos perfis são os primeiros a receber atenção no início da assinatura: entre os perfis iguais em 30/06, "
+                  f"saíram {p(100 * rcp['Esporádicos']['saída jul-set dos perfis iguais em 30/06'])} dos que treinavam como Esporádicos, contra "
+                  f"{p(100 * rcp['Em casa']['saída jul-set dos perfis iguais em 30/06'])} dos que treinavam como Em casa.",
+             "Os Recém-chegados não são um grupo só.")
+    marcador(doc, f" O corte segue a janela de 90 dias: com menos de 3 meses de casa, a pessoa não tem uma janela inteira de comportamento pago para comparar com os demais. "
+                  f"No negócio, o risco do mensal fica alto por mais tempo: saíram {p(100 * min(mm[f]['saida'] for f in ('<1', '1-2', '2-3', '3-4', '4-6')))} a "
+                  f"{p(100 * max(mm[f]['saida'] for f in ('<1', '1-2', '2-3', '3-4', '4-6')))} dos mensais em cada faixa até 6 meses de casa, "
+                  f"contra {p(100 * mm['6-12']['saida'])} entre 6 e 12 meses e {p(100 * mm['12+']['saida'])} depois de um ano. "
+                  "Por isso, as ações de começo de assinatura devem seguir até o 6º mês no plano mensal, mesmo que o segmento termine no 3º.",
+             "Por que 3 meses.")
+    marcador(doc, f" {p(100 * acel['% dos Esporádicos'])} dos Esporádicos têm ritmo recente acima de 1, mas são os que menos treinam "
+                  f"({n(acel['treinos_90d'])} treinos no período, contra {n(est['treinos_90d'])} dos demais), e mais deles já desligaram a renovação "
+                  f"({p(100 * acel['renov_off'])} contra {p(100 * est['renov_off'])}). Com tão poucos treinos, dois no último mês já elevam o ritmo. "
+                  "Não há sinal de retomada: o ritmo alto vem de poucos treinos, não de volta ao hábito.",
+             "Ritmo alto nos Esporádicos não é retomada.")
+    marcador(doc, f" {n(pub['total']['renovam_out_dez'])} anuais renovam em out–dez/2026. {n(pub['total']['ja_desligaram'])} já desligaram a renovação, quase todos Esporádicos ou Adormecidos "
+                  f"(tabela abaixo). Entre os anuais que renovam, os Esporádicos desligam tanto quanto os Adormecidos ({p(100 * pub['Esporádicos']['% desligada'])} e "
+                  f"{p(100 * pub['Adormecidos']['% desligada'])}), mesmo ainda usando o app: o aviso de saída vem antes de a pessoa parar de vez.",
+             "Público prioritário com data marcada.")
+    tabela_simples(doc, ["Segmento", "Anuais que renovam em out–dez", "Já desligaram a renovação", "Ainda com a renovação ligada", "% desligada"],
+                   [[sg, n(pub[sg]["renovam_out_dez"]), n(pub[sg]["ja_desligaram"]), n(pub[sg]["ainda_ligada"]), p(100 * pub[sg]["% desligada"])]
+                    for sg in ORDEM if pub[sg]["renovam_out_dez"]] +
+                   [["Total", n(pub["total"]["renovam_out_dez"]), n(pub["total"]["ja_desligaram"]), n(pub["total"]["ainda_ligada"]), p(100 * pub["total"]["% desligada"])]],
+                   [3.3, 3.4, 3.4, 3.4, 2.5], destaque_col0=COR)
+
     doc.add_heading("Cartões de persona", level=2)
     paragrafo(doc, "Cada cartão descreve um segmento. O nome e a frase são ilustrativos; os números são do segmento inteiro. "
                    "As abordagens são hipóteses: o efeito de cada mensagem será medido no objetivo 6, com a campanha sorteada de agosto.", tam=9.5, cor=TINTA_2)
@@ -587,6 +625,8 @@ def montar():
         ("Correlação não é causa. ", "Os segmentos e os padrões descrevem quem sai, não por que sai. O efeito de agir sobre cada grupo só pode ser medido com grupos sorteados, e a campanha de agosto será usada para isso no objetivo 6."),
         ("Risco histórico, não previsão. ", "A saída de \"perfis iguais\" é a do trimestre jul–set. Para classificar os ativos de 30/06, usamos a mesma regra de tempo de casa e a padronização e os centros ajustados em setembro: "
                                            "é uma comparação retrospectiva, não uma previsão que estivesse disponível em junho. O modelo de probabilidade de saída por assinante é o objetivo 4."),
+        ("Aberturas do app com o teste grátis. ", f"O uso do app vem por mês. No mês da assinatura, entram as aberturas da semana de teste grátis: "
+                                                  f"vale para {n(R['revisao']['app_teste']['teste_no_mesmo_mes'])} Recém-chegados. Os treinos não têm esse problema, porque têm data e hora."),
         ("Texto e imagem ainda não entraram. ", "Objetivos declarados no cadastro, posts, mensagens ao suporte e mapas de calor serão lidos no objetivo 5 e podem refinar as personas."),
         ("Receita aproximada. ", "Usa preço cheio e as taxas de cada canal; o anual é dividido por 12. Não é caixa recebido no mês nem lucro, e não desconta o custo de servir. "
                                   "O preço cheio pode superestimar a receita de quem entrou no anual promocional: os pagamentos trazem os valores com cupom e permitem "

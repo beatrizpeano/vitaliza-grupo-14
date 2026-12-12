@@ -29,22 +29,22 @@
    "2": {
     "inercia": 34897.168005007996,
     "var_explicada": 0.4042818708602257,
-    "dist_reta": 0.3910742722998158
+    "dist_reta": 0.39107427229981573
    },
    "3": {
     "inercia": 26036.22340456113,
     "var_explicada": 0.5555441549238458,
-    "dist_reta": 0.4678560982538055
+    "dist_reta": 0.4678560982538054
    },
    "4": {
     "inercia": 20330.932705754753,
     "var_explicada": 0.6529373044425616,
-    "dist_reta": 0.4777234916415116
+    "dist_reta": 0.47772349164151157
    },
    "5": {
     "inercia": 17886.394231288818,
     "var_explicada": 0.6946672203603823,
-    "dist_reta": 0.4184478827761635
+    "dist_reta": 0.4184478827761634
    },
    "6": {
     "inercia": 15658.304855598219,
@@ -59,15 +59,15 @@
    "8": {
     "inercia": 13018.738634328465,
     "var_explicada": 0.7777613753102004,
-    "dist_reta": 0.18833132236883765
+    "dist_reta": 0.18833132236883762
    },
    "9": {
     "inercia": 12140.747429987741,
     "var_explicada": 0.7927492756915716,
-    "dist_reta": 0.09583767853007409
+    "dist_reta": 0.09583767853007405
    },
    "10": {
-    "inercia": 11420.459365554865,
+    "inercia": 11420.459365554863,
     "var_explicada": 0.8050450774060284,
     "dist_reta": 0.0
    }
@@ -139,6 +139,139 @@
   "saida_anual": 0.26082251082251084,
   "mensais_30jun": 81,
   "anuais_30jun": 1848
+ },
+ "revisao": {
+  "app_teste": {
+   "mes_inicio_na_janela": 3037,
+   "teste_no_mesmo_mes": 2405,
+   "recem_com_teste_no_mes": 2405
+  },
+  "saida_mensal_por_mes_de_casa": {
+   "<1": {
+    "assinantes": 549,
+    "saida": 0.30601092896174864
+   },
+   "1-2": {
+    "assinantes": 541,
+    "saida": 0.35304990757855825
+   },
+   "2-3": {
+    "assinantes": 504,
+    "saida": 0.27380952380952384
+   },
+   "3-4": {
+    "assinantes": 412,
+    "saida": 0.28883495145631066
+   },
+   "4-6": {
+    "assinantes": 896,
+    "saida": 0.3158482142857143
+   },
+   "6-12": {
+    "assinantes": 1233,
+    "saida": 0.2197891321978913
+   },
+   "12+": {
+    "assinantes": 1712,
+    "saida": 0.16063084112149534
+   }
+  },
+  "recem_por_comportamento": {
+   "Ao ar livre": {
+    "assinantes": 1457.0,
+    "treinos_sem": 2.9661016949152543,
+    "app_mes": 10.0,
+    "dias_sem_treinar": 1.0,
+    "mensal": 0.6060398078242965,
+    "% dos Recém-chegados": 0.47974975304576883,
+    "saída jul-set dos perfis iguais em 30/06": 0.19492219492219492
+   },
+   "Em casa": {
+    "assinantes": 1101.0,
+    "treinos_sem": 2.5362318840579707,
+    "app_mes": 8.0,
+    "dias_sem_treinar": 1.0,
+    "mensal": 0.6357856494096276,
+    "% dos Recém-chegados": 0.3625288113269674,
+    "saída jul-set dos perfis iguais em 30/06": 0.1459227467811159
+   },
+   "Esporádicos": {
+    "assinantes": 335.0,
+    "treinos_sem": 1.037037037037037,
+    "app_mes": 2.5,
+    "dias_sem_treinar": 6.0,
+    "mensal": 0.6477611940298508,
+    "% dos Recém-chegados": 0.11030622324662497,
+    "saída jul-set dos perfis iguais em 30/06": 0.2727272727272727
+   },
+   "Adormecidos": {
+    "assinantes": 144.0,
+    "treinos_sem": 0.0,
+    "app_mes": 3.0,
+    "dias_sem_treinar": 10.0,
+    "mensal": 0.5069444444444444,
+    "% dos Recém-chegados": 0.04741521238063879,
+    "saída jul-set dos perfis iguais em 30/06": 0.20625
+   }
+  },
+  "esporadicos_por_ritmo": {
+   "acelerando (ritmo > 1)": {
+    "assinantes": 1147.0,
+    "treinos_sem": 0.3888888888888889,
+    "treinos_90d": 5.0,
+    "dias_sem_treinar": 6.0,
+    "renov_off": 0.47951176983435045,
+    "saída jul-set dos perfis iguais em 30/06": 0.2541176470588235,
+    "% dos Esporádicos": 0.642577030812325
+   },
+   "estável ou caindo (ritmo ≤ 1)": {
+    "assinantes": 638.0,
+    "treinos_sem": 0.7777777777777778,
+    "treinos_90d": 10.0,
+    "dias_sem_treinar": 8.0,
+    "renov_off": 0.44043887147335425,
+    "saída jul-set dos perfis iguais em 30/06": 0.20853080568720378,
+    "% dos Esporádicos": 0.3574229691876751
+   }
+  },
+  "publico_out_dez": {
+   "Ao ar livre": {
+    "renovam_out_dez": 483.0,
+    "ja_desligaram": 20.0,
+    "ainda_ligada": 463.0,
+    "% desligada": 0.041407867494824016
+   },
+   "Em casa": {
+    "renovam_out_dez": 436.0,
+    "ja_desligaram": 22.0,
+    "ainda_ligada": 414.0,
+    "% desligada": 0.05045871559633028
+   },
+   "Esporádicos": {
+    "renovam_out_dez": 430.0,
+    "ja_desligaram": 297.0,
+    "ainda_ligada": 133.0,
+    "% desligada": 0.6906976744186046
+   },
+   "Adormecidos": {
+    "renovam_out_dez": 579.0,
+    "ja_desligaram": 396.0,
+    "ainda_ligada": 183.0,
+    "% desligada": 0.6839378238341969
+   },
+   "Recém-chegados": {
+    "renovam_out_dez": 0.0,
+    "ja_desligaram": 0.0,
+    "ainda_ligada": 0.0,
+    "% desligada": 0.0
+   },
+   "total": {
+    "renovam_out_dez": 1928.0,
+    "ja_desligaram": 735.0,
+    "ainda_ligada": 1193.0,
+    "% desligada": 0.38122406639004147
+   }
+  }
  },
  "preparacao": {
   "recem_chegados": 3037,
