@@ -76,21 +76,33 @@ def carregar_evidencias(diretorio):
 
 def decidir(perfil, cenario, ltv, efeitos):
     candidato = []
+    comparacao = []
     custo_canal, limite, rotulo = CANAL[cenario.canal]
     base = custo_canal + cenario.infraestrutura_mes / cenario.mensagens_mes + cenario.custo_ia
     for acao, (nome, oferta) in ACOES.items():
         prova = efeitos.get((perfil.plano, acao))
         if prova is None or perfil.plano not in ltv:
+            comparacao.append({"nome": nome, "situacao": "Evidência insuficiente para este plano."})
             continue
         if oferta and cenario.resgate is None:
+            comparacao.append({"nome": nome, "uplift": prova.uplift,
+                               "situacao": "Informe a taxa de resgate para estimar o custo."})
             continue
         custo = base + oferta * (cenario.resgate or ZERO)
-        candidato.append({
+        opcao = {
             "acao": acao, "nome": nome, "uplift": prova.uplift, "custo": custo,
             "central": prova.uplift * ltv[perfil.plano] - custo,
             "conservador": prova.limite_inferior * ltv[perfil.plano] - custo,
-        })
-    saida = {"acao": None, "canal": rotulo, "opcoes": candidato}
+        }
+        candidato.append(opcao)
+        if opcao["conservador"] <= ZERO:
+            situacao = "Saldo conservador igual ou inferior a zero."
+        elif custo > cenario.orcamento:
+            situacao = "Custo acima do orçamento restante."
+        else:
+            situacao = "Saldo conservador positivo e custo dentro do orçamento."
+        comparacao.append({**opcao, "situacao": situacao})
+    saida = {"acao": None, "canal": rotulo, "opcoes": candidato, "comparacao": comparacao}
     if perfil.risco is None or perfil.limiar is None:
         return {**saida, "motivo": "Aguarde um score e um limiar válidos para este perfil."}
     if perfil.risco < perfil.limiar:
@@ -101,6 +113,11 @@ def decidir(perfil, cenario, ltv, efeitos):
         return {**saida, "motivo": "A campanha não oferece evidência suficiente para este plano."}
     viaveis = [a for a in candidato if a["conservador"] > ZERO and a["custo"] <= cenario.orcamento]
     if not viaveis:
-        return {**saida, "motivo": "Nenhuma opção tem saldo conservador positivo e cabe no orçamento."}
+        motivo = "Nenhuma opção tem saldo conservador positivo e cabe no orçamento."
+        if all(a["custo"] > cenario.orcamento for a in candidato):
+            motivo = "As ações avaliadas custam mais que o orçamento restante."
+        elif all(a["conservador"] <= ZERO for a in candidato):
+            motivo = "As ações avaliadas têm saldo conservador igual ou inferior a zero."
+        return {**saida, "motivo": motivo}
     melhor = max(viaveis, key=lambda x: x["conservador"])
     return {**saida, **melhor, "motivo": "A opção tem saldo conservador positivo e cabe no orçamento do cenário."}

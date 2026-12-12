@@ -147,6 +147,27 @@ class HttpTest(unittest.TestCase):
         with self.api("/api/mensagem", {"perfil": "DEMO-01", "canal": "whatsapp", "genai": True}) as resp:
             self.assertIn("indisponível", json.load(resp)["mensagem"]["aviso"])
 
+    def test_comparacao_expoe_premissas_e_bloqueios(self):
+        mensal = {"perfil": "DEMO-01", "canal": "whatsapp"}
+        with self.api("/api/avaliar", mensal) as resp:
+            d = json.load(resp)["decisao"]
+            desafio, cupom = d["comparacao"]
+            self.assertEqual(desafio["acao"], "desafio")
+            self.assertIn("taxa de resgate", cupom["situacao"])
+            self.assertNotIn("custo", cupom)
+        with self.api("/api/avaliar", {**mensal, "resgate": 10}) as resp:
+            d = json.load(resp)["decisao"]
+            self.assertEqual(d["acao"], "cupom")
+            self.assertAlmostEqual(d["comparacao"][1]["custo"], 3.991)
+        with self.api("/api/avaliar", {**mensal, "orcamento": .10}) as resp:
+            d = json.load(resp)["decisao"]
+            self.assertIsNone(d["acao"])
+            self.assertIn("orçamento restante", d["motivo"])
+        with self.api("/api/avaliar", {**mensal, "perfil": "DEMO-02"}) as resp:
+            d = json.load(resp)["decisao"]
+            self.assertEqual(len(d["comparacao"]), 2)
+            self.assertTrue(all("Evidência insuficiente" in a["situacao"] for a in d["comparacao"]))
+
     def test_validacao_e_origem_externa(self):
         dados = {"perfil": "DEMO-01", "canal": "whatsapp", "volume": 0}
         with self.assertRaises(urllib.error.HTTPError) as bad:
