@@ -50,3 +50,64 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 ## Receita
 
 O grupo usa R$ 405.500,81 como receita líquida mensal equivalente em 30/09/2026 (`src/receita.py`). A conferência independente (`src/receita_conferencia.py`) confirma o valor nas 14.719 contas comuns. Detalhes em [revisao_financeira_milena.md](revisao_financeira_milena.md).
+
+
+## Campanha de agosto — uplift e viabilidade financeira
+
+### Metodologia
+
+- Análise ITT dos 14.120 participantes sorteados.
+- Desfecho: fim da assinatura entre 10/08 e 30/09.
+- Sensibilidade com início em 11/08.
+- Plano reconstruído pelos períodos contratuais.
+- Segmentação anterior à campanha, em 09/08.
+- Exclusão de sessoes_app_mes para evitar vazamento intramensal.
+- Segmentos históricos com quatro variáveis, não diretamente equivalentes aos do notebook 03.
+- Teste exato de Fisher e Bonferroni.
+- Família principal de seis comparações plano x intervenção, definida após revisão dos resultados.
+- Subgrupos exploratórios corrigidos separadamente.
+- A segunda janela é sensibilidade, não nova família de testes.
+
+### Resultados
+
+- Cupom mensal: uplift de 5,64 p.p.; p ajustado de 0,000019.
+- Desafio mensal: uplift de 3,46 p.p.; p ajustado de 0,033.
+- Conteúdo mensal: efeito inconclusivo.
+- Anual: apenas 1.225 dos 8.341 participantes podiam renovar na janela.
+- Cupom nos anuais elegíveis: -5,91 p.p., IC95% de -13,73 a +1,92 p.p.
+- Sleeping dogs: hipótese exploratória, não conclusão causal confirmada.
+
+### Viabilidade financeira
+
+LTV de margem estimado: R$ 246,62 no mensal e R$ 620,94 no anual.
+Receita líquida no corte de 09/08 e churn ponderado de abril a julho.
+Custo mensal de servir: R$ 4,20.
+
+Resultado estimado por mil contatos mensais:
+- Desafio: R$ 8.516.
+- Cupom com 10% de resgate: R$ 10.308.
+- Cupom com 25% de resgate: R$ 4.921.
+- Cupom com 50% de resgate: -R$ 4.056.
+
+Anual inconclusivo, sem projeção financeira.
+
+### Limitações
+
+O LTV representa potencial financeiro, não duração incremental comprovada.
+Taxa real de resgate desconhecida. Custo máximo do cupom considera
+concessão integral mais contato. Custos de IA e operação não incluídos.
+Não extrapolar efeitos de email/push para WhatsApp ou CS sem teste.
+A janela observada é inferior a 60 dias.
+Avisos numéricos do KMeans ocorreram no ambiente local, embora
+as verificações de finitude tenham passado e o revisor tenha
+reproduzido os resultados. A estabilidade dos clusters requer validação.
+
+### Reprodução
+
+Após executar os notebooks 01 a 03, rodar na raiz:
+
+    python src/segmentacao_historica.py
+    python src/uplift_segmentado.py
+    python src/uplift_financeiro.py
+
+Resultados disponíveis em saidas/uplift/.
