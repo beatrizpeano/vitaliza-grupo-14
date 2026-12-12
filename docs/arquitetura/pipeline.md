@@ -32,17 +32,19 @@ flowchart TD
 
     p01 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>(em revisão no PR #5)<br/>score de cada ativo em 30/09"]
     o03 -- "receita por assinante (LTV)" --> nb04
-    copia --> up["src/uplift_agosto.py<br/>(proposto, PR #7)<br/>campanha de agosto"]
-    up --> o_up[/"saidas/uplift/"/]
-    o_up -. "taxa de reversão" .-> nb04
+    p01 --> segh["src/segmentacao_historica.py<br/>segmentos em 09/08"]
+    segh --> ups["src/uplift_segmentado.py<br/>efeito da campanha de agosto"]
+    ups --> upf["src/uplift_financeiro.py<br/>LTV por plano e sensibilidade"]
+    upf --> o_up[/"saidas/uplift/"/]
+    o_up -. "reversão e LTV" .-> nb04
     nb04 --> c04{"Segmentos de 30/09 iguais aos do 03?<br/>Duas execuções dão o mesmo resumo?"}
     c04 -- "não" --> corr04["Reexecutar o 03, ou fixar<br/>sementes e núcleos"] --> nb04
     c04 -- "sim" --> o04[/"saidas/modelo/<br/>resumo_modelo.json"/]
 
     p01 --> rec["src/validar_receita.py<br/>src/comparar_receitas.py"]
     rec --> o_rec[/"saidas/financeiro/"/]
-    tst["python -m unittest discover -s tests"] --> c_tst{"Testes de receita<br/>passam?"}
-    c_tst -- "não" --> corr_t["Corrigir receita*.py"] --> tst
+    tst["python -m unittest discover -s tests"] --> c_tst{"Testes de receita<br/>e de features passam?"}
+    c_tst -- "não" --> corr_t["Corrigir receita*.py<br/>ou features.py"] --> tst
     c_tst -- "sim" --> rec
 
     o03 --> rel["src/relatorio_segmentacao.py<br/>src/relatorio_executivo.py"]
@@ -52,18 +54,20 @@ flowchart TD
     o_rel --> deck(["Deck do grupo"])
     o04 --> deck
     o_rec --> deck
-    o04 -. "score e segmento (proposto)" .-> app(["App GenAI da Tecnologia"])
+    o04 -. "score e segmento" .-> motor["Motor de decisão e app com GenAI<br/>(propostos, PRs #9 e #10)"]
+    o_up -. "efeito por ação" .-> motor
+    motor -.-> deck
 
     classDef nb fill:#438dd5,stroke:#2e6295,color:#fff
     classDef prop fill:#438dd5,stroke:#2e6295,color:#fff,stroke-dasharray: 5 5
     classDef chk fill:#fff3cd,stroke:#b58900,color:#000
     classDef dado fill:#e8eef5,stroke:#5d82a8,color:#000
     classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
-    class nb01,nb02,nb03 nb
-    class nb04,o04,up,o_up prop
+    class nb01,nb02,nb03,segh,ups,upf nb
+    class nb04,o04,motor prop
     class c01,c02,c03,c04,c_tst chk
     class p01,p02,p03 dado
-    class deck,app ext
+    class deck ext
 ```
 
 ### Ordem de execução
@@ -75,8 +79,8 @@ flowchart TD
 | 2 | `notebooks/02_eda.ipynb` | passo 1 | features em 30/06 e 30/09, `saidas/eda/` |
 | 3 | `notebooks/03_segmentacao.ipynb` | passos 1 e 2 | segmentos, `saidas/segmentacao/` |
 | 4 | `notebooks/04_modelo_saida.ipynb` (em revisão, PR #5) | passos 1 a 3 | `saidas/modelo/` |
-| 4b | `python src/uplift_agosto.py` (proposto, PR #7) | passo 0 | `saidas/uplift/` |
-| 5 | `python -m unittest discover -s tests` | — | conferência dos cálculos de receita |
+| 4b | `python src/segmentacao_historica.py`, depois `python src/uplift_segmentado.py` e `python src/uplift_financeiro.py` | passo 1 | segmentos de 09/08, `saidas/uplift/` |
+| 5 | `python -m unittest discover -s tests` | — | conferência da receita e das features (7 testes) |
 | 6 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
 | 7 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |
 

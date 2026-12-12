@@ -13,7 +13,7 @@ Ao mesmo tempo, a mesma lógica é usada mais de uma vez: as features são monta
 ## Decisão
 
 - **Notebooks numerados (01 a 04)** fazem a orquestração: leem, chamam funções, conferem e explicam cada etapa em texto, na ordem em que devem rodar.
-- **`src/`** guarda a lógica usada em mais de um lugar ou que precisa de teste: `features.py` (variáveis por corte), `receita.py` e `receita_conferencia.py` (receita), `graficos.py` (estilo), além dos scripts de relatório e conferência.
+- **`src/`** guarda a lógica usada em mais de um lugar ou que precisa de teste: `features.py` (variáveis por corte), `receita.py` e `receita_conferencia.py` (receita), `graficos.py` (estilo), além dos scripts de relatório, de conferência e da campanha de agosto (`segmentacao_historica.py`, `uplift_*.py`).
 - Os notebooks importam de `src/` com `sys.path.insert(0, RAIZ / "src")`.
 
 ## Alternativas consideradas
