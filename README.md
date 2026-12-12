@@ -13,10 +13,11 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
-| 4 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
-| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
+| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | XGBoost treinado na coorte de 30/06 (saída em jul–set), score de todos os ativos em 30/09, threshold por custo e três clientes reais para o Slide 4. |
+| 5 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
+| 6 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
 
-Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega.
+Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega. O notebook 04 depende das saídas dos três anteriores.
 
 ## Estrutura do projeto
 
@@ -32,6 +33,7 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
+| [saidas/modelo/](saidas/modelo/) | Métricas, threshold, premissas e três clientes do modelo de saída (`resumo_modelo.json`) e gráficos. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
@@ -66,7 +68,7 @@ python -m pip install -r requirements.txt
 python -m jupyterlab
 ```
 
-5. Execute todas as células dos notebooks 01, 02 e 03, nessa ordem, usando o ambiente virtual. O notebook 02 gera as features consumidas pelo 03.
+5. Execute todas as células dos notebooks 01, 02, 03 e 04, nessa ordem, usando o ambiente virtual. O notebook 02 gera as features consumidas pelo 03 e pelo 04.
 6. Na raiz do projeto, gere o relatório atualizado:
 
 ```bash

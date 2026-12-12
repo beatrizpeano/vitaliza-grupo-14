@@ -30,6 +30,16 @@ Selecionamos a última ocorrência de início ou renovação do contrato vigente
 
 O notebook 03 também compara a saída dos Adormecidos por plano com um agrupamento ajustado somente em junho, como teste de robustez da classificação retrospectiva de setembro. A comparação é descritiva e depende das oportunidades de expiração no trimestre.
 
+## Modelo de saída
+
+[Notebook 04](../notebooks/04_modelo_saida.ipynb). **Desenho:** treino e teste na coorte de 30/06/2026 (14.059 ativos; resposta = fim da assinatura em jul–set, 16,7%), com variáveis calculadas só até 30/06; aplicação aos 14.753 ativos de 30/09 para estimar a saída em out–dez. Todas as features do notebook 02 entram (one-hot nas categóricas); separação 70/30 estratificada; XGBoost raso com early stopping e duas referências (regra "renovação desligada" e regressão logística).
+
+**Avaliação:** AUC-ROC 0,90 e AUC-PR 0,72 no teste (acaso: 0,17); validação cruzada 0,90 ± 0,005. Como o anual só sai na renovação e quem desligou a renovação já avisou, a medida honesta de antecipação é a AUC no grupo difícil (mensais e anuais que renovam no trimestre, com renovação ligada): 0,66. Sem as variáveis de contrato, a AUC geral cai para 0,77.
+
+**Threshold:** 0,40, primeiro ponto acima do equilíbrio p* = custo ÷ (reversão × LTV) = 0,36, com LTV calculado com a receita e o churn mensal do próprio grupo. Custo por ação (R$ 30) e reversão (20%) são premissas.
+
+**Limites:** uma só coorte, sem validação em outro período; premissas de custo e reversão não medidas; o modelo se apoia sobretudo no calendário do contrato (plano, tempo de casa, renovação), e importância não é causa.
+
 ## Entregas
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
