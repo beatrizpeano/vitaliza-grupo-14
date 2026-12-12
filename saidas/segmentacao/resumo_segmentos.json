@@ -1,7 +1,8 @@
 {
  "base": {
   "ativos": 14753,
-  "receita_liq_mes": 409924.798875,
+  "receita_liq_mes": 405500.81337499997,
+  "receita_bruta_mes": 457241.94999999995,
   "saida_coorte": 0.1666548118642862,
   "ativos_coorte": 14059,
   "meses_recem": 3
@@ -22,53 +23,53 @@
   "k_cotovelo": 4,
   "cotovelo": {
    "1": {
-    "inercia": 58580.00000000003,
+    "inercia": 58580.00000000013,
     "var_explicada": 0.0,
     "dist_reta": 0.0
    },
    "2": {
-    "inercia": 34897.168005007996,
-    "var_explicada": 0.4042818708602257,
-    "dist_reta": 0.39107427229981573
+    "inercia": 34897.16800500802,
+    "var_explicada": 0.4042818708602264,
+    "dist_reta": 0.3910742722998165
    },
    "3": {
-    "inercia": 26036.22340456113,
-    "var_explicada": 0.5555441549238458,
-    "dist_reta": 0.4678560982538054
+    "inercia": 26036.223404561148,
+    "var_explicada": 0.5555441549238462,
+    "dist_reta": 0.46785609825380586
    },
    "4": {
-    "inercia": 20330.932705754753,
-    "var_explicada": 0.6529373044425616,
-    "dist_reta": 0.47772349164151157
+    "inercia": 20330.932705754763,
+    "var_explicada": 0.6529373044425619,
+    "dist_reta": 0.4777234916415119
    },
    "5": {
-    "inercia": 17886.394231288818,
+    "inercia": 17886.394231288847,
     "var_explicada": 0.6946672203603823,
-    "dist_reta": 0.4184478827761634
+    "dist_reta": 0.4184478827761633
    },
    "6": {
-    "inercia": 15658.304855598219,
-    "var_explicada": 0.732702204581799,
-    "dist_reta": 0.3545825536577465
+    "inercia": 15658.304855598291,
+    "var_explicada": 0.7327022045817984,
+    "dist_reta": 0.35458255365774527
    },
    "7": {
-    "inercia": 14271.09628383557,
-    "var_explicada": 0.7563827879167708,
-    "dist_reta": 0.27288666909677356
+    "inercia": 14271.096283835534,
+    "var_explicada": 0.7563827879167719,
+    "dist_reta": 0.2728866690967746
    },
    "8": {
-    "inercia": 13018.738634328465,
-    "var_explicada": 0.7777613753102004,
-    "dist_reta": 0.18833132236883762
+    "inercia": 13018.738634328502,
+    "var_explicada": 0.7777613753102002,
+    "dist_reta": 0.1883313223688371
    },
    "9": {
-    "inercia": 12140.747429987741,
-    "var_explicada": 0.7927492756915716,
-    "dist_reta": 0.09583767853007405
+    "inercia": 12140.747429987712,
+    "var_explicada": 0.7927492756915725,
+    "dist_reta": 0.09583767853007485
    },
    "10": {
-    "inercia": 11420.459365554863,
-    "var_explicada": 0.8050450774060284,
+    "inercia": 11420.45936555487,
+    "var_explicada": 0.8050450774060286,
     "dist_reta": 0.0
    }
   },
@@ -138,7 +139,49 @@
   "saida_mensal": 0.7037037037037037,
   "saida_anual": 0.26082251082251084,
   "mensais_30jun": 81,
-  "anuais_30jun": 1848
+  "anuais_30jun": 1848,
+  "modelo_ajustado_em_junho": {
+   "anual": {
+    "assinantes": 1858,
+    "saidas": 484,
+    "taxa": 0.2604951560818084
+   },
+   "mensal": {
+    "assinantes": 81,
+    "saidas": 58,
+    "taxa": 0.7160493827160493
+   }
+  }
+ },
+ "auditoria_receita": {
+  "pagamentos_brutos": 165548,
+  "duplicatas_pagamentos": 1941,
+  "pagamentos_deduplicados": 163607,
+  "pagamentos_ate_corte": 163607,
+  "eventos_vigentes_ate_corte": 74297,
+  "eventos_vinculados": 14753,
+  "candidatos_aprovados": 14753,
+  "situacoes": {
+   "confirmado": 14752,
+   "cobrança integralmente revertida": 1
+  },
+  "precos_por_plano": [
+   {
+    "plano": "anual",
+    "centavos": 23990,
+    "contas": 994
+   },
+   {
+    "plano": "anual",
+    "centavos": 29990,
+    "contas": 7484
+   },
+   {
+    "plano": "mensal",
+    "centavos": 3990,
+    "contas": 6275
+   }
+  ]
  },
  "revisao": {
   "app_teste": {
@@ -366,9 +409,10 @@
    "veio por indicação (%)": 16.291877007801745,
    "dias/semana pretendidos (mediana)": 4.0,
    "chamados ao suporte em 90d (por 100)": 3.7173015144561727,
-   "receita líquida/mês (R$)": 123741.45557166665,
-   "por assinante (R$)": 28.394092604788124,
-   "% da receita": 30.186379528943707,
+   "receita bruta/mês (R$)": 138789.2083333333,
+   "receita líquida/mês (R$)": 122911.04957166665,
+   "por assinante (R$)": 28.20354510593544,
+   "% da receita": 30.310925531486095,
    "renovação desligada em 30/09 (%)": 3.28132170720514,
    "anual com renovação desligada (%)": 4.7140986468790915,
    "anuais que renovam em out-dez (n)": 483.0,
@@ -406,9 +450,10 @@
    "veio por indicação (%)": 15.493697478991598,
    "dias/semana pretendidos (mediana)": 3.0,
    "chamados ao suporte em 90d (por 100)": 3.571428571428571,
-   "receita líquida/mês (R$)": 109384.02450333332,
-   "por assinante (R$)": 28.72479635066526,
-   "% da receita": 26.68392466216425,
+   "receita bruta/mês (R$)": 122420.29166666666,
+   "receita líquida/mês (R$)": 108605.01550333333,
+   "por assinante (R$)": 28.520224659488793,
+   "% da receita": 26.78293407093547,
    "renovação desligada em 30/09 (%)": 3.8077731092436973,
    "anual com renovação desligada (%)": 4.997397188964081,
    "anuais que renovam em out-dez (n)": 436.0,
@@ -446,9 +491,10 @@
    "veio por indicação (%)": 15.966386554621847,
    "dias/semana pretendidos (mediana)": 3.0,
    "chamados ao suporte em 90d (por 100)": 2.801120448179272,
-   "receita líquida/mês (R$)": 44733.02606999999,
-   "por assinante (R$)": 25.060518806722683,
-   "% da receita": 10.912495704764769,
+   "receita bruta/mês (R$)": 49719.1,
+   "receita líquida/mês (R$)": 44075.672569999995,
+   "por assinante (R$)": 24.692253540616242,
+   "% da receita": 10.869441223349556,
    "renovação desligada em 30/09 (%)": 46.554621848739494,
    "anual com renovação desligada (%)": 59.12356321839081,
    "anuais que renovam em out-dez (n)": 430.0,
@@ -486,9 +532,10 @@
    "veio por indicação (%)": 14.05099150141643,
    "dias/semana pretendidos (mediana)": 3.0,
    "chamados ao suporte em 90d (por 100)": 3.002832861189802,
-   "receita líquida/mês (R$)": 39882.097410833325,
-   "por assinante (R$)": 22.596089184608115,
-   "% da receita": 9.72912532256794,
+   "receita bruta/mês (R$)": 43805.24999999999,
+   "receita líquida/mês (R$)": 38884.28991083333,
+   "por assinante (R$)": 22.030759156279508,
+   "% da receita": 9.589201458610596,
    "renovação desligada em 30/09 (%)": 56.43059490084986,
    "anual com renovação desligada (%)": 57.54385964912281,
    "anuais que renovam em out-dez (n)": 579.0,
@@ -526,9 +573,10 @@
    "veio por indicação (%)": 13.006256173855778,
    "dias/semana pretendidos (mediana)": 3.0,
    "chamados ao suporte em 90d (por 100)": 6.453737240698057,
-   "receita líquida/mês (R$)": 92184.19531916665,
-   "por assinante (R$)": 30.35370277219844,
-   "% da receita": 22.488074781559323,
+   "receita bruta/mês (R$)": 102508.09999999999,
+   "receita líquida/mês (R$)": 91024.78581916666,
+   "por assinante (R$)": 29.97194132998573,
+   "% da receita": 22.44749771561828,
    "renovação desligada em 30/09 (%)": 4.445176160684886,
    "anual com renovação desligada (%)": 6.099656357388316,
    "anuais que renovam em out-dez (n)": 0.0,
