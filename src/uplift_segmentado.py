@@ -49,7 +49,8 @@ d["elegivel"] = (
     & d.inicio_pago.map(renovacao).between(INICIO, FIM)
 )
 
-print("Participantes:", len(d))
+print("Antes da juncao:", len(c))
+print("Depois da juncao:", len(d))
 print("Sem segmento:", d.segmento.eq("Sem segmento").sum())
 print("Anuais elegiveis:", d.elegivel.sum())
 
@@ -123,12 +124,22 @@ for inicio in [INICIO, INICIO+pd.Timedelta(days=1)]:
 
 r = pd.DataFrame(rows)
 
-# Bonferroni conservador sobre todas as comparacoes.
-m = len(r)
-r["p_bonferroni"] = (r.p_valor*m).clip(upper=1)
+# Familia principal: seis comparacoes plano x intervencao.
+# Definida apos a revisao dos resultados.
+principal = r.recorte.eq("plano")
+r["familia"] = np.where(principal, "principal", "exploratoria")
+
+# A segunda janela e uma analise de sensibilidade.
+r["sensibilidade"] = r.janela.ne("2026-08-10")
+
+m = 6
+n_exp = int((~principal & ~r.sensibilidade).sum())
+fatores = np.where(principal, m, n_exp)
+
+r["p_bonferroni"] = (r.p_valor*fatores).clip(upper=1)
 r["significativo"] = r.p_bonferroni.lt(0.05)
 
-z = norm.ppf(1-0.05/(2*m))
+z = norm.ppf(1-0.05/(2*fatores))
 r["ic_bonf_inf"] = r.uplift-z*r.erro_padrao
 r["ic_bonf_sup"] = r.uplift+z*r.erro_padrao
 

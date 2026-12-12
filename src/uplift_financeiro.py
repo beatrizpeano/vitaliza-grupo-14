@@ -33,6 +33,7 @@ u = pd.read_csv(S / "efeitos_segmentados.csv")
 u = u[
     u.janela.eq("2026-08-10")
     & u.recorte.eq("plano")
+    & u.plano.eq("mensal")
 ]
 
 rows = []
@@ -59,8 +60,7 @@ for a in u.itertuples():
                 resultado_por_1000=1000*(ganho-custo),
                 resultado_conservador=1000*(
                     a.ic_bonf_inf*valor-custo
-                ),
-                roi=(ganho-custo)/custo
+                )
             ))
 
 f = pd.DataFrame(rows)
@@ -71,5 +71,6 @@ f.to_csv(S / "sensibilidade_financeira.csv", index=False)
 print("\nLTV POR PLANO")
 print(ltv.round(4).to_string())
 
+print("\nAnual: inconclusivo; sem projecao financeira.")
 print("\nCENARIO BASE")
 print(f[f.fator_ltv.eq(1)].round(4).to_string(index=False))

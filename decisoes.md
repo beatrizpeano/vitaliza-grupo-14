@@ -31,3 +31,11 @@
 | 12/12/2026 | Contas internas (notebook 01) | O plano cortesia era usado como indicador de conta interna | Excluir assinaturas pelo domínio do e-mail, independentemente do plano | E-mail termina em `@vitaliza.com.br`, ignorando maiúsculas e espaços externos. Os dois critérios excluem o mesmo conjunto | 60 assinaturas excluídas, de 32.643 para 32.583. Zero divergências entre os filtros | Vitor, revisão complementar |
 | 12/12/2026 | pagamentos.csv e notebook 03 | Preço cheio escondia o desconto e tratava uma cobrança revertida como receita | Usar a cobrança aprovada vinculada ao evento do contrato vigente e zerar reversão integral comprovada | Conta, canal e dia local do último início ou renovação até 30/09; 1.941 duplicatas removidas como no notebook 01; cobrança negativa e evento de chargeback no mesmo dia validam a reversão | 14.753 de 14.753 contas vinculadas; 994 anuais a R$ 239,90; 1 mensal com cobrança revertida | Vitor, revisão complementar |
 | 12/12/2026 | pagamentos.csv (receita) | Dois cálculos de receita líquida mensal equivalente em 30/09: PR #2 (`src/receita.py`, R$ 405.500,81 em 14.753 contas) e conferência (`src/receita_conferencia.py`, R$ 404.391,23 em 14.719) | Usar R$ 405.500,81, com a nota "inclui 32 assinantes em nova tentativa de cobrança (R$ 1,1 mil/mês)" | Comparação conta a conta (`src/comparar_receitas.py`): valores idênticos nas 14.719 contas comuns; a diferença de R$ 1.109,59 vem de 32 contas com ciclo vencido e cobrança recusada e 2 com estorno pendente | 0 (regra de cálculo; 34 contas explicam a diferença) | Milena |
+
+### 12/12/2026 — Campanha de agosto
+
+Adotada análise ITT, desfecho de 10/08 a 30/09,
+sensibilidade a partir de 11/08, segmentação pré-campanha,
+Bonferroni por família, elegibilidade contratual e LTV por plano.
+Custo máximo do cupom considera concessão integral mais contato.
+Anuais inconclusivos ficam sem projeção financeira.

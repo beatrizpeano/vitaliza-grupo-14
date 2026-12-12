@@ -87,3 +87,11 @@ Opcionalmente, execute `python src/inventario.py` para atualizar o inventário d
 ## Colaboração
 
 Cada integrante deve trabalhar em uma branch, registrar alterações em commits identificáveis e abrir um pull request para revisão por outro integrante. A revisão deve indicar o que foi conferido e o que permanece pendente. A entrega deve incluir o link do repositório com acesso concedido ao professor, preservando o histórico de contribuições.
+
+### Análise da campanha de agosto
+
+- `src/segmentacao_historica.py`: segmentação pré-campanha.
+- `src/uplift_segmentado.py`: análise ITT e inferência estatística.
+- `src/uplift_financeiro.py`: LTV e sensibilidade financeira.
+- `saidas/uplift/`: resultados consolidados.
+- Metodologia: [Campanha de agosto](docs/metodologia.md#campanha-de-agosto--uplift-e-viabilidade-financeira).

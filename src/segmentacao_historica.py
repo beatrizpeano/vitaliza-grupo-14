@@ -11,6 +11,10 @@ P = ROOT / "dados/processados"
 P.mkdir(parents=True, exist_ok=True)
 
 df = montar_features("2026-08-09")
+# Exclui agregado mensal para evitar uso de dados
+# posteriores ao corte intramensal de 09/08.
+# Os segmentos nao sao diretamente equivalentes aos
+# do notebook 03, que utiliza cinco variaveis.
 df = df.drop(columns=["sessoes_app_mes"])
 
 assert df.index.is_unique
