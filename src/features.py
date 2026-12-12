@@ -72,6 +72,28 @@ def ativos_no_corte(corte):
     return p[ativo].copy()
 
 
+def sessoes_app_mes(uso_mensal, inicio_pago, corte):
+    """Média de aberturas do app por mês pago, em até três meses completos até o corte.
+
+    uso_mensal: linhas de uso_mensal.csv (user_id, mes "AAAA-MM", sessoes_app).
+    inicio_pago: Series de datas indexada por user_id.
+    Num corte no meio do mês, o mês corrente fica de fora: o arquivo é mensal e traria
+    aberturas posteriores ao corte. No mês em que assinou, entra o mês inteiro, incluindo
+    o teste grátis. Sem nenhum mês completo pago, o valor fica vazio.
+    """
+    corte = pd.Timestamp(corte)
+    fim_de_mes = (corte + pd.Timedelta(days=1)).day == 1
+    ultimo = corte.to_period("M") - (0 if fim_de_mes else 1)
+    meses = [str(ultimo - k) for k in range(3)]
+    ids = inicio_pago.index
+    mes_ini = inicio_pago.dt.strftime("%Y-%m")
+    um = uso_mensal[uso_mensal["mes"].isin(meses) & uso_mensal["user_id"].isin(ids)]
+    um = um[um["mes"] >= um["user_id"].map(mes_ini)]
+    n_meses = ((ultimo.year * 12 + ultimo.month) - (inicio_pago.dt.year * 12 + inicio_pago.dt.month) + 1).clip(upper=3)
+    n_meses = n_meses.where(n_meses >= 1)
+    return um.groupby("user_id")["sessoes_app"].sum().reindex(ids, fill_value=0) / n_meses
+
+
 def montar_features(corte, janela_dias=JANELA_DIAS):
     corte = pd.Timestamp(corte)
     fim_corte = corte + pd.Timedelta(days=1)              # exclusivo: até 23:59:59 do corte
@@ -124,20 +146,8 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
     df["dias_sem_treinar"] = ((fim_corte - ultimo).dt.days).fillna(LIMITE_DIAS_SEM_TREINO).clip(upper=LIMITE_DIAS_SEM_TREINO)
     df["origem_principal"] = g["origem"].agg(lambda s: s.value_counts().index[0]).reindex(ids)
 
-    # app (uso_mensal): média dos meses da janela de 3 meses em que a pessoa já era assinante
-    # (o arquivo é mensal: no mês em que assinou, entra o mês inteiro, incluindo o teste grátis)
-    # Só entram meses completos até o corte: num corte no meio do mês, o mês corrente
-    # traria aberturas posteriores ao corte. Sem nenhum mês completo pago, fica vazio.
-    um = _ler("uso_mensal.csv")
-    fim_de_mes = fim_corte.day == 1
-    ultimo = corte.to_period("M") - (0 if fim_de_mes else 1)
-    meses = [str(ultimo - k) for k in range(3)]
-    mes_ini = df["inicio_pago"].dt.strftime("%Y-%m")
-    um = um[um["mes"].isin(meses) & um["user_id"].isin(ids)]
-    um = um[um["mes"] >= um["user_id"].map(mes_ini)]
-    n_meses = ((ultimo.year * 12 + ultimo.month) - (df["inicio_pago"].dt.year * 12 + df["inicio_pago"].dt.month) + 1).clip(upper=3)
-    n_meses = n_meses.where(n_meses >= 1)
-    df["sessoes_app_mes"] = um.groupby("user_id")["sessoes_app"].sum().reindex(ids, fill_value=0) / n_meses
+    # app (uso_mensal): média dos meses completos da janela de 3 meses em que a pessoa já era assinante
+    df["sessoes_app_mes"] = sessoes_app_mes(_ler("uso_mensal.csv"), df["inicio_pago"], corte)
 
     # social
     am = _ler("amizades.csv")
