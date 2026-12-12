@@ -63,39 +63,26 @@ Três testes passaram. O cálculo foi executado com Python 3.12.16, pandas 2.2.3
 
 Este PR acrescenta cálculo e relatório financeiro separado. **O notebook 03, o DOCX antigo e seus gráficos ainda não foram substituídos.** Após a definição final dos segmentos, usar a tabela gerada para atualizar a seção financeira e o gráfico, sempre com cobertura e denominação corretas. Não manter o rótulo genérico de receita líquida se puder sugerir caixa ou lucro.
 
+## Comparação conta a conta com o PR #2
+
+| Método | Contas com estimativa | Receita líquida mensal |
+|---|---:|---:|
+| PR #2 (Vitor), `src/receita.py` | 14.753 | R$ 405.500,81 |
+| Conferência (Milena), `src/receita_conferencia.py` | 14.719 | R$ 404.391,23 |
+
+Comparação conta a conta (`python src/comparar_receitas.py`; só agregados, em `saidas/financeiro/comparacao_metodos.json`):
+
+- Nas 14.719 contas estimadas pelos dois métodos, o valor é idêntico: R$ 404.391,23 nos dois, sem nenhuma conta com diferença acima de R$ 0,01. Nessas contas, a regra de ciclo não muda o resultado.
+- Toda a diferença (R$ 1.109,59 por mês, 0,27%) vem de 34 contas que só o PR #2 estima:
+  - 32 estão em nova tentativa de cobrança: o ciclo pago venceu entre 17/09 e 29/09 e todas tiveram cobrança recusada depois do último pagamento aprovado (18 com período de carência em setembro). O PR #2 atribui a elas o valor do ciclo anterior; a conferência trata como receita ainda não confirmada.
+  - 2 têm estorno pendente.
+
+## Decisão
+
+O grupo usa **R$ 405.500,81** como receita líquida mensal equivalente, com a nota "inclui 32 assinantes em nova tentativa de cobrança (R$ 1,1 mil/mês)". O cálculo de conferência confirma o número nas demais 14.719 contas. A decisão está registrada em `decisoes.md`.
+
 ## Texto para Negócios
 
-A estimativa pelo preço cheio superestima o valor mensal equivalente na população comparável em cerca de R$ 4,4 mil por mês (1,07%). O valor corrigido é R$ 404,4 mil para 14.719 assinantes; 34 ativos dependem de conciliação. Para priorizar retenção, o valor deve ser combinado com custo da intervenção e efeito incremental esperado. O cálculo isolado não comprova retorno financeiro de uma campanha.
+A receita líquida mensal equivalente dos 14.753 assinantes ativos em 30/09/2026 é de R$ 405,5 mil, já descontadas as taxas de canal e usando o valor efetivamente pago. Desse total, R$ 1,1 mil/mês vem de 32 assinantes cuja renovação estava sendo recusada no corte. Para priorizar retenção, o valor deve ser combinado com custo da intervenção e efeito incremental esperado. O cálculo isolado não comprova retorno financeiro de uma campanha.
 
-
-## Conciliação das metodologias de receita
-
-As duas metodologias desenvolvidas pelo grupo buscam estimar o valor mensal equivalente líquido das taxas de canal, considerando os pagamentos efetivos dos assinantes.
-
-| Indicador | Vitor | Milena |
-|---|---:|---:|
-| Assinantes ativos | 14.753 | 14.753 |
-| Contas com estimativa | 14.753 | 14.719 |
-| Cobertura da base | 100% | 99,77% |
-| Valor mensal equivalente | R$ 405.500,81 | R$ 404.391,23 |
-
-A diferença entre as metodologias é de R$ 1.109,58 mensais (0,27%), associada a dois fatores:
-
-- **Cobertura da base:** 34 assinantes permanecem sem estimativa na metodologia de conferência, por não atenderem aos critérios de elegibilidade do pagamento.
-- **Regra de ciclo:** a metodologia do Vitor considera a cobrança vinculada ao último início ou renovação do contrato, enquanto a metodologia de conferência considera o último pagamento aprovado elegível até a data de corte.
-
-A contribuição individual de cada fator para a divergência ainda precisa ser conciliada.
-
-## Recomendação para o Board Deck
-
-Recomenda-se utilizar R$ 405.500,81 mensais como referência principal, condicionada à validação da regra de ciclo, por contemplar a totalidade dos 14.753 assinantes ativos.
-
-O valor de R$ 404.391,23 permanece como referência de conferência financeira independente, permitindo avaliar a sensibilidade do indicador aos critérios de elegibilidade dos pagamentos.
-
-A diferença de apenas 0,27% indica proximidade entre as estimativas, embora não elimine a necessidade de conciliação metodológica.
-
-A escolha definitiva deverá ser validada pelo grupo, garantindo consistência entre a metodologia financeira, a segmentação e os indicadores apresentados no Board Deck.
-
-## Solicitação de revisão
-
-Solicita-se a revisão do Vitor ou da Luisa quanto à regra de ciclo, ao tratamento dos 34 casos pendentes e à definição do indicador financeiro oficial do projeto.
+**Achado para o deck:** 32 assinantes estavam em cobrança recusada ou carência no corte. É risco de saída involuntária, que se trata com cobrança, não com campanha de retenção.

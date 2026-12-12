@@ -35,22 +35,6 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
 - [Relatório técnico](../saidas/relatorio_segmentacao_vitaliza.docx) com método, diagnósticos e perfis completos.
 
-## Conciliação das metodologias de receita
+## Receita
 
-| Método | Contas com estimativa | Receita líquida mensal |
-|---|---:|---:|
-| PR #2 (Vitor), ⁠ src/receita.py ⁠ | 14.753 | R$ 405.500,81 |
-| Conferência (Milena), ⁠ src/receita_conferencia.py ⁠ | 14.719 | R$ 404.391,23 |
-
-Comparação conta a conta (⁠ python src/comparar_receitas.py ⁠):
-
-•⁠  ⁠Nas 14.719 contas estimadas pelos dois métodos, o valor é idêntico: R$ 404.391,23 nos dois, sem nenhuma conta com diferença acima de R$ 0,01.
-•⁠  ⁠Toda a diferença (R$ 1.109,59 por mês, 0,27%) vem de 34 contas que só o PR #2 estima:
-  - 32 estão em nova tentativa de cobrança: o ciclo pago venceu entre 17/09 e 29/09 e todas tiveram cobrança recusada depois do último pagamento aprovado (18 com período de carência em setembro). O PR #2 atribui a elas o valor do ciclo anterior; a conferência trata como receita ainda não confirmada.
-  - 2 têm estorno pendente.
-
-## Decisão
-
-O grupo usa *R$ 405.500,81* como receita líquida mensal equivalente, com a nota "inclui 32 assinantes em nova tentativa de cobrança (R$ 1,1 mil/mês)". O cálculo de conferência confirma o número nas demais 14.719 contas.
-
-*Achado para o deck:* 32 assinantes estavam em cobrança recusada ou carência no corte. É risco de saída involuntária, que se trata com cobrança, não com campanha de retenção.
+O grupo usa R$ 405.500,81 como receita líquida mensal equivalente em 30/09/2026 (`src/receita.py`). A conferência independente (`src/receita_conferencia.py`) confirma o valor nas 14.719 contas comuns. Detalhes em [revisao_financeira_milena.md](revisao_financeira_milena.md).

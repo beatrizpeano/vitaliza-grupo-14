@@ -32,7 +32,7 @@ def main():
         auditoria['segmentacao']='arquivo fornecido; sem reagrupamento'
     else:
         auditoria['segmentacao']='não aplicada; aguardando versão final do grupo'
-    (args.saida/'validacao_receita.json').write_text(json.dumps(auditoria,ensure_ascii=False,indent=2))
+    (args.saida/'validacao_receita.json').write_text(json.dumps(auditoria,ensure_ascii=False,indent=2),encoding='utf-8')
     resumo=d.groupby('plano').apply(lambda g: pd.Series({'assinantes':len(g),'estimados':int(g.elegivel.sum()),'preco_cheio_comparavel':g.loc[g.elegivel,'preco_cheio_liq_mes'].sum(),'equivalente_liq_mes':g.equivalente_liq_mes.sum(min_count=1),'diferenca_mes':g.diferenca_mes.sum(min_count=1)}))
     resumo.to_csv(args.saida/'comparacao_por_plano.csv')
     print(json.dumps(auditoria,ensure_ascii=False,indent=2))
