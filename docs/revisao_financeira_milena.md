@@ -38,7 +38,7 @@ O PR #2 (Vitor) também criou `src/receita.py`, com outro método: a cobrança v
 6. A periodicidade é a do contrato ativo reconstruído pelo notebook 01. Mudanças de plano ou canal durante o ciclo exigem conciliação; o cálculo não demonstra ausência dessas mudanças.
 7. Taxas: App Store e Google Play 15%, cartão 3,5%, Pix 0,99%, conforme enunciado. Não desconta custo de servir, CAC, impostos ou custo das intervenções.
 8. O indicador **não é caixa recebido em setembro, receita contábil reconhecida, lucro ou margem de contribuição**. É uma estimativa mensal equivalente baseada no pagamento observado.
-9. A tabela por segmento só deve ser regenerada com a classificação final do grupo. Nenhum segmento foi alterado neste trabalho.
+9. Este cálculo não altera nenhum segmento. A receita por segmento do grupo está no notebook 03, calculada com `src/receita.py` (R$ 405.500,81).
 
 ## Como reproduzir
 
@@ -49,7 +49,7 @@ python -m unittest discover -s tests -p 'test_receita_conferencia.py'
 python src/validar_receita.py
 ```
 
-Depois de estabilizar e executar o notebook 03:
+Para conferir este cálculo por segmento, depois de executar o notebook 03 (que grava a classificação final):
 
 ```sh
 python src/validar_receita.py --segmentos dados/processados/segmentos_corte_2026-09-30.parquet
@@ -61,7 +61,7 @@ Resultados agregados ficam em `saidas/financeiro/`. Nenhum identificador individ
 
 Três testes passaram. O cálculo foi executado com Python 3.12.16, pandas 2.2.3 e pyarrow 26.0.1; a instalação limpa do ambiente declarado pelo projeto não foi repetida. A base ativa foi obtida da reconstrução independente conferida na revisão do PR #2.
 
-Este PR acrescenta cálculo e relatório financeiro separado. **O notebook 03, o DOCX antigo e seus gráficos ainda não foram substituídos.** Após a definição final dos segmentos, usar a tabela gerada para atualizar a seção financeira e o gráfico, sempre com cobertura e denominação corretas. Não manter o rótulo genérico de receita líquida se puder sugerir caixa ou lucro.
+Este cálculo é uma conferência independente e não substitui o do grupo. O notebook 03, o gráfico de receita por segmento e os relatórios técnico (DOCX) e executivo (PDF) já usam a segmentação final e a receita de `src/receita.py` (R$ 405.500,81). Ao citar o valor, não usar o rótulo genérico de receita líquida se puder sugerir caixa ou lucro.
 
 ## Comparação conta a conta com o PR #2
 
