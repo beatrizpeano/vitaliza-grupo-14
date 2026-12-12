@@ -14,9 +14,9 @@ A análise cobre 14.753 pagantes ativos em 30/09/2026. Os resultados foram repro
 
 Os dois perfis regulares somam 8.166 pessoas (55,35%). A preferência de modalidade orienta testes de conteúdo e desafios adaptados ao perfil.
 
-## Esporádicos usam o app mesmo quando treinam pouco
+## Entre os Esporádicos, ritmo recente alto convive com baixo volume
 
-O ritmo mediano de 1,29 é compatível com retomada, mas o denominador importa. Na comparação interna, quem teve ritmo acima de 1 registrou mediana de 5 treinos na janela, contra 10 no restante. A hipótese de retomada pode ser testada com metas pequenas e acompanhamento de volume e continuidade.
+O ritmo mediano de 1,29, por si só, não comprova retomada. Entre os Esporádicos, quem teve ritmo acima de 1 registrou mediana de 5 treinos na janela de 90 dias, contra 10 no restante. Com cinco treinos na janela, dois nos últimos 30 dias já elevam o índice acima de 1. Para testar a hipótese de retomada, proponha metas pequenas e acompanhe o volume e a continuidade dos treinos.
 
 ## Adormecidos anuais têm menos ocasiões de expirar no trimestre
 

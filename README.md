@@ -14,7 +14,9 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
 | 4 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
-| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Síntese, personas, resultados e metodologia. |
+| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
+
+Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega.
 
 ## Estrutura do projeto
 
