@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c2822">
+  <title>Vitaliza — Decisão de retenção</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="mast"><a class="brand" href="/" aria-label="Vitaliza, início"><span>v</span> Vitaliza</a>
+      <span class="status" id="origem">Carregando perfis</span>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="sobrelinha">ESTRATÉGIA DE RETENÇÃO</p>
+      <h1>Decisão de retenção</h1>
+      <p>Combine o risco de saída com a evidência da campanha e o custo de cada contato.</p>
+    </section>
+    <section class="indicadores" aria-label="Indicadores do perfil">
+      <div><span>Perfil</span><strong id="segmento">—</strong><small id="plano">—</small></div>
+      <div><span>Risco de saída</span><strong id="risco">—</strong><small id="horizonte">Horizonte de 60 dias</small></div>
+      <div><span>Limiar para contato</span><strong id="limiar">—</strong><small id="fonte-score">—</small></div>
+    </section>
+    <div class="colunas">
+      <section class="card">
+        <h2>Cenário</h2>
+        <form id="cenario">
+          <label>Perfil de análise <select id="perfil" name="perfil" required></select></label>
+          <label>Canal <select name="canal"><option value="whatsapp">WhatsApp</option><option value="cs">Atendimento de CS</option></select></label>
+          <div class="linha">
+            <label>Contatos já usados <input name="usados" type="number" min="0" max="1500" value="0" required></label>
+            <label>Orçamento restante (R$) <input name="orcamento" type="number" min="0" max="40000" step=".01" value="40000" required></label>
+          </div>
+          <details>
+            <summary>Premissas de custo</summary>
+            <label>Resgate do cupom (%) <input name="resgate" type="number" min="0" max="100" step=".1" placeholder="Informe para avaliar cupom"></label>
+            <div class="linha">
+              <label>Infraestrutura mensal (R$) <input name="infra" type="number" min="0" max="40000" step=".01" value="0" required></label>
+              <label>Mensagens no mês <input name="volume" type="number" min="1" max="1800" value="1500" required></label>
+            </div>
+            <label class="check"><input type="checkbox" name="genai"> Incluir GenAI nas estimativas</label>
+            <small id="genai-status"></small>
+          </details>
+          <button type="submit">Avaliar decisão</button>
+        </form>
+      </section>
+      <section class="card resultado" aria-live="polite">
+        <div class="resultado-topo"><h2>Decisão sugerida</h2><span id="resultado-status" class="etiqueta">Cenário inicial</span></div>
+        <h3 id="acao">A avaliar</h3>
+        <p id="motivo">Selecione um perfil para avaliar a ação.</p>
+        <div class="valores">
+          <div><span>Custo estimado</span><strong id="custo">—</strong></div>
+          <div><span>Saldo central</span><strong id="central">—</strong></div>
+          <div><span>Saldo conservador</span><strong id="conservador">—</strong></div>
+        </div>
+        <div id="comparacao" class="comparacao"></div>
+        <p id="custos" class="nota"></p>
+        <section class="previsualizacao" id="area-mensagem" hidden>
+          <h3>Prévia da mensagem</h3>
+          <p id="mensagem" class="rascunho"></p>
+          <p id="mensagem-origem" class="nota"></p>
+          <button type="button" class="secundario" id="gerar">Gerar rascunho com GenAI</button>
+        </section>
+      </section>
+    </div>
+    <p id="erro" class="erro" role="alert" hidden></p>
+    <footer>Case Vitaliza · Grupo 14 <span>Uso local para demonstração. Nenhum contato é enviado.</span></footer>
+  </main>
+</body>
+</html>

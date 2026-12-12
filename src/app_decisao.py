@@ -1,0 +1,106 @@
+"""Motor da demonstração. O risco seleciona; o experimento estima o efeito."""
+import csv
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+
+D = Decimal
+ZERO = D("0")
+ONE = D("1")
+CANAL = {
+    "whatsapp": (D("0.40"), 1500, "WhatsApp"),
+    "cs": (D("18.00"), 300, "Atendimento de CS"),
+}
+ACOES = {
+    "desafio": ("Desafio de treino", ZERO),
+    "cupom": ("Cupom mensal", D("35.91")),
+}
+SEGMENTOS = {"Ao ar livre", "Em casa", "Esporádicos", "Adormecidos", "Recém-chegados"}
+
+
+def numero(valor, minimo=ZERO, maximo=None):
+    try:
+        n = D(str(valor))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("Número inválido.") from exc
+    if not n.is_finite() or n < minimo or (maximo is not None and n > maximo):
+        raise ValueError("Valor fora dos limites.")
+    return n
+
+
+@dataclass(frozen=True)
+class Perfil:
+    codigo: str
+    segmento: str
+    plano: str
+    risco: Decimal | None
+    limiar: Decimal | None
+    origem: str
+
+
+@dataclass(frozen=True)
+class Cenario:
+    canal: str = "whatsapp"
+    contatos_usados: int = 0
+    orcamento: Decimal = D("40000")
+    resgate: Decimal | None = None
+    infraestrutura_mes: Decimal = ZERO
+    mensagens_mes: int = 1500
+    custo_ia: Decimal = ZERO
+
+
+@dataclass(frozen=True)
+class Evidencia:
+    uplift: Decimal
+    limite_inferior: Decimal
+
+
+def carregar_evidencias(diretorio):
+    with (diretorio / "ltv_por_plano.csv").open(encoding="utf-8", newline="") as f:
+        ltv = {r["plano"]: numero(r["ltv_margem"]) for r in csv.DictReader(f)}
+    efeitos = {}
+    with (diretorio / "efeitos_segmentados.csv").open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if (r["janela"], r["recorte"], r["familia"], r["significativo"]) != (
+                "2026-08-10", "plano", "principal", "True"
+            ) or r["grupo"] not in ACOES:
+                continue
+            chave = (r["plano"], r["grupo"])
+            if chave in efeitos:
+                raise ValueError("Evidência duplicada.")
+            efeitos[chave] = Evidencia(numero(r["uplift"], maximo=ONE),
+                                       numero(r["ic_bonf_inf"], maximo=ONE))
+    if "mensal" not in ltv or not efeitos:
+        raise ValueError("Saídas da campanha incompletas.")
+    return ltv, efeitos
+
+
+def decidir(perfil, cenario, ltv, efeitos):
+    candidato = []
+    custo_canal, limite, rotulo = CANAL[cenario.canal]
+    base = custo_canal + cenario.infraestrutura_mes / cenario.mensagens_mes + cenario.custo_ia
+    for acao, (nome, oferta) in ACOES.items():
+        prova = efeitos.get((perfil.plano, acao))
+        if prova is None or perfil.plano not in ltv:
+            continue
+        if oferta and cenario.resgate is None:
+            continue
+        custo = base + oferta * (cenario.resgate or ZERO)
+        candidato.append({
+            "acao": acao, "nome": nome, "uplift": prova.uplift, "custo": custo,
+            "central": prova.uplift * ltv[perfil.plano] - custo,
+            "conservador": prova.limite_inferior * ltv[perfil.plano] - custo,
+        })
+    saida = {"acao": None, "canal": rotulo, "opcoes": candidato}
+    if perfil.risco is None or perfil.limiar is None:
+        return {**saida, "motivo": "Aguarde um score e um limiar válidos para este perfil."}
+    if perfil.risco < perfil.limiar:
+        return {**saida, "motivo": "Risco abaixo do limiar configurado para o perfil."}
+    if cenario.contatos_usados >= limite:
+        return {**saida, "motivo": "O canal já atingiu o limite mensal do case."}
+    if not candidato:
+        return {**saida, "motivo": "A campanha não oferece evidência suficiente para este plano."}
+    viaveis = [a for a in candidato if a["conservador"] > ZERO and a["custo"] <= cenario.orcamento]
+    if not viaveis:
+        return {**saida, "motivo": "Nenhuma opção tem saldo conservador positivo e cabe no orçamento."}
+    melhor = max(viaveis, key=lambda x: x["conservador"])
+    return {**saida, **melhor, "motivo": "A opção tem saldo conservador positivo e cabe no orçamento do cenário."}

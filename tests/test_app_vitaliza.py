@@ -1,0 +1,161 @@
+import io
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from app_decisao import D, Cenario, carregar_evidencias, decidir
+from app_genai import Precos, Redator
+from app_scores import DEMO, perfis_locais
+from app_vitaliza import Aplicacao, servidor
+
+EVIDENCIA = ROOT / "saidas" / "uplift"
+PRECO = Precos(D("1"), D("2"), D("5"))
+
+
+class MotorTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ltv, cls.efeitos = carregar_evidencias(EVIDENCIA)
+
+    def decisao(self, caso=0, **dados):
+        return decidir(DEMO[caso], Cenario(**dados), self.ltv, self.efeitos)
+
+    def test_evidencia_publicada(self):
+        self.assertAlmostEqual(float(self.efeitos["mensal", "desafio"].uplift), .034569597, places=8)
+        self.assertAlmostEqual(float(self.efeitos["mensal", "cupom"].uplift), .056396714, places=8)
+
+    def test_contato_com_saldo_positivo_e_cupom_sem_resgate(self):
+        r = self.decisao()
+        self.assertEqual(r["acao"], "desafio")
+        self.assertEqual([a["acao"] for a in r["opcoes"]], ["desafio"])
+        self.assertEqual(r["custo"], D(".40"))
+        self.assertGreater(r["conservador"], 0)
+
+    def test_cupom_depende_do_cenario_de_resgate(self):
+        self.assertEqual(self.decisao(resgate=D(".10"))["acao"], "cupom")
+        self.assertEqual(self.decisao(resgate=D(".50"))["acao"], "desafio")
+
+    def test_plano_inconclusivo_score_ausente_e_score_baixo(self):
+        for caso in (1, 2, 3):
+            with self.subTest(caso=caso):
+                self.assertIsNone(self.decisao(caso=caso)["acao"])
+
+    def test_limite_orcamento_infra_e_canal(self):
+        for dados in ({"contatos_usados": 1500}, {"orcamento": D(".10")},
+                      {"infraestrutura_mes": D("200")}, {"canal": "cs"}):
+            with self.subTest(com=dados):
+                self.assertIsNone(self.decisao(**dados)["acao"])
+
+    def test_leitura_do_contrato_de_scores(self):
+        dado = {"esquema": 1, "modelo": "XGBoost", "commit": "a" * 40,
+                "corte": "2026-09-30", "horizonte_dias": 60,
+                "perfis": [{"codigo": "CASO-01", "segmento": "Em casa",
+                            "plano": "mensal", "score": .77, "limiar": .70}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "perfis.json"
+            f.write_text(json.dumps(dado), encoding="utf-8")
+            self.assertEqual(perfis_locais(f)[0].risco, D(".77"))
+            dado["horizonte_dias"] = 90
+            f.write_text(json.dumps(dado), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                perfis_locais(f)
+            dado["horizonte_dias"] = 60
+            dado["perfis"][0]["codigo"] = "nome@exemplo.com"
+            f.write_text(json.dumps(dado), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                perfis_locais(f)
+
+
+class RedatorTest(unittest.TestCase):
+    def test_resposta_e_custo_medidos_sem_api_real(self):
+        def fake(req, timeout):
+            payload = json.loads(req.data)
+            self.assertEqual(timeout, 8)
+            self.assertIs(payload["store"], False)
+            self.assertEqual(payload["max_output_tokens"], 180)
+            self.assertNotIn("DEMO-01", payload["input"])
+            return io.BytesIO(json.dumps({
+                "status": "completed",
+                "output": [{"type": "message", "content": [
+                    {"type": "output_text", "text": "Que tal escolher um treino hoje?"}]}],
+                "usage": {"input_tokens": 60, "output_tokens": 10},
+            }).encode())
+        gen = Redator("fake", "simulado", PRECO, 1, fake)
+        resultado = gen.mensagem("desafio", "Em casa", True)
+        self.assertEqual(resultado["uso"]["custo_brl"], D(".0004"))
+        self.assertIn("Limite", gen.mensagem("desafio", "Em casa", True)["aviso"])
+        self.assertEqual(gen.chamadas, 1)
+
+    def test_timeout_e_acao_ausente(self):
+        def falha(*a, **kw):
+            raise TimeoutError
+        gen = Redator("fake", "simulado", PRECO, 1, falha)
+        self.assertIsNone(gen.mensagem(None, "Em casa", True))
+        self.assertEqual(gen.chamadas, 0)
+        r = gen.mensagem("desafio", "Em casa", True)
+        self.assertEqual(r["origem"], "modelo de mensagem")
+        self.assertIsNone(r["uso"])
+        self.assertIn("não retornou", r["aviso"])
+
+
+class HttpTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        app = Aplicacao(DEMO, EVIDENCIA, Redator())
+        cls.http = servidor(app, 0)
+        cls.url = "http://127.0.0.1:" + str(cls.http.server_port)
+        cls.thread = threading.Thread(target=cls.http.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.http.shutdown()
+        cls.http.server_close()
+        cls.thread.join(timeout=3)
+
+    def api(self, path, dados=None, **headers):
+        req = urllib.request.Request(self.url + path,
+            data=None if dados is None else json.dumps(dados).encode(),
+            headers={"Content-Type": "application/json", **headers})
+        return urllib.request.urlopen(req, timeout=5)
+
+    def test_tela_catalogo_e_fluxo_sugerido(self):
+        with self.api("/") as resp:
+            self.assertIn("Decisão de retenção", resp.read().decode())
+        with self.api("/app.js") as resp:
+            self.assertIn("javascript", resp.headers["Content-Type"])
+        with self.api("/api/perfis") as resp:
+            self.assertEqual(len(json.load(resp)["perfis"]), 4)
+        with self.api("/api/avaliar", {"perfil": "DEMO-01", "canal": "whatsapp"}) as resp:
+            d = json.load(resp)
+            self.assertEqual(d["decisao"]["acao"], "desafio")
+            self.assertEqual(d["mensagem"]["origem"], "modelo de mensagem")
+
+    def test_sem_evidencia_e_sem_api(self):
+        with self.api("/api/mensagem", {"perfil": "DEMO-02", "canal": "whatsapp", "genai": True}) as resp:
+            d = json.load(resp)
+            self.assertIsNone(d["decisao"]["acao"])
+            self.assertIsNone(d["mensagem"])
+        with self.api("/api/mensagem", {"perfil": "DEMO-01", "canal": "whatsapp", "genai": True}) as resp:
+            self.assertIn("indisponível", json.load(resp)["mensagem"]["aviso"])
+
+    def test_validacao_e_origem_externa(self):
+        dados = {"perfil": "DEMO-01", "canal": "whatsapp", "volume": 0}
+        with self.assertRaises(urllib.error.HTTPError) as bad:
+            self.api("/api/avaliar", dados)
+        self.assertEqual(bad.exception.code, 400)
+        with self.assertRaises(urllib.error.HTTPError) as forbidden:
+            self.api("/api/avaliar", dados, Origin="https://outro.example")
+        self.assertEqual(forbidden.exception.code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()
