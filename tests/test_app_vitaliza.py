@@ -74,6 +74,71 @@ class MotorTest(unittest.TestCase):
                 perfis_locais(f)
 
 
+class ContratoPoliticaTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        pasta = Path(tmp.name)
+        self.arquivo = pasta / "perfis.json"
+        self.politica = pasta / "politica.json"
+        limiar = .17934171855449677
+        self.perfis = {
+            "esquema": 1, "modelo": "XGBoost", "commit": "a" * 40, "corte": "2026-09-30",
+            "horizonte_dias": 60, "politica": "retencao_v1_proposta",
+            "perfis": [
+                self.perfil(1, "mensal", .647150, limiar, False, True, True),
+                self.perfil(2, "mensal", .179342, limiar, False, True, False),
+                self.perfil(3, "mensal", .998173, limiar, True, False, False),
+                self.perfil(4, "anual", .993281, None, True, False, False),
+            ],
+        }
+        # A visão do app pode arredondar para cima o score logo abaixo do corte.
+        self.arquivo.write_text(json.dumps(self.perfis), encoding="utf-8")
+        self.politica.write_text(json.dumps({
+            "nome": self.perfis["politica"], "corte": self.perfis["corte"], "horizonte_dias": 60,
+            "limiar": {"mensal": limiar, "anual": None},
+            "resgate_padrao": .25, "custo_contato": .40, "orcamento_mensal": 40000,
+            "oferta": {"cupom": 35.91, "desafio": 0},
+            "efeito_conservador": {"cupom": .033599259784632005, "desafio": .012605453452165984},
+            "efeito_central": {"cupom": .06022279940689947, "desafio": .04053985362539096},
+            "ltv": {"mensal": 246.6222532723801, "anual": 620.9410897563658},
+        }), encoding="utf-8")
+        self.app = Aplicacao(perfis_locais(self.arquivo), EVIDENCIA, Redator(), self.politica)
+
+    @staticmethod
+    def perfil(n, plano, score, limiar, desligada, acao, paga):
+        return {"codigo": f"CASO-{n:05d}", "plano": plano, "segmento": "Em casa",
+                "score": score, "limiar": limiar, "renovacao_desligada": desligada,
+                "elegivel_acao": acao, "elegivel_oferta_paga": paga}
+
+    def avaliar_caso(self, n, **cenario):
+        return self.app.avaliar({"perfil": f"CASO-{n:05d}", "canal": "push_email", **cenario})
+
+    def test_quatro_casos_e_reserva_integral(self):
+        for resgate, principal in ((10, "cupom"), (25, "desafio")):
+            resultado = [self.avaliar_caso(n, resgate=resgate) for n in range(1, 5)]
+            self.assertEqual([r["decisao"]["acao"] for r in resultado], [principal, "desafio", None, None])
+            self.assertTrue(all(r["mensagem"] is None for r in resultado[2:]))
+        cupom = self.avaliar_caso(1, resgate=10)["decisao"]
+        self.assertEqual(cupom["custo"], D("3.991"))
+        self.assertEqual(cupom["reserva"], D("36.31"))
+        self.assertEqual(self.avaliar_caso(1, resgate=10, orcamento=36.30)["decisao"]["acao"], "desafio")
+        self.assertEqual(self.avaliar_caso(1)["decisao"]["acao"], "desafio")
+        self.assertIsNone(self.app.catalogo()["perfis"][-1]["limiar"])
+
+    def test_rejeita_identificadores_e_politica_divergente(self):
+        p = self.perfis["perfis"][0]
+        p["user_id"] = "fixture"
+        self.arquivo.write_text(json.dumps(self.perfis), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            perfis_locais(self.arquivo)
+        del p["user_id"]
+        self.perfis["politica"] = "outra"
+        self.arquivo.write_text(json.dumps(self.perfis), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "corresponder"):
+            Aplicacao(perfis_locais(self.arquivo), EVIDENCIA, Redator(), self.politica)
+
+
 class RedatorTest(unittest.TestCase):
     def test_resposta_e_custo_medidos_sem_api_real(self):
         def fake(req, timeout):

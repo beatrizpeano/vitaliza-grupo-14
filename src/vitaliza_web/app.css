@@ -56,3 +56,5 @@ footer{display:flex;justify-content:space-between;gap:12px;color:var(--suave);fo
 @media(max-width:400px){.indicadores{grid-template-columns:1fr}.indicadores>div+div{border-left:0;border-top:1px solid #d4e7d9}.card{padding:15px}.valores strong{font-size:14px}footer{display:block}footer span{display:block;margin-top:4px}}
 
 @media(max-width:480px){.comparacao ul{grid-template-columns:1fr}.resultado-topo{flex-wrap:wrap}.etiqueta{white-space:normal}}
+
+[hidden]{display:none!important}

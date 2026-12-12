@@ -16,9 +16,20 @@ Demonstração local da integração entre risco de saída, evidência de campan
 - A campanha mediu os efeitos em push e e-mail. A tela usa os custos de WhatsApp ou atendimento de CS com a hipótese explícita de que o efeito observado se repete. Essa hipótese depende de um piloto no canal escolhido.
 - Os quatro casos iniciais são fictícios. O valor de infraestrutura começa em zero para simular execução local e pode ser alterado. O orçamento padrão é o teto mensal de CRM do case. A tela mostra custo por mensagem e estimativa mensal, com premissas editáveis e apenas uma prévia de contato.
 
-## Conectar o XGBoost
+## Conectar o XGBoost do PR #5
 
-A variável `VITALIZA_SCORES_FILE` aponta para um JSON **local**, preferencialmente em `dados/processados/`. Na integração final, o notebook ou exportador do modelo deve produzir as predições com sua própria versão e limiar de validação. Preserve `esquema: 1`, `modelo: "XGBoost"`, `corte: "2026-09-30"`, `horizonte_dias: 60` e o SHA completo em `commit`. Cada objeto de `perfis` tem apenas `codigo`, `segmento`, `plano`, `score` e `limiar`. Use códigos como CASO-01, scores entre 0 e 1 e `score` nulo para um caso sem predição. A interface identifica a origem pelo SHA informado no arquivo. A camada de entrada valida o formato, e a conferência do modelo e dos limiares permanece com o grupo.
+No checkout do PR #5, execute os notebooks necessários para gerar os segmentos e depois o notebook 04. Com os artefatos salvos, `python src/modelo_saida.py` recria os scores de 30/09. Use apenas o JSON pseudonimizado, sem o parquet com os identificadores ou a chave de correspondência.
+
+No checkout do app, aponte a variável `VITALIZA_SCORES_FILE` para `dados/processados/app_scores_corte_2026-09-30.json` do checkout do modelo. Se os arquivos estiverem em checkouts separados, passe a política do mesmo modelo ao iniciar:
+
+```powershell
+$env:VITALIZA_SCORES_FILE = 'C:\caminho\modelo\dados\processados\app_scores_corte_2026-09-30.json'
+python src/app_vitaliza.py --politica 'C:\caminho\modelo\saidas\modelo\politica.json'
+```
+
+Com os artefatos no próprio checkout, o app encontra `saidas/modelo/politica.json` automaticamente. O nome da política, o corte, o horizonte e os limiares precisam corresponder ao lote. A decisão de oferta usa `elegivel_oferta_paga` do lote. O score mostrado no JSON foi arredondado depois da classificação.
+
+Na simulação da política proposta, o canal é push e e-mail. A comparação mostra o custo esperado e a reserva integral do cupom, usando os efeitos e o resgate padrão do arquivo de política. A recomendação é por perfil, com a reserva comparada ao saldo informado. A alocação do lote e a paridade com o PR #10 serão validadas após a integração do motor.
 
 ## Ativar a GenAI opcional
 
@@ -29,4 +40,4 @@ O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. 
 ## Entrega
 
 - [Slide 6 — Riscos e contingências](slide-6-riscos.md).
-- A validação final precisa de um export da versão aprovada do notebook 04 e de uma chamada supervisionada da GenAI com a conta e as tarifas do grupo.
+- A validação final inclui gerar o lote completo, comparar a decisão do app com o motor do PR #10 e fazer uma chamada supervisionada da GenAI com a conta e as tarifas do grupo.

@@ -21,7 +21,7 @@ async function api(path, body) {
 function parametros() {
     const f = new FormData(form);
     return {
-        perfil: f.get("perfil"), canal: f.get("canal"), usados: Number(f.get("usados")),
+        perfil: f.get("perfil"), canal: f.get("canal"), usados: Number(f.get("usados") || 0),
         orcamento: Number(f.get("orcamento")), volume: Number(f.get("volume")),
         infra: Number(f.get("infra")), genai: f.has("genai"),
         resgate: f.get("resgate") === "" ? null : Number(f.get("resgate"))
@@ -30,12 +30,19 @@ function parametros() {
 
 function perfis() {
     const p = catalogo.perfis.find(p => p.codigo === perfil.value);
-    el("origem").textContent = p.codigo.startsWith("DEMO-") ? "Demonstração · perfis fictícios" : "Scores locais do XGBoost";
+    if (!p) {
+        for (const id of ["segmento", "plano", "risco", "limiar", "fonte-score"]) el(id).textContent = "—";
+        return;
+    }
     el("segmento").textContent = p.segmento;
-    el("plano").textContent = "Plano " + p.plano;
+    const renovacao = p.renovacao_desligada == null ? "" :
+        p.renovacao_desligada ? " · renovação desligada" : " · renovação ligada";
+    el("plano").textContent = "Plano " + p.plano + renovacao;
     el("risco").textContent = p.risco == null ? "Sem score" : percentual.format(p.risco);
     el("limiar").textContent = p.limiar == null ? "—" : percentual.format(p.limiar);
-    el("fonte-score").textContent = "Origem · " + p.origem;
+    el("fonte-score").textContent = p.elegivel_acao == null ? "Origem · " + p.origem :
+        !p.elegivel_acao ? "Fora da política de ação" :
+        p.elegivel_oferta_paga ? "Elegível a ação e cupom" : "Elegível apenas a ação sem oferta paga";
 }
 
 function resultado(d) {
@@ -45,6 +52,7 @@ function resultado(d) {
     el("acao").textContent = a.nome || "Sem ação neste cenário";
     el("motivo").textContent = a.motivo;
     el("custo").textContent = moeda(a.custo);
+    el("reserva").textContent = catalogo.politica_proposta && a.reserva != null ? "Reserva: " + moeda(a.reserva) : "";
     el("central").textContent = moeda(a.central);
     el("conservador").textContent = moeda(a.conservador);
     const comparacao = el("comparacao");
@@ -63,7 +71,9 @@ function resultado(d) {
         }
         if (item.custo != null) {
             const valores = document.createElement("small");
-            valores.textContent = "Custo: " + moeda(item.custo) + " · saldo conservador: " + moeda(item.conservador);
+            const reserva = catalogo.politica_proposta ? " · reserva " + moeda(item.reserva) : "";
+            valores.textContent = "Custo: " + moeda(item.custo) + reserva +
+                " · saldo conservador: " + moeda(item.conservador);
             linha.append(valores);
         }
         comparacao.append(linha);
@@ -71,11 +81,11 @@ function resultado(d) {
     el("area-comparacao").hidden = false;
     const c = d.custos;
     const dados = parametros();
-    const contatos = c.limite_canal - dados.usados;
+    const capacidade = c.limite_canal == null ? "" :
+        " · " + (c.limite_canal - dados.usados) + " de " + c.limite_canal + " contatos disponíveis";
     const genai = !catalogo.genai ? "GenAI indisponível" : !dados.genai ? "GenAI fora da simulação" :
         "GenAI " + moeda(c.ia) + " por mensagem e " + moeda(c.ia_mes) + " no mês";
-    el("custos").textContent = a.canal + " · " + contatos + " de " + c.limite_canal +
-        " contatos disponíveis · infraestrutura " + moeda(c.infra_por_mensagem) + " por mensagem · " + genai;
+    el("custos").textContent = a.canal + capacidade + " · infraestrutura " + moeda(c.infra_por_mensagem) + " por mensagem · " + genai;
     el("area-mensagem").hidden = !d.mensagem;
     if (d.mensagem) {
         const m = d.mensagem;
@@ -113,6 +123,7 @@ async function avaliar(gerar = false) {
         el("area-comparacao").hidden = true;
         el("area-mensagem").hidden = true;
         el("custos").textContent = "";
+        el("reserva").textContent = "";
         el("erro").textContent = e.message;
         el("erro").hidden = false;
     } finally {
@@ -123,7 +134,7 @@ async function avaliar(gerar = false) {
 form.addEventListener("submit", e => { e.preventDefault(); avaliar(); });
 form.addEventListener("input", () => {
     ++versao;
-    el("avaliar").disabled = !catalogo;
+    el("avaliar").disabled = !catalogo || !perfil.value;
     el("erro").hidden = true;
     el("gerar").disabled = true;
     el("area-mensagem").hidden = true;
@@ -134,16 +145,47 @@ form.addEventListener("input", () => {
     for (const id of ["custo", "central", "conservador"]) el(id).textContent = "—";
     el("area-comparacao").hidden = true;
     el("custos").textContent = "";
+    el("reserva").textContent = "";
     if (catalogo) perfis();
 });
-form.elements.canal.addEventListener("change", () => {
-    form.elements.usados.max = form.elements.canal.value === "cs" ? 300 : 1500;
-});
+function ajustarCanal() {
+    const canal = catalogo.canais.find(c => c.codigo === form.elements.canal.value);
+    const usados = form.elements.usados;
+    el("campo-usados").hidden = canal.limite == null;
+    usados.disabled = canal.limite == null;
+    usados.max = canal.limite ?? "";
+}
+
+function listarPerfis() {
+    const termo = el("filtro-perfil").value.trim().toUpperCase();
+    const anterior = perfil.value;
+    const lista = catalogo.perfis.filter(p => p.codigo.includes(termo)).slice(0, 60);
+    perfil.replaceChildren(...lista.map(p => new Option(p.codigo + " · " + p.segmento, p.codigo)));
+    if (lista.some(p => p.codigo === anterior)) perfil.value = anterior;
+    if (lista.length === 0) perfil.add(new Option("Nenhum perfil encontrado", ""));
+}
+
+form.elements.canal.addEventListener("change", ajustarCanal);
+el("filtro-perfil").addEventListener("input", listarPerfis);
 el("gerar").addEventListener("click", () => avaliar(true));
 
 api("/api/perfis").then(data => {
     catalogo = data;
-    for (const p of data.perfis) perfil.add(new Option(p.codigo + " · " + p.segmento, p.codigo));
+    listarPerfis();
+    el("busca-perfil").hidden = data.perfis.length <= 60;
+    form.elements.canal.replaceChildren(...data.canais.map(c => new Option(c.nome, c.codigo)));
+    ajustarCanal();
+    form.elements.volume.max = data.volume_maximo;
+    form.elements.orcamento.max = data.orcamento_maximo;
+    form.elements.orcamento.value = data.orcamento_maximo;
+    form.elements.resgate.value = data.resgate_padrao_pct ?? "";
+    el("origem").textContent = data.politica_proposta ? "XGBoost · política do #5 em teste" :
+        data.perfis[0].codigo.startsWith("DEMO-") ? "Demonstração · perfis fictícios" : "Scores locais do XGBoost";
+    el("rotulo-limiar").textContent = data.politica_proposta ? "Limiar de oferta paga" : "Limiar de elegibilidade";
+    if (data.politica_proposta) {
+        el("fonte-efeito").textContent = "Efeito medido em push e e-mail entre mensais com renovação ligada. " +
+            "O saldo conservador usa o limite inferior ajustado. A reserva considera o valor integral do cupom.";
+    }
     el("horizonte").textContent = "60 dias · até " + data.horizonte;
     form.elements.genai.disabled = !data.genai;
     el("genai-status").textContent = data.genai
