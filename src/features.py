@@ -4,8 +4,10 @@ Uso:
     from features import montar_features
     df = montar_features("2026-09-30")   # ativos ao fim de 30/09/2026, janela jul-set
 
-Treinos e aberturas do app são medidos só no período pago dentro da janela de 90 dias:
-para quem assinou há menos de 90 dias, a janela começa em inicio_pago, sem o teste grátis.
+Frequência e composição dos treinos usam o período pago dentro da janela de 90 dias.
+A recência usa todo o histórico até o corte, inclusive eventual teste grátis.
+Aberturas do app usam meses de calendário desde o início pago (até três);
+o primeiro mês pode incluir uso anterior ao pagamento, pois a fonte é mensal.
 
 Só usa informação até o fim do dia do corte. Lê dados/brutos/ sem alterar e
 dados/processados/assinaturas_periodos.parquet (gerado pelo notebook 01).
@@ -114,8 +116,9 @@ def montar_features(corte, janela_dias=JANELA_DIAS):
     df["pct_manha"] = g["inicio"].apply(lambda s: s.dt.hour.between(5, 11).mean()).reindex(ids)
     df["pct_com_companhia"] = g["com_companhia"].mean().reindex(ids)
     df["pct_ultimos_30d"] = j[j["inicio"] >= ini_30d].groupby("user_id").size().reindex(ids, fill_value=0) / g.size().reindex(ids)
-    # ritmo recente: % nos últimos 30 dias dividido pelo que se esperaria com ritmo constante
-    # (1 = constante, acima de 1 = acelerou, abaixo de 1 = desacelerou); não depende do tempo de casa
+    # Com mais de 30 dias pagos, 1 é a referência de ritmo constante.
+    # Com até 30 dias pagos e algum treino, o índice vale 1 por construção:
+    # todo o período pago observado está dentro da janela recente.
     df["ritmo_recente"] = df["pct_ultimos_30d"] / (df["dias_assinante_janela"].clip(upper=30) / df["dias_assinante_janela"])
     ultimo = hist.groupby("user_id")["inicio"].max().reindex(ids)
     df["dias_sem_treinar"] = ((fim_corte - ultimo).dt.days).fillna(LIMITE_DIAS_SEM_TREINO).clip(upper=LIMITE_DIAS_SEM_TREINO)
