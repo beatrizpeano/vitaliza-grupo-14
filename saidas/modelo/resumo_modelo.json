@@ -179,6 +179,20 @@
    "saida_observada": 0.10468928164196123
   }
  },
+ "calibracao_teste": {
+  "sem calibração": {
+   "brier": 0.048770499811291564,
+   "score_medio": 0.14431500434875488,
+   "saida_observada": 0.10468928164196123,
+   "auc_roc": 0.9272077172168676
+  },
+  "Platt ajustado na validação": {
+   "brier": 0.04653907831326067,
+   "score_medio": 0.12916070511512784,
+   "saida_observada": 0.10468928164196123,
+   "auc_roc": 0.9272077172168676
+  }
+ },
  "calendario_contrato_teste": {
   "anual · não renova em 60 dias": {
    "assinantes": 6941.0,
@@ -237,55 +251,232 @@
   "canal_aquisicao": 0.0017861184531255958,
   "canal_cobranca": 0.0010714792544283646
  },
- "premissas": {
-  "LTV pela margem · mensal (R$)": {
-   "valor": 246.6222532723801,
-   "origem": "saidas/uplift/ltv_por_plano.csv (PR #7)"
+ "efeitos_campanha": [
+  {
+   "recorte": "renovação",
+   "grupo_clientes": "renovação ligada",
+   "acao": "cupom",
+   "n_controle": 1387,
+   "n_tratamento": 1361,
+   "saida_controle": 0.11679884643114635,
+   "saida_tratamento": 0.05657604702424688,
+   "uplift": 0.06022279940689947,
+   "ic95_inf": 0.039333232689668,
+   "ic95_sup": 0.08111236612413095,
+   "ic_bonf_inf": 0.033599259784632005,
+   "reversao_relativa": 0.5156112517121578
   },
-  "LTV pela margem · anual (R$)": {
-   "valor": 620.9410897563658,
-   "origem": "saidas/uplift/ltv_por_plano.csv (PR #7)"
+  {
+   "recorte": "renovação",
+   "grupo_clientes": "renovação ligada",
+   "acao": "desafio",
+   "n_controle": 1387,
+   "n_tratamento": 1390,
+   "saida_controle": 0.11679884643114635,
+   "saida_tratamento": 0.07625899280575539,
+   "uplift": 0.04053985362539096,
+   "ic95_inf": 0.018621749406207234,
+   "ic95_sup": 0.06245795784457469,
+   "ic_bonf_inf": 0.012605453452165984,
+   "reversao_relativa": 0.347091215916156
   },
-  "Reversão do cupom · mensal": {
-   "valor": 0.3867203219315892,
-   "origem": "uplift ÷ saída do controle, campanha de agosto (PR #7)"
+  {
+   "recorte": "renovação",
+   "grupo_clientes": "renovação desligada",
+   "acao": "cupom",
+   "n_controle": 48,
+   "n_tratamento": 50,
+   "saida_controle": 1.0,
+   "saida_tratamento": 1.0,
+   "uplift": 0.0,
+   "ic95_inf": 0.0,
+   "ic95_sup": 0.0,
+   "ic_bonf_inf": 0.0,
+   "reversao_relativa": 0.0
   },
-  "Reversão do cupom · anual": {
-   "valor": 0.0,
-   "origem": "efeito não significativo na campanha: zero"
+  {
+   "recorte": "renovação",
+   "grupo_clientes": "renovação desligada",
+   "acao": "desafio",
+   "n_controle": 48,
+   "n_tratamento": 56,
+   "saida_controle": 1.0,
+   "saida_tratamento": 0.9821428571428571,
+   "uplift": 0.017857142857142905,
+   "ic95_inf": -0.016828949456636162,
+   "ic95_sup": 0.05254323517092197,
+   "ic_bonf_inf": -0.026349927857051036,
+   "reversao_relativa": 0.017857142857142905
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço baixo",
+   "acao": "cupom",
+   "n_controle": 475,
+   "n_tratamento": 461,
+   "saida_controle": 0.07157894736842105,
+   "saida_tratamento": 0.021691973969631236,
+   "uplift": 0.04988697339878981,
+   "ic95_inf": 0.02316047891958491,
+   "ic95_sup": 0.07661346787799471,
+   "ic_bonf_inf": 0.01582432890437458,
+   "reversao_relativa": 0.6969503636595635
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço baixo",
+   "acao": "desafio",
+   "n_controle": 475,
+   "n_tratamento": 472,
+   "saida_controle": 0.07157894736842105,
+   "saida_tratamento": 0.023305084745762712,
+   "uplift": 0.048273862622658335,
+   "ic95_inf": 0.02139036404228023,
+   "ic95_sup": 0.07515736120303644,
+   "ic_bonf_inf": 0.014011118003380521,
+   "reversao_relativa": 0.674414257228315
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço do meio",
+   "acao": "cupom",
+   "n_controle": 460,
+   "n_tratamento": 459,
+   "saida_controle": 0.08478260869565217,
+   "saida_tratamento": 0.0392156862745098,
+   "uplift": 0.04556692242114237,
+   "ic95_inf": 0.014528883226609165,
+   "ic95_sup": 0.07660496161567557,
+   "ic_bonf_inf": 0.006009258182395456,
+   "reversao_relativa": 0.5374560080442433
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço do meio",
+   "acao": "desafio",
+   "n_controle": 460,
+   "n_tratamento": 466,
+   "saida_controle": 0.08478260869565217,
+   "saida_tratamento": 0.07081545064377683,
+   "uplift": 0.013967158051875345,
+   "ic95_inf": -0.020535900982652934,
+   "ic95_sup": 0.04847021708640362,
+   "ic_bonf_inf": -0.030006638615599983,
+   "reversao_relativa": 0.164740838560581
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço alto",
+   "acao": "cupom",
+   "n_controle": 452,
+   "n_tratamento": 441,
+   "saida_controle": 0.19690265486725664,
+   "saida_tratamento": 0.1111111111111111,
+   "uplift": 0.08579154375614553,
+   "ic95_inf": 0.03884115815814013,
+   "ic95_sup": 0.13274192935415094,
+   "ic_bonf_inf": 0.025953756397054967,
+   "reversao_relativa": 0.43570536828963796
+  },
+  {
+   "recorte": "score (renovação ligada)",
+   "grupo_clientes": "terço alto",
+   "acao": "desafio",
+   "n_controle": 452,
+   "n_tratamento": 452,
+   "saida_controle": 0.19690265486725664,
+   "saida_tratamento": 0.13716814159292035,
+   "uplift": 0.05973451327433629,
+   "ic95_inf": 0.011258971203022376,
+   "ic95_sup": 0.1082100553456502,
+   "ic_bonf_inf": -0.002047070447164817,
+   "reversao_relativa": 0.303370786516854
+  }
+ ],
+ "tercos_score_campanha": {
+  "terço baixo": {
+   "min": 0.0217197947204113,
+   "max": 0.15724363923072815
+  },
+  "terço do meio": {
+   "min": 0.1573033630847931,
+   "max": 0.22890309989452362
+  },
+  "terço alto": {
+   "min": 0.22894784808158875,
+   "max": 0.809613823890686
   }
  },
- "custo_e_p_eq": {
-  "mensal · WhatsApp": {
-   "custo": 36.309999999999995,
-   "p_eq": 0.3807123743075927
+ "politica": {
+  "nome": "retencao_v1_proposta",
+  "corte": "2026-09-30",
+  "horizonte_dias": 60,
+  "limiar": {
+   "mensal": 0.17934171855449677,
+   "anual": null
   },
-  "mensal · CS": {
-   "custo": 53.91,
-   "p_eq": 0.5652493555197555
+  "regra_limiar": "início do terço de maior score entre os mensais com renovação ligada no corte",
+  "elegivel_acao": "mensal com renovação ligada",
+  "elegivel_oferta_paga": "elegível a ação e score >= limiar",
+  "canal": "push e e-mail (onde o efeito foi medido); WhatsApp e CS só como cenário",
+  "custo_contato": 0.4,
+  "oferta": {
+   "cupom": 35.91,
+   "desafio": 0.0
   },
-  "anual · WhatsApp": {
-   "custo": 25.4,
-   "p_eq": null
+  "resgate_padrao": 0.25,
+  "orcamento_mensal": 40000.0,
+  "efeito_conservador": {
+   "cupom": 0.033599259784632005,
+   "desafio": 0.012605453452165984
   },
-  "anual · CS": {
-   "custo": 43.0,
-   "p_eq": null
+  "efeito_central": {
+   "cupom": 0.06022279940689947,
+   "desafio": 0.04053985362539096
+  },
+  "ltv": {
+   "anual": 620.9410897563658,
+   "mensal": 246.6222532723801
+  },
+  "fonte_efeitos": "saidas/modelo/efeitos_por_renovacao.csv"
+ },
+ "valor_por_contato": {
+  "conservador · resgate 10%": {
+   "valor cupom (R$)": 4.29532515637001,
+   "valor desafio (R$)": 2.7087853338932777,
+   "melhor para quem é elegível a oferta paga": "cupom"
+  },
+  "conservador · resgate 25%": {
+   "valor cupom (R$)": -1.0911748436299895,
+   "valor desafio (R$)": 2.7087853338932777,
+   "melhor para quem é elegível a oferta paga": "desafio"
+  },
+  "conservador · resgate 50%": {
+   "valor cupom (R$)": -10.068674843629987,
+   "valor desafio (R$)": 2.7087853338932777,
+   "melhor para quem é elegível a oferta paga": "desafio"
+  },
+  "central · resgate 10%": {
+   "valor cupom (R$)": 10.861282488100105,
+   "valor desafio (R$)": 9.598030048426386,
+   "melhor para quem é elegível a oferta paga": "cupom"
+  },
+  "central · resgate 25%": {
+   "valor cupom (R$)": 5.4747824881001055,
+   "valor desafio (R$)": 9.598030048426386,
+   "melhor para quem é elegível a oferta paga": "desafio"
+  },
+  "central · resgate 50%": {
+   "valor cupom (R$)": -3.502717511899892,
+   "valor desafio (R$)": 9.598030048426386,
+   "melhor para quem é elegível a oferta paga": "desafio"
   }
  },
- "threshold": {
-  "mensal": 0.5,
-  "anual": null
+ "resgate_empate_cupom_desafio": {
+  "conservador": 0.14418100313218415,
+  "central": 0.13517829127467887
  },
- "reversao": {
-  "mensal": 0.3867203219315892,
-  "anual": 0.0
- },
- "ltv": {
-  "anual": 620.9410897563658,
-  "mensal": 246.6222532723801
- },
- "no_threshold_teste": {
+ "corte_050_teste": {
   "todos": {
    "mensal": {
     "assinantes": 5746.0,
@@ -293,29 +484,26 @@
     "marcados": 325.0,
     "VP": 263.0,
     "FP": 62.0,
-    "valor líquido (R$)": 13282.569178600044,
     "precisão": 0.8092307692307692,
     "recall": 0.31161137440758296
    },
    "anual": {
     "assinantes": 8286.0,
     "saídas": 625.0,
-    "marcados": 0.0,
-    "VP": 0.0,
-    "FP": 0.0,
-    "valor líquido (R$)": 0.0,
-    "precisão": null,
-    "recall": 0.0
+    "marcados": 549.0,
+    "VP": 527.0,
+    "FP": 22.0,
+    "precisão": 0.9599271402550091,
+    "recall": 0.8432
    },
    "total": {
     "assinantes": 14032.0,
     "saídas": 1469.0,
-    "marcados": 325.0,
-    "VP": 263.0,
-    "FP": 62.0,
-    "valor líquido (R$)": 13282.569178600044,
-    "precisão": 0.8092307692307692,
-    "recall": 0.17903335602450646
+    "marcados": 874.0,
+    "VP": 790.0,
+    "FP": 84.0,
+    "precisão": 0.9038901601830663,
+    "recall": 0.537780803267529
    }
   },
   "Esporádicos + Adormecidos": {
@@ -325,29 +513,26 @@
     "marcados": 86.0,
     "VP": 72.0,
     "FP": 14.0,
-    "valor líquido (R$)": 3744.256277031191,
     "precisão": 0.8372093023255814,
     "recall": 0.48322147651006714
    },
    "anual": {
     "assinantes": 3337.0,
     "saídas": 552.0,
-    "marcados": 0.0,
-    "VP": 0.0,
-    "FP": 0.0,
-    "valor líquido (R$)": 0.0,
-    "precisão": null,
-    "recall": 0.0
+    "marcados": 509.0,
+    "VP": 490.0,
+    "FP": 19.0,
+    "precisão": 0.962671905697446,
+    "recall": 0.8876811594202898
    },
    "total": {
     "assinantes": 4002.0,
     "saídas": 701.0,
-    "marcados": 86.0,
-    "VP": 72.0,
-    "FP": 14.0,
-    "valor líquido (R$)": 3744.256277031191,
-    "precisão": 0.8372093023255814,
-    "recall": 0.10271041369472182
+    "marcados": 595.0,
+    "VP": 562.0,
+    "FP": 33.0,
+    "precisão": 0.9445378151260504,
+    "recall": 0.8017118402282454
    }
   },
   "grupo difícil": {
@@ -357,30 +542,57 @@
     "marcados": 90.0,
     "VP": 31.0,
     "FP": 59.0,
-    "valor líquido (R$)": -311.31104738934846,
     "precisão": 0.34444444444444444,
     "recall": 0.05065359477124183
    },
    "anual": {
     "assinantes": 799.0,
     "saídas": 90.0,
-    "marcados": 0.0,
-    "VP": 0.0,
-    "FP": 0.0,
-    "valor líquido (R$)": 0.0,
-    "precisão": null,
-    "recall": 0.0
+    "marcados": 3.0,
+    "VP": 2.0,
+    "FP": 1.0,
+    "precisão": 0.6666666666666666,
+    "recall": 0.022222222222222223
    },
    "total": {
     "assinantes": 6310.0,
     "saídas": 702.0,
-    "marcados": 90.0,
-    "VP": 31.0,
-    "FP": 59.0,
-    "valor líquido (R$)": -311.31104738934846,
-    "precisão": 0.34444444444444444,
-    "recall": 0.04415954415954416
+    "marcados": 93.0,
+    "VP": 33.0,
+    "FP": 60.0,
+    "precisão": 0.3548387096774194,
+    "recall": 0.04700854700854701
    }
+  }
+ },
+ "politica_no_teste": {
+  "mensal · renovação ligada · terço alto": {
+   "assinantes": 1837.0,
+   "saídas": 340.0,
+   "saída": 0.18508437670114317,
+   "score_medio": 0.3168042302131653,
+   "% das saídas dos mensais com renovação ligada": 0.5555555555555556
+  },
+  "mensal · renovação ligada · outros dois terços": {
+   "assinantes": 3674.0,
+   "saídas": 272.0,
+   "saída": 0.07403375068045727,
+   "score_medio": 0.155769944190979,
+   "% das saídas dos mensais com renovação ligada": 0.4444444444444444
+  },
+  "mensal · renovação desligada": {
+   "assinantes": 235.0,
+   "saídas": 232.0,
+   "saída": 0.9872340425531915,
+   "score_medio": 0.9869776964187622,
+   "% das saídas dos mensais com renovação ligada": 0.3790849673202614
+  },
+  "anual": {
+   "assinantes": 8286.0,
+   "saídas": 625.0,
+   "saída": 0.07542843350229303,
+   "score_medio": 0.07709632068872452,
+   "% das saídas dos mensais com renovação ligada": null
   }
  },
  "por_segmento_teste": {
@@ -388,39 +600,39 @@
    "assinantes": 3874.0,
    "saída": 0.06427465152297367,
    "auc_roc": 0.8688170613488437,
-   "% marcados": 0.021683014971605574,
-   "precisão": 0.7023809523809523,
-   "recall": 0.23694779116465864
+   "% com score ≥ 0,50": 0.02581311306143521,
+   "precisão": 0.74,
+   "recall": 0.2971887550200803
   },
   "Em casa": {
    "assinantes": 3653.0,
    "saída": 0.062414453873528605,
    "auc_roc": 0.8689076706364451,
-   "% marcados": 0.017793594306049824,
-   "precisão": 0.7538461538461538,
-   "recall": 0.2149122807017544
+   "% com score ≥ 0,50": 0.024363536819052834,
+   "precisão": 0.797752808988764,
+   "recall": 0.31140350877192985
   },
   "Esporádicos": {
    "assinantes": 1935.0,
    "saída": 0.14108527131782947,
    "auc_roc": 0.9603615397839224,
-   "% marcados": 0.014470284237726097,
-   "precisão": 0.8928571428571429,
-   "recall": 0.09157509157509157
+   "% com score ≥ 0,50": 0.1049095607235142,
+   "precisão": 0.9408866995073891,
+   "recall": 0.6996336996336996
   },
   "Adormecidos": {
    "assinantes": 2067.0,
    "saída": 0.20706337687469764,
    "auc_roc": 0.9917418872916584,
-   "% marcados": 0.028059990324141266,
-   "precisão": 0.8103448275862069,
-   "recall": 0.10981308411214953
+   "% com score ≥ 0,50": 0.18964683115626513,
+   "precisão": 0.9464285714285714,
+   "recall": 0.866822429906542
   },
   "Recém-chegados": {
    "assinantes": 2503.0,
    "saída": 0.11626048741510188,
    "auc_roc": 0.8520021998098469,
-   "% marcados": 0.03595685177786656,
+   "% com score ≥ 0,50": 0.03595685177786656,
    "precisão": 0.9222222222222223,
    "recall": 0.2852233676975945
   }
@@ -429,104 +641,194 @@
   "Ao ar livre": {
    "ativos": 4358.0,
    "score_medio": 0.08802709728479385,
-   "acima": 44.0,
-   "% acima": 0.010096374483708122,
-   "acima com renovação ligada": 9.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 2032.0,
+   "elegivel_oferta_paga": 556.0,
+   "renovação desligada, score ≥ 0,50": 48.0,
+   "anual, score ≥ 0,40": 14.0
   },
   "Em casa": {
    "ativos": 3808.0,
    "score_medio": 0.08223883807659149,
-   "acima": 54.0,
-   "% acima": 0.014180672268907563,
-   "acima com renovação ligada": 5.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 1838.0,
+   "elegivel_oferta_paga": 255.0,
+   "renovação desligada, score ≥ 0,50": 67.0,
+   "anual, score ≥ 0,40": 18.0
   },
   "Esporádicos": {
    "ativos": 1785.0,
    "score_medio": 0.1561206430196762,
-   "acima": 8.0,
-   "% acima": 0.004481792717086834,
-   "acima com renovação ligada": 0.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 385.0,
+   "elegivel_oferta_paga": 110.0,
+   "renovação desligada, score ≥ 0,50": 219.0,
+   "anual, score ≥ 0,40": 211.0
   },
   "Adormecidos": {
    "ativos": 1765.0,
    "score_medio": 0.19427524507045746,
-   "acima": 20.0,
-   "% acima": 0.0113314447592068,
-   "acima com renovação ligada": 8.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 43.0,
+   "elegivel_oferta_paga": 42.0,
+   "renovação desligada, score ≥ 0,50": 302.0,
+   "anual, score ≥ 0,40": 305.0
   },
   "Recém-chegados": {
    "ativos": 3037.0,
    "score_medio": 0.14636413753032684,
-   "acima": 66.0,
-   "% acima": 0.021731972341126112,
-   "acima com renovação ligada": 2.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 1809.0,
+   "elegivel_oferta_paga": 1073.0,
+   "renovação desligada, score ≥ 0,50": 64.0,
+   "anual, score ≥ 0,40": 0.0
   },
   "total": {
    "ativos": 14753.0,
    "score_medio": 0.1194920763373375,
-   "acima": 192.0,
-   "% acima": 0.013014302175828645,
-   "acima com renovação ligada": 24.0,
-   "acima · anual que não renova em 60 dias": 0.0
+   "elegivel_acao": 6107.0,
+   "elegivel_oferta_paga": 2036.0,
+   "renovação desligada, score ≥ 0,50": 700.0,
+   "anual, score ≥ 0,40": 548.0
   }
  },
- "anuais_score_040_sem_oferta_paga": 548,
- "capacidade": {
-  "acima_threshold": 192,
-  "whatsapp_outubro": 192,
-  "whatsapp_novembro": 0,
-  "reversao_extra_para_cs": 0.07644447782464088
+ "cenarios_outubro": {
+  "resgate 10%": {
+   "cupons": 1045.0,
+   "desafios": 5062.0,
+   "custo esperado (R$)": 6195.3949999999995,
+   "reserva no orçamento (R$)": 39968.75,
+   "valor conservador (R$)": 18200.486148574433,
+   "valor central (R$)": 59935.26830519897
+  },
+  "resgate 25%": {
+   "cupons": 0.0,
+   "desafios": 6107.0,
+   "custo esperado (R$)": 2442.8,
+   "reserva no orçamento (R$)": 2442.8,
+   "valor conservador (R$)": 16542.552034086246,
+   "valor central (R$)": 58615.16950573994
+  },
+  "resgate 50%": {
+   "cupons": 0.0,
+   "desafios": 6107.0,
+   "custo esperado (R$)": 2442.8,
+   "reserva no orçamento (R$)": 2442.8,
+   "valor conservador (R$)": 16542.552034086246,
+   "valor central (R$)": 58615.16950573994
+  }
  },
- "tres_clientes": [
+ "elegiveis": {
+  "acao": 6107,
+  "oferta_paga": 2036,
+  "cupons_no_orcamento": 1045,
+  "desligada_score_050": 700
+ },
+ "caso_integrado": [
   {
-   "user_id": "u_6fafd128",
+   "regra": "1 · mensal, renovação ligada, acima do limiar",
+   "user_id": "u_b8a44aac",
    "segmento": "Adormecidos",
-   "score": 0.995209276676178,
-   "threshold": 0.5,
-   "acima": true,
    "plano": "mensal",
-   "renovacao_desligada": true,
-   "dias_ate_renovacao": 6.0,
-   "tempo_casa_meses": 7.752956636005256,
-   "treinos_semana": 1.1666666666666665,
-   "dias_sem_treinar": 31.0,
-   "sessoes_app_mes": 1.6666666666666667,
-   "ritmo_recente": 0.0
-  },
-  {
-   "user_id": "u_7541efb8",
-   "segmento": "Esporádicos",
-   "score": 0.47948554158210754,
-   "threshold": 0.5,
-   "acima": false,
-   "plano": "mensal",
-   "renovacao_desligada": false,
-   "dias_ate_renovacao": 8.0,
-   "tempo_casa_meses": 6.767411300919842,
-   "treinos_semana": 2.022222222222222,
-   "dias_sem_treinar": 17.0,
-   "sessoes_app_mes": 2.6666666666666665,
-   "ritmo_recente": 0.46153846153846156
-  },
-  {
-   "user_id": "u_203763fa",
-   "segmento": "Ao ar livre",
-   "score": 0.00014056373038329184,
-   "threshold": null,
-   "acima": false,
-   "plano": "anual",
-   "renovacao_desligada": false,
-   "dias_ate_renovacao": 152.0,
-   "tempo_casa_meses": 6.9973718791064385,
-   "treinos_semana": 1.8666666666666667,
-   "dias_sem_treinar": 3.0,
+   "score": 0.647149920463562,
+   "renovacao_desligada": 0.0,
+   "dias_ate_renovacao": 26.0,
+   "tempo_casa_meses": 3.1537450722733245,
+   "treinos_semana": 2.1,
+   "dias_sem_treinar": 34.0,
    "sessoes_app_mes": 11.666666666666666,
-   "ritmo_recente": 1.0
+   "ritmo_recente": 0.0,
+   "elegivel_acao": 1.0,
+   "elegivel_oferta_paga": 1.0,
+   "motivo": "elegível à oferta paga"
+  },
+  {
+   "regra": "2 · mensal, renovação ligada, abaixo do limiar",
+   "user_id": "u_938e551b",
+   "segmento": "Em casa",
+   "plano": "mensal",
+   "score": 0.17934168875217438,
+   "renovacao_desligada": 0.0,
+   "dias_ate_renovacao": 25.0,
+   "tempo_casa_meses": 4.204993429697766,
+   "treinos_semana": 2.7222222222222223,
+   "dias_sem_treinar": 1.0,
+   "sessoes_app_mes": 4.0,
+   "ritmo_recente": 1.5428571428571427,
+   "elegivel_acao": 1.0,
+   "elegivel_oferta_paga": 0.0,
+   "motivo": "abaixo do limiar: só ação sem oferta paga"
+  },
+  {
+   "regra": "3 · mensal, renovação desligada",
+   "user_id": "u_9e808989",
+   "segmento": "Ao ar livre",
+   "plano": "mensal",
+   "score": 0.9981732368469238,
+   "renovacao_desligada": 1.0,
+   "dias_ate_renovacao": 5.0,
+   "tempo_casa_meses": 4.862023653088042,
+   "treinos_semana": 3.5,
+   "dias_sem_treinar": 33.0,
+   "sessoes_app_mes": 18.666666666666668,
+   "ritmo_recente": 0.0,
+   "elegivel_acao": 0.0,
+   "elegivel_oferta_paga": 0.0,
+   "motivo": "renovação já desligada"
+  },
+  {
+   "regra": "4 · anual de alto risco",
+   "user_id": "u_b1c7bbbc",
+   "segmento": "Adormecidos",
+   "plano": "anual",
+   "score": 0.9932809472084045,
+   "renovacao_desligada": 1.0,
+   "dias_ate_renovacao": 13.0,
+   "tempo_casa_meses": 11.563731931668856,
+   "treinos_semana": 0.07777777777777778,
+   "dias_sem_treinar": 34.0,
+   "sessoes_app_mes": 3.3333333333333335,
+   "ritmo_recente": 0.0,
+   "elegivel_acao": 0.0,
+   "elegivel_oferta_paga": 0.0,
+   "motivo": "plano sem efeito comprovado"
   }
- ]
+ ],
+ "caso_integrado_decisao": {
+  "('1 · mensal, renovação ligada, acima do limiar', 'u_b8a44aac')": {
+   "resgate 10% · ação": "cupom",
+   "resgate 10% · canal": "push e e-mail",
+   "resgate 10% · custo esperado (R$)": 3.9909999999999997,
+   "resgate 10% · reserva (R$)": 36.309999999999995,
+   "resgate 25% · ação": "desafio",
+   "resgate 25% · canal": "push e e-mail",
+   "resgate 25% · custo esperado (R$)": 0.4,
+   "resgate 25% · reserva (R$)": 0.4
+  },
+  "('2 · mensal, renovação ligada, abaixo do limiar', 'u_938e551b')": {
+   "resgate 10% · ação": "desafio",
+   "resgate 10% · canal": "push e e-mail",
+   "resgate 10% · custo esperado (R$)": 0.4,
+   "resgate 10% · reserva (R$)": 0.4,
+   "resgate 25% · ação": "desafio",
+   "resgate 25% · canal": "push e e-mail",
+   "resgate 25% · custo esperado (R$)": 0.4,
+   "resgate 25% · reserva (R$)": 0.4
+  },
+  "('3 · mensal, renovação desligada', 'u_9e808989')": {
+   "resgate 10% · ação": "nenhuma paga",
+   "resgate 10% · canal": "—",
+   "resgate 10% · custo esperado (R$)": 0.0,
+   "resgate 10% · reserva (R$)": 0.0,
+   "resgate 25% · ação": "nenhuma paga",
+   "resgate 25% · canal": "—",
+   "resgate 25% · custo esperado (R$)": 0.0,
+   "resgate 25% · reserva (R$)": 0.0
+  },
+  "('4 · anual de alto risco', 'u_b1c7bbbc')": {
+   "resgate 10% · ação": "nenhuma paga",
+   "resgate 10% · canal": "—",
+   "resgate 10% · custo esperado (R$)": 0.0,
+   "resgate 10% · reserva (R$)": 0.0,
+   "resgate 25% · ação": "nenhuma paga",
+   "resgate 25% · canal": "—",
+   "resgate 25% · custo esperado (R$)": 0.0,
+   "resgate 25% · reserva (R$)": 0.0
+  }
+ }
 }

@@ -13,7 +13,7 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
-| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | Chance de sair em 60 dias, com separação no tempo (treino jan–mar, validação mai, teste jul): quatro modelos comparados, threshold por plano escolhido na validação, score dos ativos em 30/09 e três clientes reais para o Slide 4. |
+| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | Chance de sair em 60 dias, com separação no tempo (treino jan–mar, validação mai, teste jul): quatro modelos comparados, efeito da campanha de agosto por situação da renovação e por score, política de intervenção, score dos ativos em 30/09 e quatro clientes reais para o Slide 4. |
 | 5 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
 | 6 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
 
@@ -29,11 +29,12 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [notebooks/](notebooks/) | Etapas de análise, na ordem indicada acima. |
 | [src/features.py](src/features.py) | Construção das variáveis por assinante. |
 | [src/graficos.py](src/graficos.py) | Funções de visualização. |
+| [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
-| [saidas/modelo/](saidas/modelo/) | Métricas, threshold, premissas e três clientes do modelo de saída (`resumo_modelo.json`) e gráficos. |
+| [saidas/modelo/](saidas/modelo/) | Modelo de saída: métricas, efeitos da campanha, política e clientes (`resumo_modelo.json`), modelo e pré-processamento salvos, gráficos. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
@@ -74,8 +75,11 @@ python -m jupyterlab
 ```bash
 python src/relatorio_segmentacao.py
 python src/relatorio_executivo.py
+python src/modelo_saida.py
 python -m unittest discover -s tests
 ```
+
+`python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)).
 
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
 
