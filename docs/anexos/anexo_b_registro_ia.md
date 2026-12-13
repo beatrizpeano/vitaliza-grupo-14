@@ -55,13 +55,27 @@ Ferramentas usadas: *(por exemplo, Claude Code: há 17 commits seus no repositó
 
 Sugestões do que registrar: a revisão complementar (PR #2), a receita pelo contrato vigente (`src/receita.py`), o app e a integração com a GenAI (PR #9), o prompt usado e uma chamada real com o custo por mensagem.
 
-## Luisa · *a preencher até 17/12*
+## Luisa · Claude Code (Anthropic), no app desktop
 
-Ferramentas usadas: *(os commits do modelo de saída e dos ADRs têm `Co-Authored-By: Claude`)*
+Os 11 commits da Luisa na `main` têm a linha `Co-Authored-By: Claude`. Os trechos são citações literais dos commits, das descrições e respostas nos PRs e das revisões publicadas. Os textos foram redigidos com a IA e só publicados depois da aprovação da Luisa.
 
 | # | Data | Para quê | O que a IA propôs (trecho) | O que o grupo fez | Por quê |
 |---|---|---|---|---|---|
-| L1 | | | | Manteve / mudou / descartou | |
+| L1 | 12/12/2026 | Primeira versão do modelo de saída (notebook 04, commits `1ba3305` e `8972f2f`) | "treino e teste na coorte de 30/06/2026 [...] resposta = fim da assinatura em jul–set [...] separação 70/30 estratificada"; "Threshold: 0,40 [...] Custo por ação (R$ 30) e reversão (20%) são premissas." | **Descartou o desenho** e refez o notebook (`be38507`) | O enunciado pede a saída "nos 60 dias seguintes ao corte" e avaliação "com separação no tempo". O 0,40 tinha sido escolhido no próprio teste. Pedidos de Milena, Beatriz e Vitor (Anexo A, decisão 5) |
+| L2 | 12/12/2026 | Corrigir o calendário de cobrança no fim do mês (revisão do Vitor no PR #5, commit `cc2f1ab`) | "Agora a função fica em `src/calendario.py` e calcula cada cobrança sempre a partir do início, então quem começou no dia 31 volta ao dia 31 depois de fevereiro." | **Manteve**, com `tests/test_calendario.py` (dia 31, dia comum e ano bissexto) | A IA reproduziu os números do Vitor (523 contas erradas em fevereiro e 127 em 30/09) antes de corrigir. Nenhuma conta mudou de lado na regra de 60 dias: o erro era de até 3 dias |
+| L3 | 12/12/2026 | Aplicar a campanha de agosto ao modelo (commit `cc2f1ab`) | "**mensal:** reversão de 39% [...] o que leva o corte a **0,50**" | **Mudou** na revisão seguinte | A Beatriz mostrou que quem já tinha desligado a renovação saiu todo, com ou sem cupom. A reversão média não valia para eles (Anexo A, decisão 6) |
+| L4 | 12/12/2026 | Política por renovação e por score (commit `a0fa422`) | "a oferta paga ficou só para mensais com a renovação ligada e no terço de maior score", com o motivo "onde o efeito medido foi maior" | **Manteve a regra e mudou o motivo** (PR #11) | Na revisão da Beatriz, o motivo principal passou a ser o orçamento, que não cobre o cupom para todos. A queda maior no terço alto ficou como motivo secundário, porque os intervalos se sobrepõem |
+| L5 | 12/12/2026 | Calibração do score (pedido da Milena no PR #5) | "Ajustei uma calibração de Platt na validação e a conferi no teste: o Brier cai de 0,049 para 0,047, e o score médio, de 0,144 para 0,129, contra 0,105 observado." | **Manteve só como diagnóstico**: o lote exporta o score sem calibrar | A política não multiplica o score: ela usa o score para definir o terço alto e o efeito medido na campanha para o valor. O limite ficou registrado no ADR 0007 |
+| L6 | 12/12/2026 | Custo de contato da política (commit `a0fa422`) | "Contato de R$ 0,40 (preço do WhatsApp na seção 03, usado como teto: o enunciado não dá o custo de push e e-mail)" | **Descartou** e corrigiu para R$ 0,01 (PR #11) | Estava errado: a seção 03 dá push com "custo desprezível" e e-mail a R$ 0,01. A Beatriz conferiu no enunciado. A reserva dos contatos caiu de R$ 2.443 para R$ 61 |
+| L7 | 12/12/2026 | Diagramas C4 e ADRs (PR #6, commits `dd1bf3a` e `6e20c30`) | No diagrama de contexto: "Conselho da Vitaliza [...] Decide os R$ 600 mil do plano de retenção" e "Board deck · Artefato 2 [...] 6 slides para o Conselho" | **Descartou** (`f138706`) | Eram fatos sem fonte no repositório nem no enunciado. Entrou o orçamento de CRM de R$ 40 mil por mês da seção 03 (revisão do Vitor) |
+| L8 | 12/12/2026 | ADR 0007 dentro do PR #6 (commit `6e20c30`) | "p* = custo ÷ (reversão × LTV) = 30 ÷ (0,20 × 415) = 0,36"; "Outros algoritmos (random forest, LightGBM): não testados" | **Mudou de lugar**: saiu do PR #6 e foi reescrito no PR #5 (`9ffc2ff`), já no desenho final | A Beatriz e o Vitor mostraram que a `main` ficaria com um desenho que ia mudar |
+| L9 | 13/12/2026 | Revisar o motor de decisão (PR #12, no lugar da Milena) | "No lote real, o app e o lote discordam em 885 assinantes em todos os cenários: os 611 do controle e os 274 que receberiam o plano de treino." Também: "usar o teto inteiro de CS no teste é uma decisão, e não uma exigência do enunciado. Uma amostra menor pode bastar." | Publicado como revisão. **A Beatriz manteve o primeiro ponto e mudou o segundo** | O primeiro ponto virou a função `recomendar` (Anexo A, decisão 8). Sobre o CS, a Beatriz manteve os 300 e separou o custo do piloto. A IA conferiu os dois ajustes no lote real antes da aprovação |
+
+**Erros da IA que a Luisa ou o grupo pegaram**
+
+- **L6:** a afirmação de que o enunciado não dava o custo de push e e-mail. A Beatriz pegou o erro na revisão.
+- **Nome de arquivo desatualizado:** o C4 citava `src/uplift_agosto.py`, nome de uma versão anterior do PR #7 que mudou antes do merge. A IA não conferiu o nome na `main`, e ele foi corrigido no `7a38f31`.
+- **Busca incompleta:** em 13/12, a IA disse à Luisa que os anexos ainda não existiam, porque procurou só na `main`. A Luisa apontou que eles estavam neste PR (#13).
 
 Sugestões do que registrar: o notebook 04 (primeira versão em 92 dias e a reescrita), a calibração de Platt, os ADRs e os diagramas C4 (PR #6).
 
