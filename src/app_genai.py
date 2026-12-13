@@ -12,6 +12,7 @@ URL = "https://api.openai.com/v1/responses"
 ENTRADA_CENARIO = 400
 MAX_SAIDA = 180
 MENSAGENS = {
+    "plano_treino": "Quer planejar sua próxima semana de treinos? Abra a Vitaliza e monte um plano que caiba na sua rotina.",
     "desafio": "Que tal retomar seu ritmo com duas metas de treino nesta semana? Abra a Vitaliza e escolha uma atividade que combine com a sua rotina.",
     "cupom": "Temos uma oferta para apoiar sua volta aos treinos: 30% de desconto por três meses no plano mensal. Confira as condições no app da Vitaliza.",
 }

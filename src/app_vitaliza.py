@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from app_decisao import CANAL, Cenario, D, carregar_evidencias, carregar_politica, decidir, numero
+from app_decisao import CANAL, Cenario, D, carregar_evidencias, decidir, numero
 from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator
 from app_scores import perfis_locais
 
@@ -23,30 +23,34 @@ ESTATICOS = {
 
 
 class Aplicacao:
-    def __init__(self, perfis, diretorio_evidencia, redator, arquivo_politica=None):
+    def __init__(self, perfis, diretorio_evidencia, redator, arquivo_politica=None,
+                 arquivo_decisao=None, arquivo_chave=None):
         self.perfis = {p.codigo: p for p in perfis}
-        self.politica = None
+        self.motor = None
         if any(p.politica for p in self.perfis.values()):
+            from app_motor import MotorApp
             arquivo = arquivo_politica or RAIZ / "saidas" / "modelo" / "politica.json"
-            self.politica = carregar_politica(arquivo, self.perfis.values())
-        self.canais = self.politica.canais if self.politica else CANAL
-        self.orcamento = self.politica.orcamento if self.politica else D("40000")
+            self.motor = MotorApp(arquivo, self.perfis.values(), arquivo_decisao, arquivo_chave)
+            self.canais = {"push_email": (D(str(self.motor.premissas.canais["push_email"])), None, "Push e e-mail")}
+        else:
+            if arquivo_decisao or arquivo_chave:
+                raise ValueError("O lote de decisões exige a visão pseudonimizada atual do modelo.")
+            self.canais = CANAL
+            self.ltv, self.efeitos = carregar_evidencias(diretorio_evidencia)
+        self.orcamento = self.motor.orcamento if self.motor else D("40000")
         self.volume_maximo = max(1800, len(self.perfis))
-        self.ltv, self.efeitos = (
-            (self.politica.ltv, self.politica.efeitos) if self.politica
-            else carregar_evidencias(diretorio_evidencia)
-        )
         self.redator = redator
 
     def catalogo(self):
         return {
             "perfis": [asdict(p) for p in self.perfis.values()],
             "genai": self.redator.habilitado,
-            "politica_proposta": self.politica is not None,
+            "motor_compartilhado": self.motor is not None,
+            "lote_operacional": bool(self.motor and self.motor.operacional),
             "canais": [{"codigo": k, "limite": limite, "nome": nome}
                        for k, (_, limite, nome) in self.canais.items()],
             "orcamento_maximo": self.orcamento, "volume_maximo": self.volume_maximo,
-            "resgate_padrao_pct": self.politica.resgate * 100 if self.politica else None,
+            "resgate_padrao_pct": self.motor.resgate * 100 if self.motor else None,
             "tokens": {"entrada": ENTRADA_CENARIO, "saida": MAX_SAIDA},
             "corte": "30/09/2026", "horizonte": "29/11/2026",
         }
@@ -55,22 +59,32 @@ class Aplicacao:
         if not isinstance(dados, dict):
             raise ValueError("Envie um objeto JSON.")
         perfil = self.perfis.get(dados.get("perfil", "")) if isinstance(dados.get("perfil"), str) else None
+        if perfil is None:
+            raise ValueError("Selecione um perfil válido.")
+        usar_ia = dados.get("genai") is True
+        if self.motor and self.motor.operacional:
+            decisao = self.motor.avaliar(perfil, saldo=None, resgate=None, custo_adicional=None)
+            return {"decisao": decisao, "custos": None,
+                    "mensagem": self.redator.mensagem(decisao["acao"], perfil.segmento, gerar and usar_ia)}
         canal = dados.get("canal")
-        if perfil is None or not isinstance(canal, str) or canal not in self.canais:
+        if not isinstance(canal, str) or canal not in self.canais:
             raise ValueError("Selecione um perfil e um canal válidos.")
         volume = inteiro(dados.get("volume", 1500), 1, self.volume_maximo)
         custo_canal, limite, _ = self.canais[canal]
         usados = 0 if limite is None else inteiro(dados.get("usados", 0), 0, limite)
-        usar_ia = dados.get("genai") is True
         custo_ia = self.redator.precos.estimativa if usar_ia and self.redator.habilitado else D("0")
         resgate = dados.get("resgate")
-        taxa = self.politica.resgate if self.politica else None
+        taxa = self.motor.resgate if self.motor else None
         if resgate is not None:
             taxa = numero(resgate, maximo=D("100")) / 100
         cenario = Cenario(canal, usados,
                           numero(dados.get("orcamento", self.orcamento), maximo=self.orcamento),
                           taxa, numero(dados.get("infra", 0), maximo=D("40000")), volume, custo_ia)
-        decisao = decidir(perfil, cenario, self.ltv, self.efeitos, self.politica)
+        if self.motor:
+            decisao = self.motor.avaliar(perfil, cenario.orcamento, cenario.resgate,
+                                         custo_ia + cenario.infraestrutura_mes / volume)
+        else:
+            decisao = decidir(perfil, cenario, self.ltv, self.efeitos)
         mensagem = self.redator.mensagem(decisao["acao"], perfil.segmento, gerar and usar_ia)
         return {
             "decisao": decisao, "mensagem": mensagem,
@@ -159,11 +173,13 @@ def main():
     parser = argparse.ArgumentParser(description="Demonstração local da Vitaliza")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--politica", type=Path, help="Arquivo de política produzido pelo notebook 04")
+    parser.add_argument("--decisao", type=Path, help="Parquet de decisões produzidas pelo motor")
+    parser.add_argument("--chave", type=Path, help="Parquet local que relaciona os códigos do app")
     args = parser.parse_args()
     try:
         app = Aplicacao(perfis_locais(os.getenv("VITALIZA_SCORES_FILE")),
-                        RAIZ / "saidas" / "uplift", Redator.ambiente(), args.politica)
-    except (OSError, ValueError) as exc:
+                        RAIZ / "saidas" / "uplift", Redator.ambiente(), args.politica, args.decisao, args.chave)
+    except (OSError, ValueError, ImportError, KeyError, TypeError) as exc:
         parser.exit(2, f"Não foi possível carregar os dados do app. {exc}\n")
     with servidor(app, args.port) as httpd:
         print(f"Vitaliza: http://127.0.0.1:{httpd.server_port}", flush=True)

@@ -1,0 +1,4 @@
+cenario,efeito,resgate,custo_ia,efeito_desafio,efeito_cupom,elegiveis_acao,contatados,desafios,cupons,teste_anual,piloto_canal,whatsapp,cs,controle_mensal,controle_anual,custo_esperado,custo_piloto_canal,reserva,retidos_estimados,receita_preservada,valor_liquido,valor_liquido_sem_piloto,retorno_por_real,custo_por_retido
+conservador,conservador,0.25,0.05,0.0126,0.0336,6107,5770,5496,0,274,3600,1500,300,611,274,6328.2,5982.0,6328.2,69.2796,17085.8842,10757.6842,16739.6842,1.7,91.3429
+base,central,0.25,0.05,0.0405,0.0602,6107,5770,5496,0,274,3600,1500,300,611,274,6328.2,5982.0,6328.2,222.807,54949.1731,48620.9731,54602.9731,7.6832,28.4022
+otimista,central,0.1,0.05,0.0405,0.0602,6107,5770,4559,937,274,3600,1500,300,611,274,9692.967,5982.0,39975.87,241.25,59497.6077,49804.6407,55786.6407,5.1382,40.1781

@@ -1,0 +1,171 @@
+{
+ "colunas_base": [
+  "plano",
+  "canal_cobranca",
+  "tipo_canal",
+  "tempo_casa_meses",
+  "idade",
+  "sexo",
+  "regiao",
+  "sistema",
+  "relogio",
+  "canal_aquisicao",
+  "nivel",
+  "dias_semana_pretendidos",
+  "dias_assinante_janela",
+  "treinos_semana",
+  "minutos_semana",
+  "dias_ativos_90d",
+  "pct_ar_livre",
+  "pct_video",
+  "pct_manha",
+  "pct_com_companhia",
+  "pct_ultimos_30d",
+  "ritmo_recente",
+  "dias_sem_treinar",
+  "origem_principal",
+  "sessoes_app_mes",
+  "seguidores",
+  "seguindo",
+  "posts_90d",
+  "tickets_90d",
+  "tickets_cancelamento_90d",
+  "tickets_cobranca_90d",
+  "tickets_tecnico_90d",
+  "cobrancas_recusadas_90d",
+  "renovacao_desligada",
+  "teve_treino_90d",
+  "dias_ate_renovacao",
+  "renova_60d"
+ ],
+ "categoricas": [
+  "plano",
+  "canal_cobranca",
+  "tipo_canal",
+  "sexo",
+  "regiao",
+  "sistema",
+  "relogio",
+  "canal_aquisicao",
+  "nivel",
+  "origem_principal"
+ ],
+ "booleanas": [
+  "renovacao_desligada",
+  "teve_treino_90d",
+  "renova_60d"
+ ],
+ "niveis": {
+  "plano": [
+   "anual",
+   "mensal"
+  ],
+  "canal_cobranca": [
+   "app_store",
+   "google_play",
+   "web_cartao",
+   "web_pix"
+  ],
+  "tipo_canal": [
+   "loja",
+   "site"
+  ],
+  "sexo": [
+   "F",
+   "M"
+  ],
+  "regiao": [
+   "Centro-Oeste",
+   "Nordeste",
+   "Sudeste",
+   "Sul"
+  ],
+  "sistema": [
+   "android",
+   "ios"
+  ],
+  "relogio": [
+   "apple_watch",
+   "garmin",
+   "nenhum"
+  ],
+  "canal_aquisicao": [
+   "google_ads",
+   "indicacao",
+   "influenciador",
+   "meta_ads",
+   "organico",
+   "parceria_corporativa"
+  ],
+  "nivel": [
+   "avancado",
+   "iniciante",
+   "intermediario"
+  ],
+  "origem_principal": [
+   "app",
+   "apple_health",
+   "garmin"
+  ]
+ },
+ "colunas": [
+  "tempo_casa_meses",
+  "idade",
+  "dias_semana_pretendidos",
+  "dias_assinante_janela",
+  "treinos_semana",
+  "minutos_semana",
+  "dias_ativos_90d",
+  "pct_ar_livre",
+  "pct_video",
+  "pct_manha",
+  "pct_com_companhia",
+  "pct_ultimos_30d",
+  "ritmo_recente",
+  "dias_sem_treinar",
+  "sessoes_app_mes",
+  "seguidores",
+  "seguindo",
+  "posts_90d",
+  "tickets_90d",
+  "tickets_cancelamento_90d",
+  "tickets_cobranca_90d",
+  "tickets_tecnico_90d",
+  "cobrancas_recusadas_90d",
+  "renovacao_desligada",
+  "teve_treino_90d",
+  "dias_ate_renovacao",
+  "renova_60d",
+  "plano_anual",
+  "plano_mensal",
+  "canal_cobranca_app_store",
+  "canal_cobranca_google_play",
+  "canal_cobranca_web_cartao",
+  "canal_cobranca_web_pix",
+  "tipo_canal_loja",
+  "tipo_canal_site",
+  "sexo_F",
+  "sexo_M",
+  "regiao_Centro-Oeste",
+  "regiao_Nordeste",
+  "regiao_Sudeste",
+  "regiao_Sul",
+  "sistema_android",
+  "sistema_ios",
+  "relogio_apple_watch",
+  "relogio_garmin",
+  "relogio_nenhum",
+  "canal_aquisicao_google_ads",
+  "canal_aquisicao_indicacao",
+  "canal_aquisicao_influenciador",
+  "canal_aquisicao_meta_ads",
+  "canal_aquisicao_organico",
+  "canal_aquisicao_parceria_corporativa",
+  "nivel_avancado",
+  "nivel_iniciante",
+  "nivel_intermediario",
+  "origem_principal_app",
+  "origem_principal_apple_health",
+  "origem_principal_garmin"
+ ]
+}

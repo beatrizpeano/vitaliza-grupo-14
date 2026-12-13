@@ -30,6 +30,44 @@ Selecionamos a última ocorrência de início ou renovação do contrato vigente
 
 O notebook 03 também compara a saída dos Adormecidos por plano com um agrupamento ajustado somente em junho, como teste de robustez da classificação retrospectiva de setembro. A comparação é descritiva e depende das oportunidades de expiração no trimestre.
 
+## Modelo de saída
+
+[Notebook 04](../notebooks/04_modelo_saida.ipynb). **Pergunta:** a chance de cada assinante sair nos 60 dias seguintes ao corte (até 29/11/2026), como pede o enunciado.
+
+**Desenho, com separação no tempo:** coortes de fim de mês, com variáveis calculadas só até a data (`src/features.py`) e resposta = fim da assinatura nos 60 dias seguintes. Treino 31/01, 28/02 e 31/03/2026 (42.076 linhas, 14,0% de saída); validação 31/05 (14.102; 12,1%); teste 31/07 (14.032; 10,5%). Uma coorte só entra num papel se a resposta dela era conhecida antes da coorte seguinte. O modelo final é refeito com as sete coortes de 31/01 a 31/07 e aplicado aos 14.753 ativos de 30/09. Os segmentos são ajustados em cada coorte, na própria data, com o procedimento do notebook 03. A data da próxima cobrança vem de `src/calendario.py`, com teste. `curtidas_90d` fica fora do modelo, porque a fonte não data as curtidas, e as categorias são codificadas só com o treino.
+
+**Modelos:** regra "renovação desligada", regressão logística, árvore de decisão (profundidade 4), Random Forest e XGBoost, todos com semente fixa e um núcleo. O XGBoost tem a maior AUC-PR na validação (0,70) e é o escolhido. No teste: AUC 0,93 e AUC-PR 0,74 (logística 0,92 e 0,71; acaso 0,5 e 0,10). Como o anual só sai na renovação e quem desligou a renovação já avisou, a medida honesta de antecipação é a AUC no grupo difícil (mensais e anuais que renovam em 60 dias, com renovação ligada): 0,68. Sem as variáveis de contrato, a AUC cai para 0,81.
+
+**Efeito da campanha por situação da renovação e por score:** o sorteio de agosto (PR #7) é separado pela renovação em 09/08 e pelo score do modelo de jan–mar na mesma data. Entre os mensais com a renovação ligada, o cupom reduziu a saída em 6,0 p.p. e o desafio em 4,1 p.p.; entre os que já tinham desligado, todos saíram, com ou sem cupom. No terço de maior score, o cupom reduziu 8,6 p.p.
+
+**Política de intervenção (proposta ao grupo, para os PRs #9 e #10):** elegível a ação = mensal com renovação ligada; elegível a oferta paga = também no terço de maior score (limiar 0,179 em 30/09); o motivo principal é o orçamento: os R$ 40 mil não cobrem o cupom para todos os elegíveis (cerca de 1.100 cupons), e o score decide quem fica com ele; no terço alto a queda absoluta estimada também foi maior, embora os intervalos se sobreponham. Valor = queda absoluta × LTV − (contato + oferta × resgate), com o limite inferior com Bonferroni; reserva = contato + oferta inteira; canal push e e-mail, com contato de R$ 0,01 (seção 03). Com resgate de 25%, o desafio é a ação de maior valor; o cupom só a supera com resgate abaixo de 14%. Em 30/09: 6.107 elegíveis a ação e 2.036 a oferta paga; o anual e quem desligou a renovação ficam sem oferta paga. No teste, o terço alto dos mensais com renovação ligada teve 18,5% de saída, contra 7,4% nos demais.
+
+**Exportação:** modelo, pré-processamento e política em `saidas/modelo/`; lote de 30/09 em `dados/processados/` (fora do git) por `python src/modelo_saida.py`, no contrato de [contrato_scores.md](contrato_scores.md).
+
+**Limites:** coortes só de 2026; o score superestima a saída quando ela cai (0,144 contra 0,105 no teste; a calibração de Platt na validação corrige a média, mas a política não multiplica o score); os efeitos foram medidos por push e e-mail e em menos de 60 dias; o grupo com renovação desligada tem 48 pessoas no controle; os terços de score são exploratórios; o resgate do cupom é desconhecido; o modelo se apoia sobretudo no calendário do contrato, e importância não é causa.
+
+## Motor de decisão
+
+[`src/motor_decisao.py`](../src/motor_decisao.py), depois de `python src/modelo_saida.py`. Lê o lote de scores de 30/09 e o `saidas/modelo/politica.json` do notebook 04, e usa a mesma regra para o lote (`alocar`) e para um cliente (`decidir_cliente`). O app chama `recomendar`: quem está no lote recebe a decisão gravada em `dados/processados/decisao_corte_2026-09-30.parquet`, com controle, piloto de canal e orçamento já resolvidos; um caso fora do lote é avaliado com o saldo disponível do orçamento.
+
+**Regras.** Ação só para mensais com a renovação ligada (`elegivel_acao`); cupom só no terço de maior score entre eles (`elegivel_oferta_paga`). Quem já desligou a renovação não recebe ação: na campanha de agosto, todos saíram, com ou sem cupom. O anual tem efeito inconclusivo; os de score ≥ 0,40 entram num teste sorteado, metade com plano de treino (sem custo direto) e metade sem contato. Entre as ações permitidas, vale a de maior valor esperado, efeito × LTV − (canal + IA + oferta × resgate). O orçamento de R$ 40 mil reserva a oferta inteira; quando não cabe, o cupom fica com os de maior score. O canal padrão é push e e-mail (R$ 0,01, seção 03 do enunciado), onde o efeito foi medido. Um piloto de canal sorteia, entre os 3.600 tratados de maior score, 300 para CS e 1.500 para WhatsApp (os tetos do enunciado); os outros 1.800 ficam em push e e-mail e são o braço de comparação. Cada um tem `braco_canal` gravado, e os três braços têm score médio de 0,20 (`saidas/decisao/piloto_canal.csv`). A alocação do piloto é experimental: no conservador, o CS sozinho não se pagaria. Usar o teto inteiro de CS é escolha do grupo, para o teste ter tamanho. O efeito de WhatsApp e CS é premissa igual ao do push e do e-mail. Os anuais com score ≥ 0,40 são 548 em 30/09. 10% dos elegíveis ficam num controle sorteado, sem contato, para medir o uplift real.
+
+**Cenários** (`saidas/decisao/cenarios.csv`):
+
+| Cenário | Efeito | Resgate do cupom | Contatos | Cupons | Custo esperado | dos quais, piloto de canal | Retidos estimados | Valor líquido | Valor sem o piloto |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Conservador | limite inferior (Bonferroni) | 25% | 5.770 | 0 | R$ 6.328 | R$ 5.982 | 69 | R$ 10.758 | R$ 16.740 |
+| Base | medido | 25% | 5.770 | 0 | R$ 6.328 | R$ 5.982 | 223 | R$ 48.621 | R$ 54.603 |
+| Otimista | medido | 10% | 5.770 | 937 | R$ 9.693 | R$ 5.982 | 241 | R$ 49.805 | R$ 55.787 |
+
+No controle ficam 611 mensais e 274 anuais. O custo do piloto é o que WhatsApp e CS custam a mais do que push e e-mail para as mesmas pessoas: é o custo de aprender, separado do resultado da política.
+
+Valor líquido = retidos estimados × LTV de margem do mensal (R$ 247) − custo esperado. O custo de IA é R$ 0,05 por mensagem até o app medir os tokens.
+
+**KPIs da campanha:** queda da saída em 60 dias no tratamento contra o controle (uplift), por ação e por canal; retenção dos elegíveis; custo por retido; retorno por real e payback contra o LTV.
+
+**Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido: os braços de canal custam mais e servem para aprender. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
+
 ## Entregas
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.

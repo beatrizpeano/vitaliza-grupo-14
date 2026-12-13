@@ -1,6 +1,6 @@
 # Aplicativo Vitaliza
 
-Demonstração local da integração entre risco de saída, evidência de campanha, custo e prévia de mensagem. A tela roda com Python 3.10 e a biblioteca padrão.
+Demonstração local da integração entre risco de saída, evidência de campanha, custo e prévia de mensagem. A demonstração roda com Python 3.10 e a biblioteca padrão. O motor e a leitura do lote usam as dependências do projeto.
 
 ## Rodar e testar
 
@@ -8,28 +8,22 @@ Demonstração local da integração entre risco de saída, evidência de campan
 
 `python -m unittest discover -s tests -p test_app_vitaliza.py` roda os testes financeiros, do contrato de scores, da API local e da contingência da GenAI. O teste da Responses API simula a resposta e o timeout.
 
-## Evidência e decisão
+## Usar o motor e o lote
 
-- O risco em 60 dias e o limiar vêm do mesmo artefato XGBoost. O score serve de critério de elegibilidade. A estimativa econômica usa o efeito incremental observado e o LTV de margem, sem multiplicar o efeito de novo pelo score.
-- A tela usa o LTV publicado em [ltv_por_plano.csv](../saidas/uplift/ltv_por_plano.csv) e os efeitos significativos da família principal, no recorte por plano e janela de 10/08, em [efeitos_segmentados.csv](../saidas/uplift/efeitos_segmentados.csv).
-- O saldo conservador é o limite inferior do efeito ajustado, multiplicado pelo LTV, menos canal, infraestrutura rateada, GenAI quando selecionada e custo esperado de resgate da oferta. O cupom requer uma hipótese explícita de resgate. A regra exige saldo conservador positivo e orçamento remanescente suficiente. Os anuais aguardam evidência conclusiva. A capacidade é aplicada ao cenário informado, sem reservar contatos nem executar campanhas.
-- A campanha mediu os efeitos em push e e-mail. A tela usa os custos de WhatsApp ou atendimento de CS com a hipótese explícita de que o efeito observado se repete. Essa hipótese depende de um piloto no canal escolhido.
-- Os quatro casos iniciais são fictícios. O valor de infraestrutura começa em zero para simular execução local e pode ser alterado. O orçamento padrão é o teto mensal de CRM do case. A tela mostra custo por mensagem e estimativa mensal, com premissas editáveis e apenas uma prévia de contato.
+O app abre em demonstração sem dados locais. Com a visão pseudonimizada do XGBoost, a simulação individual usa `motor_decisao.recomendar` em vez das regras de demonstração. Ela usa push/e-mail, efeitos conservadores e o saldo informado. A infraestrutura rateada e o custo estimado da GenAI entram no custo por contato quando configurados.
 
-## Conectar o XGBoost do PR #5
-
-No checkout do PR #5, execute os notebooks necessários para gerar os segmentos e depois o notebook 04. Com os artefatos salvos, `python src/modelo_saida.py` recria os scores de 30/09. Use apenas o JSON pseudonimizado, sem o parquet com os identificadores ou a chave de correspondência.
-
-No checkout do app, aponte a variável `VITALIZA_SCORES_FILE` para `dados/processados/app_scores_corte_2026-09-30.json` do checkout do modelo. Se os arquivos estiverem em checkouts separados, passe a política do mesmo modelo ao iniciar:
+Para consultar decisões da campanha, gere os artefatos na mesma cópia do repositório. Com as dependências fixadas em `requirements.txt` e os dados dos notebooks 01 a 03 disponíveis, execute:
 
 ```powershell
-$env:VITALIZA_SCORES_FILE = 'C:\caminho\modelo\dados\processados\app_scores_corte_2026-09-30.json'
-python src/app_vitaliza.py --politica 'C:\caminho\modelo\saidas\modelo\politica.json'
+python src/modelo_saida.py
+python src/motor_decisao.py
+$env:VITALIZA_SCORES_FILE = 'dados/processados/app_scores_corte_2026-09-30.json'
+python src/app_vitaliza.py --decisao 'dados/processados/decisao_corte_2026-09-30.parquet' --chave 'dados/processados/app_chave_corte_2026-09-30.parquet'
 ```
 
-Com os artefatos no próprio checkout, o app encontra `saidas/modelo/politica.json` automaticamente. O nome da política, o corte, o horizonte e os limiares precisam corresponder ao lote. A decisão de oferta usa `elegivel_oferta_paga` do lote. O score mostrado no JSON foi arredondado depois da classificação.
+O app encontra a política em `saidas/modelo/politica.json` ou recebe outro caminho via `--politica`. Sem `--decisao` e `--chave`, o JSON de scores ativa apenas a simulação individual. No modo de consulta, os dois arquivos são obrigatórios e o app verifica que correspondem aos perfis. Use artefatos gerados a partir da mesma exportação.
 
-Na simulação da política proposta, o canal é push e e-mail. A comparação mostra o custo esperado e a reserva integral do cupom, usando os efeitos e o resgate padrão do arquivo de política. A recomendação é por perfil, com a reserva comparada ao saldo informado. A alocação do lote e a paridade com o PR #10 serão validadas após a integração do motor.
+A consulta mantém ação, canal, grupo de controle ou braço de piloto, custo esperado e reserva gravados pelo motor. Os controles de cenário ficam ocultos. O plano de treino do teste anual mostra o efeito desconhecido. O servidor usa a chave somente para relacionar códigos a decisões. Os identificadores ficam fora da tela, das respostas HTTP, do Git e das chamadas à GenAI. Nenhum contato é enviado.
 
 ## Ativar a GenAI opcional
 
@@ -40,4 +34,4 @@ O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. 
 ## Entrega
 
 - [Slide 6 — Riscos e contingências](slide-6-riscos.md).
-- A validação final inclui gerar o lote completo, comparar a decisão do app com o motor do PR #10 e fazer uma chamada supervisionada da GenAI com a conta e as tarifas do grupo.
+- A validação final inclui consultar o lote real de 14.753 assinantes no app e fazer uma chamada supervisionada da GenAI com a conta e as tarifas do grupo.

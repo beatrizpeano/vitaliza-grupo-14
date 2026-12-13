@@ -13,31 +13,34 @@ Data de corte: **30/09/2026**. A análise histórica de saída utiliza a coorte 
 | 1 | [Contagem e medição da base](notebooks/01_contar_e_medir_a_base.ipynb) | Limpeza, definição de assinante ativo e conferência dos indicadores do case. |
 | 2 | [Análise exploratória](notebooks/02_eda.ipynb) | Construção das variáveis por assinante, exploração de comportamento e comparação histórica com saída. |
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
-| 4 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
-| 5 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
+| 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | Chance de sair em 60 dias, com separação no tempo (treino jan–mar, validação mai, teste jul): quatro modelos comparados, efeito da campanha de agosto por situação da renovação e por score, política de intervenção, score dos ativos em 30/09 e quatro clientes reais para o Slide 4. |
+| 5 | [Relatório executivo](saidas/relatorio_executivo_vitaliza.pdf) | Retrato dos assinantes, diferenças entre perfis e prioridades de ação. |
+| 6 | [Relatório técnico de segmentação](saidas/relatorio_segmentacao_vitaliza.docx) | Complemento da entrega parcial, atualizado com os segmentos e a receita por cobrança efetiva. |
 
-Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega.
+Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 contém a EDA da entrega. O notebook 04 depende das saídas dos três anteriores.
 
 ## Estrutura do projeto
 
 | Pasta ou arquivo | Conteúdo |
 |---|---|
 | [docs/](docs/) | Enunciado e dicionário de dados originais do case. |
+| [docs/arquitetura/](docs/arquitetura/) | Diagramas C4 (contexto, contêineres e componentes) e fluxogramas do pipeline. |
+| [docs/adr/](docs/adr/README.md) | Registros de decisão de arquitetura (ADRs), um por componente. |
 | `dados/brutos/` | Arquivos originais do data room, mantidos sem alterações. |
 | `dados/processados/` | Tabelas intermediárias geradas pelos notebooks. |
 | [notebooks/](notebooks/) | Etapas de análise, na ordem indicada acima. |
 | [src/features.py](src/features.py) | Construção das variáveis por assinante. |
 | [src/graficos.py](src/graficos.py) | Funções de visualização. |
+| [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
+| [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
+| [saidas/modelo/](saidas/modelo/) | Modelo de saída: métricas, efeitos da campanha, política e clientes (`resumo_modelo.json`), modelo e pré-processamento salvos, gráficos. |
+| [saidas/decisao/](saidas/decisao/) | Cenários do motor de decisão (conservador, base e otimista), braços do piloto de canal e resumos agregados, sem dados individuais. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
-
-## Aplicativo de retenção
-
-Veja o [guia do protótipo](docs/app_vitaliza.md) para rodar a demonstração local, importar scores e configurar a GenAI.
 
 ## Como reproduzir
 
@@ -70,14 +73,20 @@ python -m pip install -r requirements.txt
 python -m jupyterlab
 ```
 
-5. Execute todas as células dos notebooks 01, 02 e 03, nessa ordem, usando o ambiente virtual. O notebook 02 gera as features consumidas pelo 03.
+5. Execute todas as células dos notebooks 01, 02, 03 e 04, nessa ordem, usando o ambiente virtual. O notebook 02 gera as features consumidas pelo 03 e pelo 04.
 6. Na raiz do projeto, gere o relatório atualizado:
 
 ```bash
 python src/relatorio_segmentacao.py
 python src/relatorio_executivo.py
+python src/modelo_saida.py
+python src/motor_decisao.py
 python -m unittest discover -s tests
 ```
+
+`python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)). `python src/motor_decisao.py` lê esse lote e grava os cenários em `saidas/decisao/` e a decisão por assinante em `dados/processados/`, fora do git.
+
+Veja o [guia do app](docs/app_vitaliza.md) para simular uma ação, consultar o lote de decisões do motor e configurar a GenAI.
 
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
 

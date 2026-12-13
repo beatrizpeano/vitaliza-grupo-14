@@ -8,6 +8,11 @@ const pontos = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 const moeda = n => n == null ? "—" : dinheiro.format(n);
 let catalogo;
 let versao = 0;
+const grupos = {
+    controle: "Controle mensal · sem contato", controle_anual: "Controle anual · sem contato",
+    teste_anual: "Teste anual", piloto_canal: "Piloto de canal", tratamento: "Onda regular",
+    fora: "Fora da campanha"
+};
 
 async function api(path, body) {
     const response = await fetch(path, body ? {
@@ -20,6 +25,7 @@ async function api(path, body) {
 
 function parametros() {
     const f = new FormData(form);
+    if (catalogo.lote_operacional) return {perfil: f.get("perfil"), genai: catalogo.genai};
     return {
         perfil: f.get("perfil"), canal: f.get("canal"), usados: Number(f.get("usados") || 0),
         orcamento: Number(f.get("orcamento")), volume: Number(f.get("volume")),
@@ -47,13 +53,13 @@ function perfis() {
 
 function resultado(d) {
     const a = d.decisao;
-    el("resultado-status").textContent = a.acao ? "Contato sugerido" : "Aguardar";
+    el("resultado-status").textContent = a.acao ? (a.origem === "lote" ? "Ação no lote" : "Contato sugerido") : "Sem contato";
     el("resultado-status").classList.toggle("positivo", Boolean(a.acao));
     el("acao").textContent = a.nome || "Sem ação neste cenário";
     el("motivo").textContent = a.motivo;
     el("custo").textContent = moeda(a.custo);
-    el("reserva").textContent = catalogo.politica_proposta && a.reserva != null ? "Reserva: " + moeda(a.reserva) : "";
-    el("central").textContent = moeda(a.central);
+    el("reserva").textContent = catalogo.motor_compartilhado && a.reserva != null ? "Reserva: " + moeda(a.reserva) : "";
+    el("central").textContent = moeda(a.origem ? a.valor : a.central);
     el("conservador").textContent = moeda(a.conservador);
     const comparacao = el("comparacao");
     comparacao.replaceChildren();
@@ -71,21 +77,27 @@ function resultado(d) {
         }
         if (item.custo != null) {
             const valores = document.createElement("small");
-            const reserva = catalogo.politica_proposta ? " · reserva " + moeda(item.reserva) : "";
+            const reserva = catalogo.motor_compartilhado ? " · reserva " + moeda(item.reserva) : "";
             valores.textContent = "Custo: " + moeda(item.custo) + reserva +
                 " · saldo conservador: " + moeda(item.conservador);
             linha.append(valores);
         }
         comparacao.append(linha);
     }
-    el("area-comparacao").hidden = false;
+    el("area-comparacao").hidden = a.comparacao.length === 0;
+    const lote = a.origem === "lote";
+    const detalhe = el("detalhe-lote");
+    detalhe.hidden = !lote;
+    detalhe.textContent = lote ? [grupos[a.grupo], a.canal,
+        a.efeito === null ? "Efeito ainda não medido" : ""].filter(Boolean).join(" · ") : "";
     const c = d.custos;
     const dados = parametros();
-    const capacidade = c.limite_canal == null ? "" :
+    const capacidade = c?.limite_canal == null ? "" :
         " · " + (c.limite_canal - dados.usados) + " de " + c.limite_canal + " contatos disponíveis";
-    const genai = !catalogo.genai ? "GenAI indisponível" : !dados.genai ? "GenAI fora da simulação" :
+    const genai = lote || !catalogo.genai ? "GenAI indisponível" : !dados.genai ? "GenAI fora da simulação" :
         "GenAI " + moeda(c.ia) + " por mensagem e " + moeda(c.ia_mes) + " no mês";
-    el("custos").textContent = a.canal + capacidade + " · infraestrutura " + moeda(c.infra_por_mensagem) + " por mensagem · " + genai;
+    el("custos").textContent = lote ? "Valores da decisão registrada no lote." :
+        a.canal + capacidade + " · infraestrutura " + moeda(c.infra_por_mensagem) + " por mensagem · " + genai;
     el("area-mensagem").hidden = !d.mensagem;
     if (d.mensagem) {
         const m = d.mensagem;
@@ -101,7 +113,7 @@ function resultado(d) {
 
 async function avaliar(gerar = false) {
     if (!catalogo || el("avaliar").disabled || !form.reportValidity()) return;
-    if (gerar && (!catalogo.genai || !form.elements.genai.checked)) return;
+    if (gerar && (!catalogo.genai || (!catalogo.lote_operacional && !form.elements.genai.checked))) return;
     const atual = ++versao;
     el("avaliar").disabled = true;
     el("erro").hidden = true;
@@ -124,6 +136,7 @@ async function avaliar(gerar = false) {
         el("area-mensagem").hidden = true;
         el("custos").textContent = "";
         el("reserva").textContent = "";
+        el("detalhe-lote").hidden = true;
         el("erro").textContent = e.message;
         el("erro").hidden = false;
     } finally {
@@ -141,11 +154,13 @@ form.addEventListener("input", () => {
     el("resultado-status").textContent = "Cenário alterado";
     el("resultado-status").classList.remove("positivo");
     el("acao").textContent = "A avaliar";
-    el("motivo").textContent = "Avalie novamente para atualizar a decisão.";
+    el("motivo").textContent = catalogo?.lote_operacional ? "Consulte a decisão registrada para este perfil." :
+        "Avalie novamente para atualizar a decisão.";
     for (const id of ["custo", "central", "conservador"]) el(id).textContent = "—";
     el("area-comparacao").hidden = true;
     el("custos").textContent = "";
     el("reserva").textContent = "";
+    el("detalhe-lote").hidden = true;
     if (catalogo) perfis();
 });
 function ajustarCanal() {
@@ -179,12 +194,19 @@ api("/api/perfis").then(data => {
     form.elements.orcamento.max = data.orcamento_maximo;
     form.elements.orcamento.value = data.orcamento_maximo;
     form.elements.resgate.value = data.resgate_padrao_pct ?? "";
-    el("origem").textContent = data.politica_proposta ? "XGBoost · política do #5 em teste" :
+    el("origem").textContent = data.lote_operacional ? "XGBoost · decisão do lote" :
+        data.motor_compartilhado ? "XGBoost · simulação individual" :
         data.perfis[0].codigo.startsWith("DEMO-") ? "Demonstração · perfis fictícios" : "Scores locais do XGBoost";
-    el("rotulo-limiar").textContent = data.politica_proposta ? "Limiar de oferta paga" : "Limiar de elegibilidade";
-    if (data.politica_proposta) {
-        el("fonte-efeito").textContent = "Efeito medido em push e e-mail entre mensais com renovação ligada. " +
-            "O saldo conservador usa o limite inferior ajustado. A reserva considera o valor integral do cupom.";
+    el("rotulo-limiar").textContent = data.motor_compartilhado ? "Limiar de oferta paga" : "Limiar de elegibilidade";
+    if (data.motor_compartilhado) {
+        el("rotulo-valor").textContent = data.lote_operacional ? "Saldo líquido no lote" : "Saldo conservador";
+        el("campo-conservador").hidden = true;
+    }
+    if (data.lote_operacional) {
+        el("controles-cenario").hidden = true;
+        for (const campo of el("controles-cenario").querySelectorAll("input, select")) campo.disabled = true;
+        el("titulo-resultado").textContent = "Decisão registrada";
+        el("avaliar").textContent = "Consultar decisão";
     }
     el("horizonte").textContent = "60 dias · até " + data.horizonte;
     form.elements.genai.disabled = !data.genai;

@@ -97,7 +97,7 @@ class ContratoPoliticaTest(unittest.TestCase):
         self.politica.write_text(json.dumps({
             "nome": self.perfis["politica"], "corte": self.perfis["corte"], "horizonte_dias": 60,
             "limiar": {"mensal": limiar, "anual": None},
-            "resgate_padrao": .25, "custo_contato": .40, "orcamento_mensal": 40000,
+            "resgate_padrao": .25, "custo_contato": .01, "orcamento_mensal": 40000,
             "oferta": {"cupom": 35.91, "desafio": 0},
             "efeito_conservador": {"cupom": .033599259784632005, "desafio": .012605453452165984},
             "efeito_central": {"cupom": .06022279940689947, "desafio": .04053985362539096},
@@ -120,9 +120,9 @@ class ContratoPoliticaTest(unittest.TestCase):
             self.assertEqual([r["decisao"]["acao"] for r in resultado], [principal, "desafio", None, None])
             self.assertTrue(all(r["mensagem"] is None for r in resultado[2:]))
         cupom = self.avaliar_caso(1, resgate=10)["decisao"]
-        self.assertEqual(cupom["custo"], D("3.991"))
-        self.assertEqual(cupom["reserva"], D("36.31"))
-        self.assertEqual(self.avaliar_caso(1, resgate=10, orcamento=36.30)["decisao"]["acao"], "desafio")
+        self.assertAlmostEqual(cupom["custo"], 3.601)
+        self.assertAlmostEqual(cupom["reserva"], 35.92)
+        self.assertEqual(self.avaliar_caso(1, resgate=10, orcamento=35.91)["decisao"]["acao"], "desafio")
         self.assertEqual(self.avaliar_caso(1)["decisao"]["acao"], "desafio")
         self.assertIsNone(self.app.catalogo()["perfis"][-1]["limiar"])
 
@@ -137,6 +137,99 @@ class ContratoPoliticaTest(unittest.TestCase):
         self.arquivo.write_text(json.dumps(self.perfis), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "corresponder"):
             Aplicacao(perfis_locais(self.arquivo), EVIDENCIA, Redator(), self.politica)
+
+
+class LoteOperacionalTest(unittest.TestCase):
+    def setUp(self):
+        import pandas as pd
+
+        from motor_decisao import alocar, ler_politica, premissas
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        pasta = Path(tmp.name)
+        self.politica = ROOT / "saidas" / "modelo" / "politica.json"
+        politica = ler_politica(self.politica)
+        lote = pd.DataFrame([
+            {"user_id": f"local-{i}", "score_churn": .95 - i / 50,
+             "plano": "mensal" if i < 8 else "anual", "segmento": "Em casa",
+             "renovacao_desligada": False, "elegivel_acao": i < 8, "elegivel_oferta_paga": i < 5}
+            for i in range(10)
+        ])
+        self.decisao = alocar(lote, premissas(politica, "central", .25), frac_controle=.25,
+                              teto={"cs": 1, "whatsapp": 1})
+        self.arquivo_decisao = pasta / "decisao.parquet"
+        self.arquivo_chave = pasta / "chave.parquet"
+        self.decisao.to_parquet(self.arquivo_decisao)
+        self.chave = pd.DataFrame({
+            "codigo": [f"CASO-{i + 1:05d}" for i in range(10)],
+            "user_id": lote["user_id"],
+        })
+        self.chave.to_parquet(self.arquivo_chave)
+        arquivo_perfis = pasta / "app_scores.json"
+        perfis = []
+        for codigo, r in zip(self.chave["codigo"], lote.itertuples()):
+            perfil = ContratoPoliticaTest.perfil(
+                0, r.plano, round(r.score_churn, 6), politica["limiar"][r.plano],
+                r.renovacao_desligada, r.elegivel_acao, r.elegivel_oferta_paga)
+            perfis.append({**perfil, "codigo": codigo})
+        arquivo_perfis.write_text(json.dumps({
+            "esquema": 1, "modelo": "XGBoost", "commit": "a" * 40, "corte": politica["corte"],
+            "horizonte_dias": 60, "politica": politica["nome"], "perfis": perfis,
+        }), encoding="utf-8")
+        self.perfis = perfis_locais(arquivo_perfis)
+
+    def abrir_app(self, **arquivos):
+        return Aplicacao(self.perfis, EVIDENCIA, Redator(), self.politica,
+                         arquivos.get("decisao", self.arquivo_decisao),
+                         arquivos.get("chave", self.arquivo_chave))
+
+    def test_http_respeita_decisao_do_lote_sem_revelar_identificadores(self):
+        app = self.abrir_app()
+        with servidor(app, 0) as http:
+            thread = threading.Thread(target=http.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{http.server_port}"
+                with urllib.request.urlopen(url + "/api/perfis", timeout=5) as resp:
+                    catalogo = resp.read().decode()
+                    self.assertTrue(json.loads(catalogo)["lote_operacional"])
+                    self.assertNotIn("local-", catalogo)
+                for c in self.chave.itertuples():
+                    req = urllib.request.Request(url + "/api/mensagem",
+                        data=json.dumps({"perfil": c.codigo, "orcamento": 0, "resgate": 100}).encode(),
+                        headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        corpo = resp.read().decode()
+                    resposta = json.loads(corpo)
+                    d = resposta["decisao"]
+                    original = self.decisao[self.decisao["user_id"].eq(c.user_id)].iloc[0]
+                    self.assertEqual(d["origem"], "lote")
+                    self.assertEqual(d["grupo"], original.grupo)
+                    self.assertEqual(d["braco_canal"], original.braco_canal)
+                    self.assertEqual(d["acao"], None if original.acao == "nao_contatar" else original.acao)
+                    self.assertAlmostEqual(d["custo"], original.custo_esperado)
+                    self.assertAlmostEqual(d["reserva"], original.reserva)
+                    self.assertNotIn(c.user_id, corpo)
+                    if original.grupo in {"controle", "controle_anual"}:
+                        self.assertIsNone(resposta["mensagem"])
+                    if original.grupo == "teste_anual":
+                        self.assertIsNotNone(resposta["mensagem"])
+                        self.assertIsNone(d["valor"])
+                        self.assertIsNone(d["uplift"])
+            finally:
+                http.shutdown()
+                thread.join(timeout=5)
+
+    def test_lote_incompleto_ou_trocado_falha_antes_da_primeira_consulta(self):
+        with self.assertRaisesRegex(ValueError, "juntos"):
+            self.abrir_app(chave=None)
+        self.chave.iloc[:-1].to_parquet(self.arquivo_chave)
+        with self.assertRaisesRegex(ValueError, "mesmo lote"):
+            self.abrir_app()
+        self.chave.assign(user_id=self.chave["user_id"].iloc[::-1].to_numpy()).to_parquet(self.arquivo_chave)
+        with self.assertRaisesRegex(ValueError, "ordem de exportação"):
+            self.abrir_app()
 
 
 class RedatorTest(unittest.TestCase):
