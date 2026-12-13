@@ -46,6 +46,26 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 
 **Limites:** coortes só de 2026; o score superestima a saída quando ela cai (0,144 contra 0,105 no teste; a calibração de Platt na validação corrige a média, mas a política não multiplica o score); os efeitos foram medidos por push e e-mail e em menos de 60 dias; o grupo com renovação desligada tem 48 pessoas no controle; os terços de score são exploratórios; o resgate do cupom é desconhecido; o modelo se apoia sobretudo no calendário do contrato, e importância não é causa.
 
+## Motor de decisão
+
+[`src/motor_decisao.py`](../src/motor_decisao.py), depois de `python src/modelo_saida.py`. Lê o lote de scores de 30/09 e o `saidas/modelo/politica.json` do notebook 04, e usa a mesma regra para o lote (`alocar`) e para um cliente (`decidir_cliente`, que o app chama).
+
+**Regras.** Ação só para mensais com a renovação ligada (`elegivel_acao`); cupom só no terço de maior score entre eles (`elegivel_oferta_paga`). Quem já desligou a renovação não recebe ação: na campanha de agosto, todos saíram, com ou sem cupom. O anual tem efeito inconclusivo; os de score ≥ 0,40 entram num teste sorteado, metade com plano de treino (sem custo direto) e metade sem contato. Entre as ações permitidas, vale a de maior valor esperado, efeito × LTV − (canal + IA + oferta × resgate). O orçamento de R$ 40 mil reserva a oferta inteira; quando não cabe, o cupom fica com os de maior score. O canal padrão é push e e-mail (R$ 0,01, seção 03 do enunciado), onde o efeito foi medido. Os 1.500 WhatsApp e os 300 CS são braços de teste sorteados entre os tratados de maior score, com o mesmo efeito do push e do e-mail como premissa. 10% dos elegíveis ficam num controle sorteado, sem contato, para medir o uplift real.
+
+**Cenários** (`saidas/decisao/cenarios.csv`):
+
+| Cenário | Efeito | Resgate do cupom | Contatos | Cupons | Custo esperado | Retidos estimados | Valor líquido |
+|---|---|---|---:|---:|---:|---:|---:|
+| Conservador | limite inferior (Bonferroni) | 25% | 5.770 | 0 | R$ 6.328 | 69 | R$ 10.758 |
+| Base | medido | 25% | 5.770 | 0 | R$ 6.328 | 223 | R$ 48.621 |
+| Otimista | medido | 10% | 5.770 | 937 | R$ 9.693 | 241 | R$ 49.805 |
+
+Valor líquido = retidos estimados × LTV de margem do mensal (R$ 247) − custo esperado. O custo de IA é R$ 0,05 por mensagem até o app medir os tokens.
+
+**KPIs da campanha:** queda da saída em 60 dias no tratamento contra o controle (uplift), por ação e por canal; retenção dos elegíveis; custo por retido; retorno por real e payback contra o LTV.
+
+**Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido: os braços de canal custam mais e servem para aprender. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
+
 ## Entregas
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.

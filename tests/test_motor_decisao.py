@@ -1,88 +1,92 @@
-import sys
+"""Regras do motor de decisão com um lote sintético no formato de scores_corte_2026-09-30.parquet."""
 from pathlib import Path
-
-import pandas as pd
+import sys
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+import numpy as np
+import pandas as pd
 
-from motor_decisao import decidir
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import motor_decisao as md
+
+POLITICA = {
+    "efeito_central": {"cupom": 0.06, "desafio": 0.04}, "efeito_conservador": {"cupom": 0.034, "desafio": 0.013},
+    "ltv": {"mensal": 246.62, "anual": 620.94}, "oferta": {"cupom": 35.91, "desafio": 0.0}, "resgate_padrao": 0.25,
+}
 
 
-class TestMotorDecisao(unittest.TestCase):
+def lote(n_mensal=3000, n_desligado=100, n_anual=400, semente=0):
+    rng = np.random.default_rng(semente)
+    score = rng.uniform(0, 1, n_mensal + n_desligado + n_anual)
+    plano = ["mensal"] * (n_mensal + n_desligado) + ["anual"] * n_anual
+    desligado = [False] * n_mensal + [True] * n_desligado + [False] * n_anual
+    acao = [p == "mensal" and not x for p, x in zip(plano, desligado)]
+    return pd.DataFrame({
+        "user_id": [f"u{i:05d}" for i in range(len(score))], "plano": plano, "segmento": "Em casa",
+        "score_churn": score, "renovacao_desligada": desligado, "elegivel_acao": acao,
+        "elegivel_oferta_paga": [a and s >= 0.6 for a, s in zip(acao, score)], "motivo": "",
+    })
 
+
+class MotorTest(unittest.TestCase):
     def setUp(self):
-        self.efeitos = pd.read_csv(
-            ROOT / "saidas/uplift/efeitos_segmentados.csv"
-        )
+        self.lote = lote()
+        self.base = md.premissas(POLITICA, "central", 0.25)
+        self.otimista = md.premissas(POLITICA, "central", 0.10)
 
-        self.ltv = pd.read_csv(
-            ROOT / "saidas/uplift/ltv_por_plano.csv"
-        ).set_index("plano").loc["mensal", "ltv_margem"]
+    def test_sem_oferta_paga_para_anual_e_renovacao_desligada(self):
+        d = md.alocar(self.lote, self.otimista)
+        fora = d[d["plano"].eq("anual") | d["renovacao_desligada"]]
+        self.assertFalse(fora["acao"].isin(["cupom", "desafio"]).any())
+        self.assertTrue(d.loc[d["renovacao_desligada"], "acao"].eq("nao_contatar").all())
 
-        self.clientes = pd.DataFrame({
-            "user_id": range(100),
-            "plano": ["mensal"] * 80 + ["anual"] * 20,
-            "score_churn": [0.8] * 100,
-        })
+    def test_cupom_so_para_elegivel_a_oferta_paga(self):
+        d = md.alocar(self.lote, self.otimista)
+        self.assertTrue(d.loc[d["acao"].eq("cupom"), "elegivel_oferta_paga"].all())
 
-    def executar(self, **kwargs):
-        return decidir(
-            self.clientes,
-            self.efeitos,
-            self.ltv,
-            **kwargs,
-        )
+    def test_orcamento_e_tetos(self):
+        for p in (self.base, self.otimista):
+            d = md.alocar(self.lote, p, orcamento=20000)
+            self.assertLessEqual(d["reserva"].sum(), 20000 + 1e-6)
+            self.assertLessEqual(d["canal"].eq("whatsapp").sum(), md.TETO["whatsapp"])
+            self.assertLessEqual(d["canal"].eq("cs").sum(), md.TETO["cs"])
 
-    def test_anuais_protegidos(self):
-        r = self.executar()
-        self.assertTrue(
-            r.loc[r.plano.eq("anual"), "acao"]
-            .eq("nao_contatar").all()
-        )
+    def test_cupom_fica_com_maior_score_quando_falta_orcamento(self):
+        d = md.alocar(self.lote, self.otimista, orcamento=20000)
+        pagos = d[d["elegivel_oferta_paga"] & d["grupo"].eq("tratamento")]
+        self.assertGreater(pagos["acao"].eq("cupom").sum(), 0)
+        self.assertGreater(pagos["acao"].eq("desafio").sum(), 0)
+        self.assertGreaterEqual(pagos.loc[pagos["acao"].eq("cupom"), "score_churn"].min(),
+                                pagos.loc[pagos["acao"].eq("desafio"), "score_churn"].max())
 
-    def test_orcamento(self):
-        r = self.executar(orcamento=10)
-        self.assertLessEqual(r.custo_reservado.sum(), 10.001)
+    def test_controle_sorteado_sem_contato(self):
+        d = md.alocar(self.lote, self.base)
+        ctl = d[d["grupo"].eq("controle")]
+        self.assertAlmostEqual(len(ctl) / self.lote["elegivel_acao"].sum(), 0.10, delta=0.01)
+        self.assertTrue(ctl["acao"].eq("nao_contatar").all())
+        self.assertEqual(ctl["custo_esperado"].sum(), 0)
 
-    def test_orcamento_zero(self):
-        r = self.executar(orcamento=0)
-        self.assertTrue(r.acao.eq("nao_contatar").all())
+    def test_teste_do_anual_metade_e_metade(self):
+        d = md.alocar(self.lote, self.base)
+        risco = d[d["plano"].eq("anual") & d["score_churn"].ge(md.LIMIAR_TESTE_ANUAL)]
+        self.assertEqual(set(risco["grupo"]), {"teste_anual", "controle_anual"})
+        self.assertLessEqual(abs(risco["grupo"].eq("teste_anual").sum() - len(risco) / 2), 1)
 
-    def test_threshold(self):
-        r = self.executar(threshold=0.9)
-        self.assertTrue(r.acao.eq("nao_contatar").all())
+    def test_resgate_alto_prefere_desafio(self):
+        cli = {"plano": "mensal", "renovacao_desligada": False, "elegivel_acao": True, "elegivel_oferta_paga": True}
+        self.assertEqual(md.decidir_cliente(cli, self.base)["acao"], "desafio")
+        self.assertEqual(md.decidir_cliente(cli, self.otimista)["acao"], "cupom")
 
-    def test_custo_elevado(self):
-        r = self.executar(custo_ia=100)
-        self.assertTrue(r.acao.eq("nao_contatar").all())
+    def test_cliente_e_lote_concordam_sem_aperto_de_orcamento(self):
+        d = md.alocar(self.lote, self.base, frac_controle=0, teto={"whatsapp": 0, "cs": 0})
+        mensal = d[d["plano"].eq("mensal")]
+        esperado = [md.decidir_cliente(c, self.base)["acao"] for c in mensal.to_dict("records")]
+        self.assertEqual(mensal["acao"].tolist(), esperado)
 
-    def test_sem_duplicidade(self):
-        r = self.executar()
-        self.assertTrue(r.user_id.is_unique)
-        self.assertEqual(len(r), len(self.clientes))
-
-    def test_cupom_resgate_baixo(self):
-        r = self.executar(resgate=0.10)
-        self.assertTrue(
-            r.loc[r.plano.eq("mensal"), "acao"]
-            .eq("cupom").all()
-        )
-
-    def test_desafio_resgate_alto(self):
-        r = self.executar(resgate=1.0)
-        self.assertTrue(
-            r.loc[r.plano.eq("mensal"), "acao"]
-            .eq("desafio").all()
-        )
-
-    def test_valor_positivo(self):
-        r = self.executar()
-        ativos = r[r.acao.ne("nao_contatar")]
-        self.assertTrue(
-            ativos.valor_incremental.gt(0).all()
-        )
+    def test_reprodutivel(self):
+        a = md.alocar(self.lote, self.base)
+        b = md.alocar(self.lote, self.base)
+        pd.testing.assert_frame_equal(a, b)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,9 @@
+grupo,plano,acao,canal,assinantes,custo_esperado,reserva,retidos_estimados
+controle,mensal,nao_contatar,nenhum,611,0.0,0.0,0.0
+controle_anual,anual,nao_contatar,nenhum,274,0.0,0.0,0.0
+fora,anual,nao_contatar,nenhum,7930,0.0,0.0,0.0
+fora,mensal,nao_contatar,nenhum,168,0.0,0.0,0.0
+teste_anual,anual,plano_treino,push_email,274,16.44,16.44,0.0
+teste_cs,mensal,desafio,cs,300,5415.0,5415.0,12.16
+teste_whatsapp,mensal,desafio,whatsapp,1500,675.0,675.0,60.81
+tratamento,mensal,desafio,push_email,3696,221.76,221.76,149.84

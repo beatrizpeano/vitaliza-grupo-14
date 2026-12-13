@@ -1,146 +1,200 @@
-"""Motor de decisão de retenção da Vitaliza."""
+"""Motor de decisão de retenção: quem contatar, com qual ação e por qual canal.
 
+Uma só fonte de regras para o lote inteiro (alocar) e para um cliente (decidir_cliente, usado pelo app).
+
+Entradas (notebook 04 e campanha de agosto):
+- dados/processados/scores_corte_2026-09-30.parquet: score e elegibilidade de cada ativo (src/modelo_saida.py);
+- saidas/modelo/politica.json: efeitos medidos entre os mensais com a renovação ligada, LTV e oferta.
+
+Regras:
+- ação só para quem o lote marca em elegivel_acao (mensal com a renovação ligada); cupom só para elegivel_oferta_paga;
+- quem desligou a renovação não recebe ação: na campanha, todos saíram, com ou sem cupom;
+- anual: efeito inconclusivo; os de maior risco entram num teste sorteado de oferta sem custo (plano de treino);
+- valor esperado = efeito × LTV − custo esperado (canal + IA + oferta × resgate); vale a ação de maior valor positivo;
+- o orçamento reserva a oferta inteira; quando falta, o cupom fica com os de maior score;
+- canal padrão push e e-mail, onde o efeito foi medido; WhatsApp e CS são braços de teste entre os de maior score;
+- um grupo de controle sorteado entre os elegíveis fica sem contato, para medir o uplift real.
+
+Uso, na raiz do projeto, depois de src/modelo_saida.py: python src/motor_decisao.py
+"""
+import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import milp, Bounds, LinearConstraint
 
-ROOT = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parent.parent
+PROC = RAIZ / "dados" / "processados"
+SAIDA = RAIZ / "saidas" / "decisao"
 
-ORCAMENTO = 40000.0
-CUSTO_EMAIL = 0.01
-CUSTO_CUPOM = 35.91
-
-
-def decidir(
-    clientes,
-    efeitos,
-    ltv,
-    resgate=0.25,
-    custo_ia=0.05,
-    custo_operacional=0.0,
-    orcamento=ORCAMENTO,
-    conservador=True,
-    threshold=0.0,
-):
-    """Seleciona intervenções sob restrição de orçamento."""
-
-    clientes = clientes.copy()
-
-    assert clientes.user_id.is_unique
-    assert clientes.score_churn.between(0, 1).all()
-    assert 0 <= resgate <= 1
-    assert 0 <= threshold <= 1
-    assert min(custo_ia, custo_operacional, orcamento) >= 0
-
-    clientes["acao"] = "nao_contatar"
-    clientes["canal"] = "nenhum"
-    clientes["custo_esperado"] = 0.0
-    clientes["custo_reservado"] = 0.0
-    clientes["uplift_referencia"] = 0.0
-    clientes["valor_incremental"] = 0.0
-    clientes["motivo"] = "Sem evidencia suficiente"
-
-    elegiveis = clientes[
-        clientes.plano.eq("mensal")
-        & clientes.score_churn.ge(threshold)
-    ].sort_values("score_churn", ascending=False)
-
-    efeitos = efeitos[
-        efeitos.janela.eq("2026-08-10")
-        & efeitos.recorte.eq("plano")
-        & efeitos.plano.eq("mensal")
-        & efeitos.significativo.eq(True)
-    ]
-
-    acoes = []
-
-    for e in efeitos.itertuples():
-
-        if e.grupo not in ["desafio", "cupom"]:
-            continue
-
-        desconto = CUSTO_CUPOM if e.grupo == "cupom" else 0
-
-        contato = CUSTO_EMAIL + custo_ia + custo_operacional
-        custo = contato + desconto * resgate
-
-        # Reserva integral protege o teto orçamentário.
-        reserva = contato + desconto
-
-        uplift = e.ic_bonf_inf if conservador else e.uplift
-        valor = uplift * ltv - custo
-
-        if valor > 0:
-            acoes.append({
-                "acao": e.grupo,
-                "custo": custo,
-                "reserva": reserva,
-                "uplift": uplift,
-                "valor": valor,
-            })
-
-    if not acoes or elegiveis.empty:
-        return clientes
-
-    a = pd.DataFrame(acoes)
-
-    # Otimização inteira das quantidades por intervenção.
-    restricoes = LinearConstraint(
-        np.vstack([
-            np.ones(len(a)),
-            a.reserva.to_numpy(),
-        ]),
-        lb=[0, 0],
-        ub=[len(elegiveis), orcamento],
-    )
-
-    sol = milp(
-        c=-a.valor.to_numpy(),
-        integrality=np.ones(len(a)),
-        bounds=Bounds(0, len(elegiveis)),
-        constraints=restricoes,
-    )
-
-    if not sol.success:
-        raise RuntimeError(sol.message)
-
-    a["quantidade"] = np.rint(sol.x).astype(int)
-    a = a.sort_values("valor", ascending=False)
-
-    inicio = 0
-
-    for acao in a.itertuples():
-        fim = inicio + acao.quantidade
-        idx = elegiveis.iloc[inicio:fim].index
-
-        clientes.loc[idx, "acao"] = acao.acao
-        clientes.loc[idx, "canal"] = "email"
-        clientes.loc[idx, "custo_esperado"] = acao.custo
-        clientes.loc[idx, "custo_reservado"] = acao.reserva
-        clientes.loc[idx, "uplift_referencia"] = acao.uplift
-        clientes.loc[idx, "valor_incremental"] = acao.valor
-        clientes.loc[idx, "motivo"] = (
-            "Evidencia por plano e valor incremental positivo"
-        )
-
-        inicio = fim
-
-    assert clientes.custo_reservado.sum() <= orcamento + 0.001
-
-    return clientes
+# Enunciado, seção 03: push com custo desprezível e e-mail a R$ 0,01; WhatsApp R$ 0,40 (1.500/mês); CS R$ 18 (300/mês)
+CANAIS = {"push_email": 0.01, "whatsapp": 0.40, "cs": 18.00}
+TETO = {"whatsapp": 1500, "cs": 300}
+ORCAMENTO = 40000.0          # por mês, já com descontos e IA
+CUSTO_IA = 0.05              # por mensagem gerada; premissa até o app medir os tokens
+LIMIAR_TESTE_ANUAL = 0.40    # anuais a partir desse score entram no teste de oferta sem custo
 
 
-def resumir(resultado):
-    """Consolida custos e resultados estimados."""
+@dataclass(frozen=True)
+class Premissas:
+    efeito: dict             # ação -> queda absoluta da saída entre os mensais com renovação ligada
+    ltv: float               # LTV de margem do mensal
+    oferta: dict             # ação -> custo da oferta (R$)
+    resgate: float           # fração dos cupons resgatados
+    custo_ia: float = CUSTO_IA
 
-    return resultado.groupby(
-        ["plano", "acao", "canal"]
-    ).agg(
-        clientes=("user_id", "count"),
-        custo_esperado=("custo_esperado", "sum"),
-        custo_reservado=("custo_reservado", "sum"),
-        retidos_estimados=("uplift_referencia", "sum"),
-        valor_incremental=("valor_incremental", "sum"),
-    ).reset_index()
+
+def ler_politica(arquivo=RAIZ / "saidas" / "modelo" / "politica.json"):
+    return json.loads(Path(arquivo).read_text(encoding="utf-8"))
+
+
+def premissas(politica, estimativa="conservador", resgate=None, custo_ia=CUSTO_IA):
+    """Premissas a partir do politica.json: 'conservador' usa o limite inferior com Bonferroni; 'central', o uplift medido."""
+    efeito = politica[f"efeito_{estimativa}"]
+    return Premissas(efeito={a: float(v) for a, v in efeito.items()}, ltv=float(politica["ltv"]["mensal"]),
+                     oferta={a: float(v) for a, v in politica["oferta"].items()},
+                     resgate=float(politica["resgate_padrao"] if resgate is None else resgate), custo_ia=custo_ia)
+
+
+def _opcao(acao, canal, p):
+    contato = CANAIS[canal] + p.custo_ia
+    custo = contato + p.oferta[acao] * p.resgate
+    return {"acao": acao, "canal": canal, "efeito": p.efeito[acao], "custo_esperado": custo,
+            "reserva": contato + p.oferta[acao], "valor": p.efeito[acao] * p.ltv - custo}
+
+
+def decidir_cliente(cliente, p, canal="push_email"):
+    """Decisão de um assinante (mapeamento com plano, renovacao_desligada, elegivel_acao e elegivel_oferta_paga)."""
+    nada = {"acao": "nao_contatar", "canal": "nenhum", "efeito": 0.0, "custo_esperado": 0.0, "reserva": 0.0, "valor": 0.0}
+    if not cliente["elegivel_acao"]:
+        if cliente["plano"] == "anual":
+            return {**nada, "motivo": "anual: efeito da campanha inconclusivo"}
+        return {**nada, "motivo": "renovação já desligada: na campanha, ninguém nesse grupo ficou"}
+    acoes = ["desafio"] + (["cupom"] if cliente["elegivel_oferta_paga"] else [])
+    melhor = max((_opcao(a, canal, p) for a in acoes), key=lambda o: o["valor"])
+    if melhor["valor"] <= 0:
+        return {**nada, "motivo": "valor esperado não cobre o custo"}
+    return {**melhor, "motivo": "maior valor esperado entre as ações permitidas"}
+
+
+def _sortear(idx, n, rng):
+    return pd.Index(rng.choice(np.asarray(idx), size=min(n, len(idx)), replace=False)) if n > 0 else pd.Index([])
+
+
+def alocar(lote, p, orcamento=ORCAMENTO, frac_controle=0.10, teto=TETO, semente=42):
+    """Decide o lote inteiro dentro do orçamento e dos tetos de canal. Devolve uma linha por assinante."""
+    rng = np.random.default_rng(semente)
+    d = lote.rename(columns={"motivo": "motivo_lote"})
+    d = d.sort_values(["score_churn", "user_id"], ascending=[False, True]).set_index("user_id", drop=False)
+    dec = pd.DataFrame([decidir_cliente(c, p) for c in d.to_dict("records")], index=d.index)
+    d = d.join(dec)
+    d["grupo"] = np.where(d["acao"].eq("nao_contatar"), "fora", "tratamento")
+
+    # 1. controle sorteado entre os elegíveis, separado por elegibilidade à oferta paga
+    for paga, g in d[d["elegivel_acao"]].groupby("elegivel_oferta_paga"):
+        ctl = _sortear(g.index, int(round(len(g) * frac_controle)), rng)
+        d.loc[ctl, ["grupo", "acao", "canal", "motivo"]] = ["controle", "nao_contatar", "nenhum", "controle sorteado (sem contato)"]
+        d.loc[ctl, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
+
+    # 2. teste sorteado no anual de maior risco: metade recebe o plano de treino (sem custo direto), metade fica de controle
+    anual = d[d["plano"].eq("anual") & d["score_churn"].ge(LIMIAR_TESTE_ANUAL)]
+    trat = _sortear(anual.index, len(anual) // 2, rng)
+    d.loc[anual.index, ["grupo", "motivo"]] = ["controle_anual", "teste do anual: controle sorteado"]
+    d.loc[trat, ["grupo", "acao", "canal", "motivo"]] = ["teste_anual", "plano_treino", "push_email", "teste do anual: oferta sem custo"]
+    d.loc[trat, ["custo_esperado", "reserva"]] = CANAIS["push_email"] + p.custo_ia
+    d.loc[trat, ["efeito", "valor"]] = np.nan                     # efeito no anual ainda não medido
+
+    # 3. orçamento: o cupom ocupa o que sobra; os de menor score passam para o desafio
+    cupom = d.index[d["acao"].eq("cupom")]                        # já em ordem de score
+    while d["reserva"].sum() > orcamento + 1e-9 and len(cupom):
+        excesso = d["reserva"].sum() - orcamento
+        passo = int(np.ceil(excesso / (p.oferta["cupom"] - p.oferta["desafio"])))
+        troca, cupom = cupom[-passo:], cupom[:-passo]
+        d.loc[troca, list(_opcao("desafio", "push_email", p))] = pd.DataFrame(
+            [_opcao("desafio", "push_email", p)] * len(troca), index=troca)
+        d.loc[troca, "motivo"] = "cupom sem orçamento: desafio"
+    if d["reserva"].sum() > orcamento + 1e-9:
+        raise ValueError("Orçamento não cobre nem os contatos sem oferta.")
+
+    # 4. braços de teste de canal entre os tratados de maior score, sorteados contra push e e-mail
+    tratados = d.index[d["grupo"].eq("tratamento")]
+    piscina = tratados[: 2 * sum(teto.values())]
+    livres = piscina
+    for canal in ["cs", "whatsapp"]:
+        n = int(len(piscina) * teto[canal] / (2 * sum(teto.values()))) if sum(teto.values()) else 0
+        sel = _sortear(livres, n, rng)
+        livres = livres.difference(sel)
+        for acao, g in d.loc[sel].groupby("acao"):
+            o = _opcao(acao, canal, p)
+            d.loc[g.index, list(o)] = pd.DataFrame([o] * len(g), index=g.index)
+        d.loc[sel, "grupo"] = f"teste_{canal}"
+    # o teste de canal pode estourar o orçamento por pouco; se estourar, devolve cupons ao desafio pelo menor score
+    while d["reserva"].sum() > orcamento + 1e-9:
+        c = d.index[d["acao"].eq("cupom")]
+        if not len(c):
+            raise ValueError("Orçamento não cobre os braços de teste de canal.")
+        u = c[-1]
+        o = _opcao("desafio", d.at[u, "canal"], p)
+        d.loc[u, list(o)] = pd.Series(o)
+        d.at[u, "motivo"] = "cupom sem orçamento: desafio"
+    return d.reset_index(drop=True)
+
+
+def resumir(dec, p):
+    """KPIs de um cenário: contatos, custo, retidos estimados, valor líquido e retorno."""
+    contato = dec[~dec["acao"].eq("nao_contatar")]
+    medido = contato[contato["efeito"].notna()]
+    retidos = float(medido["efeito"].sum())
+    custo = float(contato["custo_esperado"].sum())
+    return {
+        "elegiveis_acao": int(dec["elegivel_acao"].sum()), "contatados": len(contato),
+        "desafios": int(contato["acao"].eq("desafio").sum()), "cupons": int(contato["acao"].eq("cupom").sum()),
+        "teste_anual": int(contato["acao"].eq("plano_treino").sum()),
+        "whatsapp": int(contato["canal"].eq("whatsapp").sum()), "cs": int(contato["canal"].eq("cs").sum()),
+        "controle": int(dec["grupo"].isin(["controle", "controle_anual"]).sum()),
+        "custo_esperado": custo, "reserva": float(dec["reserva"].sum()),
+        "retidos_estimados": retidos, "receita_preservada": retidos * p.ltv, "valor_liquido": retidos * p.ltv - custo,
+        "retorno_por_real": (retidos * p.ltv - custo) / custo if custo else np.nan,
+        "custo_por_retido": custo / retidos if retidos else np.nan,
+    }
+
+
+CENARIOS = {  # nome: (estimativa do efeito, resgate do cupom)
+    "conservador": ("conservador", 0.25),
+    "base": ("central", 0.25),
+    "otimista": ("central", 0.10),
+}
+
+
+def cenarios(lote, politica, custo_ia=CUSTO_IA, **kw):
+    linhas, decisoes = [], {}
+    for nome, (est, resgate) in CENARIOS.items():
+        p = premissas(politica, est, resgate, custo_ia)
+        decisoes[nome] = alocar(lote, p, **kw)
+        linhas.append({"cenario": nome, "efeito": est, "resgate": resgate, "custo_ia": custo_ia,
+                       "efeito_desafio": p.efeito["desafio"], "efeito_cupom": p.efeito["cupom"], **resumir(decisoes[nome], p)})
+    return pd.DataFrame(linhas).set_index("cenario"), decisoes
+
+
+def main():
+    lote = pd.read_parquet(PROC / "scores_corte_2026-09-30.parquet")
+    politica = ler_politica()
+    print(f"lote: {len(lote):,} ativos | elegíveis a ação: {int(lote['elegivel_acao'].sum()):,} | "
+          f"a oferta paga: {int(lote['elegivel_oferta_paga'].sum()):,}".replace(",", "."))
+    tab, dec = cenarios(lote, politica)
+    assert all(len(d) == len(lote) for d in dec.values())
+    SAIDA.mkdir(parents=True, exist_ok=True)
+    tab.round(4).to_csv(SAIDA / "cenarios.csv")
+    base = dec["base"]
+    (base.groupby(["grupo", "plano", "acao", "canal"]).agg(assinantes=("user_id", "size"), custo_esperado=("custo_esperado", "sum"),
+                                                          reserva=("reserva", "sum"), retidos_estimados=("efeito", "sum"))
+         .round(2).to_csv(SAIDA / "resumo_base.csv"))
+    (base.groupby(["segmento", "acao"]).size().unstack(fill_value=0).to_csv(SAIDA / "base_por_segmento.csv"))
+    base.to_parquet(PROC / "decisao_corte_2026-09-30.parquet")      # com user_id: fora do git
+    print(tab.T.to_string())
+    print("gravado:", sorted(x.name for x in SAIDA.iterdir()), "e dados/processados/decisao_corte_2026-09-30.parquet")
+
+
+if __name__ == "__main__":
+    main()
