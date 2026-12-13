@@ -10,7 +10,7 @@
  "elegivel_acao": "mensal com renovação ligada",
  "elegivel_oferta_paga": "elegível a ação e score >= limiar",
  "canal": "push e e-mail (onde o efeito foi medido); WhatsApp e CS só como cenário",
- "custo_contato": 0.4,
+ "custo_contato": 0.01,
  "oferta": {
   "cupom": 35.91,
   "desafio": 0.0
