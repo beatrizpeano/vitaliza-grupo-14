@@ -32,11 +32,13 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/features.py](src/features.py) | Construção das variáveis por assinante. |
 | [src/graficos.py](src/graficos.py) | Funções de visualização. |
 | [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
+| [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
 | [saidas/modelo/](saidas/modelo/) | Modelo de saída: métricas, efeitos da campanha, política e clientes (`resumo_modelo.json`), modelo e pré-processamento salvos, gráficos. |
+| [saidas/decisao/](saidas/decisao/) | Cenários do motor de decisão (conservador, base e otimista), braços do piloto de canal e resumos agregados, sem dados individuais. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
@@ -78,10 +80,11 @@ python -m jupyterlab
 python src/relatorio_segmentacao.py
 python src/relatorio_executivo.py
 python src/modelo_saida.py
+python src/motor_decisao.py
 python -m unittest discover -s tests
 ```
 
-`python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)).
+`python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)). `python src/motor_decisao.py` lê esse lote e grava os cenários em `saidas/decisao/` e a decisão por assinante em `dados/processados/`, fora do git.
 
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
 
