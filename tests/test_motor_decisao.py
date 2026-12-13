@@ -12,6 +12,7 @@ import motor_decisao as md
 POLITICA = {
     "efeito_central": {"cupom": 0.06, "desafio": 0.04}, "efeito_conservador": {"cupom": 0.034, "desafio": 0.013},
     "ltv": {"mensal": 246.62, "anual": 620.94}, "oferta": {"cupom": 35.91, "desafio": 0.0}, "resgate_padrao": 0.25,
+    "custo_contato": 0.01,
 }
 
 
@@ -53,7 +54,7 @@ class MotorTest(unittest.TestCase):
 
     def test_cupom_fica_com_maior_score_quando_falta_orcamento(self):
         d = md.alocar(self.lote, self.otimista, orcamento=20000)
-        pagos = d[d["elegivel_oferta_paga"] & d["grupo"].eq("tratamento")]
+        pagos = d[d["elegivel_oferta_paga"] & d["grupo"].isin(["tratamento", "piloto_canal"])]
         self.assertGreater(pagos["acao"].eq("cupom").sum(), 0)
         self.assertGreater(pagos["acao"].eq("desafio").sum(), 0)
         self.assertGreaterEqual(pagos.loc[pagos["acao"].eq("cupom"), "score_churn"].min(),
@@ -82,6 +83,51 @@ class MotorTest(unittest.TestCase):
         mensal = d[d["plano"].eq("mensal")]
         esperado = [md.decidir_cliente(c, self.base)["acao"] for c in mensal.to_dict("records")]
         self.assertEqual(mensal["acao"].tolist(), esperado)
+
+    def test_saldo_apertado_troca_cupom_por_desafio(self):
+        cli = {"plano": "mensal", "renovacao_desligada": False, "elegivel_acao": True, "elegivel_oferta_paga": True}
+        r = md.decidir_cliente(cli, self.otimista, saldo=1.0)
+        self.assertEqual(r["acao"], "desafio")
+        self.assertAlmostEqual(r["reserva"], 0.06)
+        self.assertEqual(md.decidir_cliente(cli, self.otimista, saldo=0.03)["acao"], "nao_contatar")
+
+    def test_paridade_com_saldo_apertado_sem_piloto(self):
+        d = md.alocar(self.lote, self.otimista, orcamento=20000, frac_controle=0, teto={"whatsapp": 0, "cs": 0})
+        mensal = d[d["plano"].eq("mensal")]
+        self.assertGreater(mensal["motivo"].eq("cupom sem orçamento: desafio").sum(), 0)
+        for c in mensal.to_dict("records"):
+            r = md.decidir_cliente(c, self.otimista, saldo=c["reserva"])
+            self.assertEqual((r["acao"], r["canal"], r["motivo"]), (c["acao"], c["canal"], c["motivo"]))
+            self.assertAlmostEqual(r["reserva"], c["reserva"])
+
+    def test_recomendar_segue_o_lote_com_controle_e_piloto(self):
+        d = md.alocar(self.lote, self.otimista, orcamento=20000)
+        for c in d.to_dict("records"):
+            r = md.recomendar(c, self.otimista, decisao=d)
+            self.assertEqual((r["grupo"], r["braco_canal"], r["acao"], r["canal"]), (c["grupo"], c["braco_canal"], c["acao"], c["canal"]))
+        ctl = d[d["grupo"].eq("controle")].iloc[0].to_dict()
+        self.assertEqual(md.recomendar(ctl, self.otimista, decisao=d)["acao"], "nao_contatar")
+
+    def test_recomendar_fora_do_lote_usa_saldo(self):
+        cli = {"user_id": "novo", "plano": "mensal", "renovacao_desligada": False, "elegivel_acao": True, "elegivel_oferta_paga": True}
+        d = md.alocar(self.lote, self.otimista)
+        r = md.recomendar(cli, self.otimista, decisao=d, saldo=1.0)
+        self.assertEqual((r["origem"], r["grupo"], r["acao"]), ("avaliacao", "fora_do_lote", "desafio"))
+
+    def test_piloto_marca_os_tres_bracos(self):
+        d = md.alocar(lote(n_mensal=5000), self.base)      # tratados suficientes para a piscina inteira
+        piloto = d[d["grupo"].eq("piloto_canal")]
+        self.assertEqual(len(piloto), 2 * sum(md.TETO.values()))
+        self.assertEqual(piloto["braco_canal"].value_counts().to_dict(), {"push_email": 1800, "whatsapp": 1500, "cs": 300})
+        self.assertTrue((piloto["braco_canal"] == piloto["canal"]).all())
+        self.assertTrue(d.loc[~d["grupo"].eq("piloto_canal"), "braco_canal"].eq("").all())
+        k = md.resumir(d, self.base)
+        self.assertAlmostEqual(k["custo_piloto_canal"], 300 * 17.99 + 1500 * 0.39)
+        self.assertAlmostEqual(k["valor_liquido_sem_piloto"] - k["valor_liquido"], k["custo_piloto_canal"])
+
+    def test_custo_de_contato_diferente_do_enunciado_falha(self):
+        with self.assertRaises(ValueError):
+            md.premissas({**POLITICA, "custo_contato": 0.40}, "central")
 
     def test_reprodutivel(self):
         a = md.alocar(self.lote, self.base)
