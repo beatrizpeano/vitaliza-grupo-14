@@ -24,6 +24,8 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | Pasta ou arquivo | Conteúdo |
 |---|---|
 | [docs/](docs/) | Enunciado e dicionário de dados originais do case. |
+| [docs/arquitetura/](docs/arquitetura/) | Diagramas C4 (contexto, contêineres e componentes) e fluxogramas do pipeline. |
+| [docs/adr/](docs/adr/README.md) | Registros de decisão de arquitetura (ADRs), um por componente. |
 | `dados/brutos/` | Arquivos originais do data room, mantidos sem alterações. |
 | `dados/processados/` | Tabelas intermediárias geradas pelos notebooks. |
 | [notebooks/](notebooks/) | Etapas de análise, na ordem indicada acima. |
