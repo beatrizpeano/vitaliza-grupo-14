@@ -31,8 +31,9 @@ recebe ação e oferta paga, e do mesmo arquivo de scores.
 - **Política de intervenção pelo efeito medido na campanha de agosto**, separado pela situação da renovação e pelo score em 09/08:
   - elegível a ação: mensal com a renovação ligada;
   - elegível a oferta paga: elegível a ação e no terço de maior score entre os mensais com renovação ligada (limiar 0,179 em 30/09);
+    o motivo principal é o orçamento: os R$ 40 mil não cobrem o cupom para todos os elegíveis (cerca de 1.100 cupons), e o score decide quem fica com ele; no terço alto a queda absoluta estimada também foi maior, embora os intervalos se sobreponham;
   - valor = queda absoluta da saída × LTV − (contato + oferta × resgate), com o limite inferior com Bonferroni como padrão;
-  - reserva no orçamento = contato + oferta inteira; canal push e e-mail, onde o efeito foi medido.
+  - reserva no orçamento = contato + oferta inteira; canal push e e-mail, onde o efeito foi medido, com contato de R$ 0,01 (seção 03).
 - **Exportação:** modelo (`save_model` do XGBoost), pré-processamento (colunas, ordem e categorias) e política salvos juntos em
   `saidas/modelo/`. O lote de 30/09 sai de `python src/modelo_saida.py`, fora do git, no contrato de [`docs/contrato_scores.md`](../contrato_scores.md).
 - **Segmentos ajustados em cada coorte, na própria data**, com o procedimento do [ADR 0005](0005-segmentacao-regra-e-kmeans.md).
@@ -57,8 +58,8 @@ recebe ação e oferta paga, e do mesmo arquivo de scores.
 - No teste (julho): AUC 0,927, AUC-PR 0,744 e AUC no grupo difícil de 0,677. Sem as variáveis de contrato, a AUC cai para 0,81.
   No corte de referência 0,50: precisão de 81% e recall de 31% entre os mensais.
 - Entre os mensais com renovação ligada, o terço de maior score teve 18,5% de saída no teste, contra 7,4% nos outros dois terços.
-- Em 30/09: 6.107 mensais elegíveis a ação (desafio por push e e-mail; custo esperado de R$ 2,4 mil), dos quais 2.036 acima do limiar.
-  Com 10% de resgate, 1.045 cupons cabem nos R$ 40 mil. 700 clientes com renovação desligada e score ≥ 0,50 e os 8.478 anuais ficam sem oferta paga.
+- Em 30/09: 6.107 mensais elegíveis a ação (desafio por push e e-mail; custo esperado de R$ 61), dos quais 2.036 acima do limiar.
+  Com 10% de resgate, 1.112 cupons cabem nos R$ 40 mil. 700 clientes com renovação desligada e score ≥ 0,50 e os 8.478 anuais ficam sem oferta paga.
 - O score superestima a saída quando ela cai (0,144 contra 0,105 no teste). A calibração de Platt ajustada na validação corrige a média;
   como a política não multiplica o score, o lote exporta o score sem calibrar.
 - Os PRs #9 e #10 precisam ler o lote e a política deste PR (ver o contrato). A política ainda depende de acordo do grupo.

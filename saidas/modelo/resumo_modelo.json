@@ -419,7 +419,7 @@
   "elegivel_acao": "mensal com renovação ligada",
   "elegivel_oferta_paga": "elegível a ação e score >= limiar",
   "canal": "push e e-mail (onde o efeito foi medido); WhatsApp e CS só como cenário",
-  "custo_contato": 0.4,
+  "custo_contato": 0.01,
   "oferta": {
    "cupom": 35.91,
    "desafio": 0.0
@@ -442,33 +442,33 @@
  },
  "valor_por_contato": {
   "conservador · resgate 10%": {
-   "valor cupom (R$)": 4.29532515637001,
-   "valor desafio (R$)": 2.7087853338932777,
+   "valor cupom (R$)": 4.685325156370011,
+   "valor desafio (R$)": 3.098785333893278,
    "melhor para quem é elegível a oferta paga": "cupom"
   },
   "conservador · resgate 25%": {
-   "valor cupom (R$)": -1.0911748436299895,
-   "valor desafio (R$)": 2.7087853338932777,
+   "valor cupom (R$)": -0.7011748436299889,
+   "valor desafio (R$)": 3.098785333893278,
    "melhor para quem é elegível a oferta paga": "desafio"
   },
   "conservador · resgate 50%": {
-   "valor cupom (R$)": -10.068674843629987,
-   "valor desafio (R$)": 2.7087853338932777,
+   "valor cupom (R$)": -9.67867484362999,
+   "valor desafio (R$)": 3.098785333893278,
    "melhor para quem é elegível a oferta paga": "desafio"
   },
   "central · resgate 10%": {
-   "valor cupom (R$)": 10.861282488100105,
-   "valor desafio (R$)": 9.598030048426386,
+   "valor cupom (R$)": 11.251282488100106,
+   "valor desafio (R$)": 9.988030048426387,
    "melhor para quem é elegível a oferta paga": "cupom"
   },
   "central · resgate 25%": {
-   "valor cupom (R$)": 5.4747824881001055,
-   "valor desafio (R$)": 9.598030048426386,
+   "valor cupom (R$)": 5.864782488100106,
+   "valor desafio (R$)": 9.988030048426387,
    "melhor para quem é elegível a oferta paga": "desafio"
   },
   "central · resgate 50%": {
-   "valor cupom (R$)": -3.502717511899892,
-   "valor desafio (R$)": 9.598030048426386,
+   "valor cupom (R$)": -3.112717511899895,
+   "valor desafio (R$)": 9.988030048426387,
    "melhor para quem é elegível a oferta paga": "desafio"
   }
  },
@@ -689,34 +689,34 @@
  },
  "cenarios_outubro": {
   "resgate 10%": {
-   "cupons": 1045.0,
-   "desafios": 5062.0,
-   "custo esperado (R$)": 6195.3949999999995,
-   "reserva no orçamento (R$)": 39968.75,
-   "valor conservador (R$)": 18200.486148574433,
-   "valor central (R$)": 59935.26830519897
+   "cupons": 1112.0,
+   "desafios": 4995.0,
+   "custo esperado (R$)": 4054.2619999999993,
+   "reserva no orçamento (R$)": 39992.98999999999,
+   "valor conservador (R$)": 20688.514316680375,
+   "valor central (R$)": 62401.63621865712
   },
   "resgate 25%": {
    "cupons": 0.0,
    "desafios": 6107.0,
-   "custo esperado (R$)": 2442.8,
-   "reserva no orçamento (R$)": 2442.8,
-   "valor conservador (R$)": 16542.552034086246,
-   "valor central (R$)": 58615.16950573994
+   "custo esperado (R$)": 61.07,
+   "reserva no orçamento (R$)": 61.07,
+   "valor conservador (R$)": 18924.28203408625,
+   "valor central (R$)": 60996.899505739944
   },
   "resgate 50%": {
    "cupons": 0.0,
    "desafios": 6107.0,
-   "custo esperado (R$)": 2442.8,
-   "reserva no orçamento (R$)": 2442.8,
-   "valor conservador (R$)": 16542.552034086246,
-   "valor central (R$)": 58615.16950573994
+   "custo esperado (R$)": 61.07,
+   "reserva no orçamento (R$)": 61.07,
+   "valor conservador (R$)": 18924.28203408625,
+   "valor central (R$)": 60996.899505739944
   }
  },
  "elegiveis": {
   "acao": 6107,
   "oferta_paga": 2036,
-  "cupons_no_orcamento": 1045,
+  "cupons_no_orcamento": 1112,
   "desligada_score_050": 700
  },
  "caso_integrado": [
@@ -793,22 +793,22 @@
   "('1 · mensal, renovação ligada, acima do limiar', 'u_b8a44aac')": {
    "resgate 10% · ação": "cupom",
    "resgate 10% · canal": "push e e-mail",
-   "resgate 10% · custo esperado (R$)": 3.9909999999999997,
-   "resgate 10% · reserva (R$)": 36.309999999999995,
+   "resgate 10% · custo esperado (R$)": 3.6009999999999995,
+   "resgate 10% · reserva (R$)": 35.919999999999995,
    "resgate 25% · ação": "desafio",
    "resgate 25% · canal": "push e e-mail",
-   "resgate 25% · custo esperado (R$)": 0.4,
-   "resgate 25% · reserva (R$)": 0.4
+   "resgate 25% · custo esperado (R$)": 0.01,
+   "resgate 25% · reserva (R$)": 0.01
   },
   "('2 · mensal, renovação ligada, abaixo do limiar', 'u_938e551b')": {
    "resgate 10% · ação": "desafio",
    "resgate 10% · canal": "push e e-mail",
-   "resgate 10% · custo esperado (R$)": 0.4,
-   "resgate 10% · reserva (R$)": 0.4,
+   "resgate 10% · custo esperado (R$)": 0.01,
+   "resgate 10% · reserva (R$)": 0.01,
    "resgate 25% · ação": "desafio",
    "resgate 25% · canal": "push e e-mail",
-   "resgate 25% · custo esperado (R$)": 0.4,
-   "resgate 25% · reserva (R$)": 0.4
+   "resgate 25% · custo esperado (R$)": 0.01,
+   "resgate 25% · reserva (R$)": 0.01
   },
   "('3 · mensal, renovação desligada', 'u_9e808989')": {
    "resgate 10% · ação": "nenhuma paga",

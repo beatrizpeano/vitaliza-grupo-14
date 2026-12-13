@@ -66,11 +66,11 @@ Os códigos seguem a ordem do score (CASO-00001 = maior score). `limiar` é `nul
 | Regra | Valor |
 |---|---|
 | Elegível a ação | mensal com a renovação ligada |
-| Elegível a oferta paga | elegível a ação e score ≥ limiar (início do terço de maior score entre os mensais com renovação ligada) |
+| Elegível a oferta paga | elegível a ação e score ≥ limiar (início do terço de maior score entre os mensais com renovação ligada); o motivo principal é o orçamento: os R$ 40 mil não cobrem o cupom para todos os elegíveis (cerca de 1.100 cupons), e o score decide quem fica com ele; no terço alto a queda absoluta estimada também foi maior, embora os intervalos se sobreponham |
 | Efeito | queda absoluta medida entre os de renovação ligada: cupom 6,0 p.p., desafio 4,1 p.p.; padrão conservador (Bonferroni): 3,4 e 1,3 p.p. |
-| Custo esperado | contato (R$ 0,40, teto) + oferta × resgate (R$ 35,91 no cupom; desafio sem oferta) |
-| Reserva no orçamento | contato + oferta inteira (R$ 36,31 no cupom), contra R$ 40 mil por mês |
-| Canal | push e e-mail; WhatsApp e CS só como cenário |
+| Custo esperado | contato (R$ 0,01: e-mail a R$ 0,01, push com custo desprezível, seção 03) + oferta × resgate (R$ 35,91 no cupom; desafio sem oferta) |
+| Reserva no orçamento | contato + oferta inteira (R$ 35,92 no cupom), contra R$ 40 mil por mês |
+| Canal | push e e-mail; WhatsApp (R$ 0,40, teto de 1.500) e CS (R$ 18, teto de 300) só como cenário |
 | Ação | a de maior valor; com resgate de 25%, o desafio; o cupom só supera o desafio com resgate abaixo de 14% |
 
 ## O que muda nos consumidores
