@@ -77,8 +77,6 @@ Os 11 commits da Luisa na `main` têm a linha `Co-Authored-By: Claude`. Os trech
 - **Nome de arquivo desatualizado:** o C4 citava `src/uplift_agosto.py`, nome de uma versão anterior do PR #7 que mudou antes do merge. A IA não conferiu o nome na `main`, e ele foi corrigido no `7a38f31`.
 - **Busca incompleta:** em 13/12, a IA disse à Luisa que os anexos ainda não existiam, porque procurou só na `main`. A Luisa apontou que eles estavam neste PR (#13).
 
-Sugestões do que registrar: o notebook 04 (primeira versão em 92 dias e a reescrita), a calibração de Platt, os ADRs e os diagramas C4 (PR #6).
-
 ## Milena · *a preencher até 17/12*
 
 Ferramentas usadas:

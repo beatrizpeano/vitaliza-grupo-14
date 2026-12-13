@@ -6,7 +6,10 @@ Oito decisões que mudaram o resultado do trabalho, em ordem de data. Cada uma t
 Quando o registro não diz quem defendeu uma alternativa, a entrada diz isso, em vez de supor.
 As decisões de limpeza linha a linha estão no [`decisoes.md`](../../decisoes.md); as de método, nos [ADRs](../adr/README.md).
 
-Duas decisões mudaram depois de uma devolutiva ou de uma revisão: a **1** (devolutiva da entrega parcial) e a **6** (revisão de um integrante sobre a campanha de agosto). A **7** é uma afirmação do grupo corrigida na revisão.
+Decisões que mudaram:
+- a **1** mudou depois da devolutiva da entrega parcial;
+- a **6** inverteu a proposta que o grupo levou à clínica de orientação de 24/11, depois que a campanha de agosto foi separada pela situação da renovação;
+- a **7** é uma afirmação do grupo corrigida na revisão.
 
 ## Resumo
 
@@ -17,7 +20,7 @@ Duas decisões mudaram depois de uma devolutiva ou de uma revisão: a **1** (dev
 | 3 | 12/12/2026 | Receita oficial pelo contrato vigente, com conferência independente | Revisão do PR #3 |
 | 4 | 12/12/2026 | Uso do app só com meses completos até o corte | Revisão do PR #7 |
 | 5 | 12/12/2026 | Modelo de saída em 60 dias, com separação no tempo | Revisões do PR #5 |
-| 6 | 12/12/2026 | Oferta paga só para mensais com a renovação ligada | Revisão do PR #5 |
+| 6 | 24/11 → 12/12/2026 | Oferta paga só para mensais com a renovação ligada | Clínica de 24/11 e revisão do PR #5 |
 | 7 | 12/12/2026 | Efeito da campanha no anual: inconclusivo, não zero | Revisão do PR #7 |
 | 8 | 13/12/2026 | Motor de decisão único para o lote e para o app, com piloto de canal | Revisões dos PRs #10 e #12 |
 
@@ -74,8 +77,8 @@ Duas decisões mudaram depois de uma devolutiva ou de uma revisão: a **1** (dev
 
 - **Problema:** a primeira versão do notebook 04 previa a saída em 92 dias (jul–set) e sorteava treino e teste 70/30 dentro da mesma coorte de 30/06. O enunciado pede a chance de sair "nos 60 dias seguintes ao corte" e uma avaliação "com separação no tempo".
 - **Alternativas:**
-  - manter 92 dias e o sorteio 70/30 (primeira versão, Luisa);
-  - 60 dias, com coortes de fim de mês separadas no tempo: treino em 31/01, 28/02 e 31/03, validação em 31/05 e teste em 31/07.
+  - manter a primeira versão (Luisa): 92 dias, sorteio 70/30 e limiar de 0,40 escolhido no próprio conjunto de teste;
+  - 60 dias, com coortes de fim de mês separadas no tempo (treino em 31/01, 28/02 e 31/03, validação em 31/05 e teste em 31/07) e limiar escolhido na validação, sem tocar no teste.
 - **Quem defendeu:** Luisa fez a primeira versão. Milena pediu primeiro o horizonte de 60 dias, a validação temporal, a comparação com árvore e Random Forest e o limiar escolhido na validação. Beatriz e Vitor conferiram esses pedidos no enunciado e concordaram. Luisa refez o notebook.
 - **Evidência que decidiu:**
   - o texto do enunciado (objetivo 4);
@@ -85,14 +88,19 @@ Duas decisões mudaram depois de uma devolutiva ou de uma revisão: a **1** (dev
 
 ## 6 · Oferta paga só para mensais com a renovação ligada (12/12/2026)
 
-**Mudou depois de uma revisão sobre a campanha de agosto.**
+**Mudou depois de uma revisão sobre a campanha de agosto. A proposta levada à clínica de orientação de 24/11 era o oposto.**
 
-- **Decisão anterior:** a segunda versão do modelo aplicava a todos os mensais a reversão média do cupom na campanha, de 39%. Esse número tinha sido sugerido por Beatriz na revisão do PR #7.
+- **Proposta inicial (24/11):** o rascunho da Luisa para a clínica de orientação com a Profa. Natália propunha desconto justamente para quem tinha desligado a renovação, e win-back para os Adormecidos nessa situação. *O rascunho não está no repositório; a fonte é a Luisa.*
+- **Decisão anterior (12/12):** a segunda versão do modelo aplicava a todos os mensais a reversão média do cupom na campanha, de 39%. Esse número tinha sido sugerido por Beatriz na revisão do PR #7.
 - **Problema:** separando o sorteio de agosto pela situação da renovação em 09/08, Beatriz encontrou dois grupos com comportamento oposto. Entre os mensais que já tinham desligado a renovação, 100% saíram no controle (48 pessoas) e 100% saíram com cupom (50). Entre os que estavam com a renovação ligada, o cupom reduziu a saída em 6,0 p.p. (de 11,7% para 5,7%) e o desafio em 4,1 p.p. A lista de maior score de 30/09 era quase toda de quem já tinha desligado a renovação.
 - **Alternativas:**
   - manter 39% para todos os mensais;
   - usar o efeito por situação da renovação: zero para quem desligou e o efeito medido para quem não desligou.
-- **Quem defendeu:** a reversão média de 39% veio da revisão do PR #7 (Beatriz) e foi aplicada no PR #5 (Luisa). A separação pela renovação foi proposta por Beatriz na revisão do PR #5. Luisa adotou a separação, e Milena e Vitor revisaram.
+- **Quem defendeu:**
+  - o desconto para quem desligou a renovação foi a proposta da Luisa na clínica de 24/11;
+  - a reversão média de 39% veio da revisão do PR #7 (Beatriz) e foi aplicada no PR #5 (Luisa);
+  - a separação pela renovação foi proposta por Beatriz na revisão do PR #5. Luisa adotou a separação, e Milena e Vitor revisaram;
+  - o terço de maior score (limiar 0,179) foi proposto pela Luisa no PR #5 (`a0fa422`), com o motivo "onde o efeito medido foi maior". Na revisão de Beatriz, o motivo principal passou a ser o orçamento, porque os intervalos dos três terços se sobrepõem (PR #11). Foi uma segunda mudança dentro da mesma decisão.
 - **Evidência que decidiu:** a tabela por renovação, reproduzida em `saidas/modelo/efeitos_por_renovacao.csv`.
 - **Regra adotada:**
   - elegível a ação: mensal com a renovação ligada (6.107 em 30/09);
@@ -120,7 +128,7 @@ Duas decisões mudaram depois de uma devolutiva ou de uma revisão: a **1** (dev
   - corrigir o #10 aos poucos;
   - reescrever o motor sobre o lote e o `politica.json` (PR #12, a partir do commit da Milena);
   - deixar cada app com sua regra.
-- **Quem defendeu:** Beatriz propôs assumir o motor a partir do #10, e o grupo aceitou. Na revisão do #12, o Vitor e a Luisa apontaram que o app, chamando a decisão individual, contataria 885 pessoas do grupo de controle. A Luisa mostrou que os 300 contatos de CS custavam R$ 5.415 dos R$ 6.328 do cenário base e sugeriu reduzir o teste. Beatriz manteve os 300, mas separou o custo.
+- **Quem defendeu:** Beatriz propôs assumir o motor a partir do #10, e o grupo aceitou. Na revisão do #12, o Vitor e a Luisa apontaram que o app, chamando a decisão individual, contataria 885 pessoas do grupo de controle. A Luisa mostrou que os 300 contatos de CS custavam R$ 5.415 dos R$ 6.328 do cenário base, pediu o custo do piloto à parte e observou que uma amostra menor poderia bastar. Beatriz manteve os 300 e separou o custo.
 - **Evidência que decidiu:**
   - com a nova função `recomendar`, o app e o lote concordam nos 14.753 assinantes (conferido pela Luisa), e ninguém do controle recebe contato;
   - o piloto de canal tem três braços com o mesmo score médio, de 0,20;
