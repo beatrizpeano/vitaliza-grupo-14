@@ -45,6 +45,7 @@ class Aplicacao:
         return {
             "perfis": [asdict(p) for p in self.perfis.values()],
             "genai": self.redator.habilitado,
+            "genai_simulada": self.redator.simulado,
             "motor_compartilhado": self.motor is not None,
             "lote_operacional": bool(self.motor and self.motor.operacional),
             "canais": [{"codigo": k, "limite": limite, "nome": nome}

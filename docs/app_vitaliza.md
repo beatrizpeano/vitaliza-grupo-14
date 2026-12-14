@@ -25,7 +25,17 @@ O app encontra a política em `saidas/modelo/politica.json` ou recebe outro cami
 
 A consulta mantém ação, canal, grupo de controle ou braço de piloto, custo esperado e reserva gravados pelo motor. Os controles de cenário ficam ocultos. O plano de treino do teste anual mostra o efeito desconhecido. O servidor usa a chave somente para relacionar códigos a decisões. Os identificadores ficam fora da tela, das respostas HTTP, do Git e das chamadas à GenAI. Nenhum contato é enviado.
 
-## Ativar a GenAI opcional
+## Demonstrar com GenAI simulada
+
+No PowerShell, antes de iniciar o app, configure:
+
+```powershell
+$env:VITALIZA_GENAI_SIMULADA = '1'
+```
+
+Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha ação. Na simulação individual, selecione **Demonstrar a GenAI simulada** no cenário e avalie antes de gerar. A tela mostra um exemplo local rotulado como simulado. O modo usa zero chamadas à API, não mede tokens reais e tem prioridade sobre a configuração de uma conta real. Os grupos de controle ficam sem mensagem.
+
+## Ativar a API real opcional
 
 Configure no ambiente do processo `VITALIZA_HABILITAR_GENAI=1`, `OPENAI_API_KEY`, `VITALIZA_OPENAI_MODEL`, `VITALIZA_USD_INPUT_1M`, `VITALIZA_USD_OUTPUT_1M` e `VITALIZA_BRL_USD`. Use as tarifas vigentes do [provedor](https://openai.com/api/pricing/) para o modelo escolhido e o câmbio do cenário. O app calcula BRL por mensagem com 400 tokens de entrada estimados e um limite de 180 tokens de saída. A estimativa mensal multiplica o custo pelo volume. Uma resposta concluída mostra o consumo informado pela API.
 
@@ -34,4 +44,4 @@ O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. 
 ## Entrega
 
 - [Slide 6 — Riscos e contingências](slide-6-riscos.md).
-- A validação final inclui consultar o lote real de 14.753 assinantes no app e fazer uma chamada supervisionada da GenAI com a conta e as tarifas do grupo.
+- Entrega do case: lote real de 14.753 assinantes e demonstração da GenAI com exemplos locais. Uma chamada à API real e a medição do custo por tokens ficam para uma validação posterior.

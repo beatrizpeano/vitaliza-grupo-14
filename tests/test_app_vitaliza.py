@@ -1,8 +1,10 @@
 import io
+import os
 import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -233,6 +235,24 @@ class LoteOperacionalTest(unittest.TestCase):
 
 
 class RedatorTest(unittest.TestCase):
+    def test_genai_simulada_mostra_exemplo_sem_chave_e_sem_rede(self):
+        with patch.dict(os.environ, {"VITALIZA_GENAI_SIMULADA": "1"}, clear=True):
+            redator = Redator.ambiente()
+        with patch.object(redator, "abrir", side_effect=AssertionError("Rede inesperada")) as abrir:
+            app = Aplicacao(DEMO, EVIDENCIA, redator)
+            self.assertTrue(app.catalogo()["genai_simulada"])
+            cenario = {"perfil": "DEMO-01", "canal": "whatsapp", "genai": True, "resgate": 10}
+            resposta = app.avaliar(cenario, gerar=True)
+            mensagem = resposta["mensagem"]
+            self.assertEqual(resposta["decisao"]["acao"], "cupom")
+            self.assertEqual(resposta["custos"]["ia"], 0)
+            self.assertIsNone(mensagem["uso"])
+            self.assertIn("GenAI simulada", mensagem["origem"])
+            self.assertIn("30% de desconto por três meses no plano mensal", mensagem["texto"])
+            self.assertNotEqual(mensagem["texto"], app.avaliar(cenario)["mensagem"]["texto"])
+            self.assertIsNone(app.avaliar({**cenario, "perfil": "DEMO-02"}, gerar=True)["mensagem"])
+            abrir.assert_not_called()
+
     def test_resposta_e_custo_medidos_sem_api_real(self):
         def fake(req, timeout):
             payload = json.loads(req.data)

@@ -95,6 +95,7 @@ function resultado(d) {
     const capacidade = c?.limite_canal == null ? "" :
         " · " + (c.limite_canal - dados.usados) + " de " + c.limite_canal + " contatos disponíveis";
     const genai = lote || !catalogo.genai ? "GenAI indisponível" : !dados.genai ? "GenAI fora da simulação" :
+        catalogo.genai_simulada ? "GenAI simulada · sem custo de API" :
         "GenAI " + moeda(c.ia) + " por mensagem e " + moeda(c.ia_mes) + " no mês";
     el("custos").textContent = lote ? "Valores da decisão registrada no lote." :
         a.canal + capacidade + " · infraestrutura " + moeda(c.infra_por_mensagem) + " por mensagem · " + genai;
@@ -210,7 +211,14 @@ api("/api/perfis").then(data => {
     }
     el("horizonte").textContent = "60 dias · até " + data.horizonte;
     form.elements.genai.disabled = !data.genai;
-    el("genai-status").textContent = data.genai
+    if (data.genai_simulada) {
+        el("gerar").textContent = "Gerar rascunho simulado";
+        el("rotulo-genai").textContent = "Demonstrar a GenAI simulada";
+        el("gerar-ajuda").textContent = "Selecione a GenAI simulada no cenário e avalie novamente para gerar.";
+    }
+    el("genai-status").textContent = data.genai_simulada
+        ? "Exemplos locais. Sem chamadas à API ou medição de tokens."
+        : data.genai
         ? "Estimativa: " + data.tokens.entrada + " tokens de entrada e " + data.tokens.saida + " de saída."
         : "API desativada. A prévia usa um modelo de mensagem.";
     el("avaliar").disabled = false;

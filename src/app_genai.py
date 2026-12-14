@@ -34,6 +34,8 @@ class Precos:
 
 
 class Redator:
+    simulado = False
+
     def __init__(self, chave="", modelo="", precos=None, limite=0, abrir=urllib.request.urlopen):
         self.chave, self.modelo, self.precos = chave, modelo, precos
         self.limite, self.abrir = limite, abrir
@@ -42,6 +44,8 @@ class Redator:
 
     @classmethod
     def ambiente(cls):
+        if os.getenv("VITALIZA_GENAI_SIMULADA") == "1":
+            return RedatorSimulado()
         chave, modelo = os.getenv("OPENAI_API_KEY"), os.getenv("VITALIZA_OPENAI_MODEL")
         valores = [os.getenv(k) for k in (
             "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD"
@@ -93,3 +97,23 @@ class Redator:
                     "uso": {"entrada": entrada, "saida": saida, "custo_brl": self.precos.valor(entrada, saida)}}
         except (OSError, urllib.error.URLError, ValueError, KeyError, TypeError):
             return {**base, "aviso": "A API não retornou uma mensagem utilizável. Confira o consumo no painel da API."}
+
+
+class RedatorSimulado(Redator):
+    """Demonstra a interface com exemplos locais, sem acesso à API."""
+    simulado = True
+    habilitado = True
+    exemplos = {
+        "desafio": "Bora criar um desafio de treino para esta semana? Escolha duas metas no app da Vitaliza e comece no seu ritmo.",
+        "cupom": "Que tal retomar seus treinos com a Vitaliza? Confira no app a oferta de 30% de desconto por três meses no plano mensal e veja as condições.",
+        "plano_treino": "Que tal organizar os próximos treinos? Abra a Vitaliza e monte um plano para a semana que combine com sua rotina.",
+    }
+
+    def __init__(self):
+        super().__init__(precos=Precos(D("0"), D("0"), D("1")))
+
+    def mensagem(self, acao, segmento, usar_ia):
+        if acao is None or not usar_ia:
+            return super().mensagem(acao, segmento, usar_ia)
+        return {"texto": self.exemplos[acao], "origem": "GenAI simulada · exemplo local", "uso": None,
+                "aviso": "Demonstração sem chamada à API. Nenhum token real foi medido."}
