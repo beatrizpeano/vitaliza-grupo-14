@@ -1,0 +1,5 @@
+user_id,segmento,plano,score_churn,limiar,acima_limiar,grupo,acao,canal,custo_esperado,valor,motivo
+u_cfc3227e,Em casa,mensal,0.6758162975311279,0.17934171855449677,True,tratamento,desafio,push_email,0.060000000000000005,9.938030048426386,maior valor esperado entre as ações permitidas
+u_f9bb1267,Em casa,mensal,0.7455533742904663,0.17934171855449677,True,controle,nao_contatar,nenhum,0.0,0.0,controle sorteado (sem contato)
+u_3d30c06c,Em casa,mensal,0.019118402153253555,0.17934171855449677,False,tratamento,desafio,push_email,0.060000000000000005,9.938030048426386,maior valor esperado entre as ações permitidas
+u_34a2ead4,Ao ar livre,anual,0.9928156137466431,,,teste_anual,plano_treino,push_email,0.060000000000000005,,teste do anual: oferta sem custo
