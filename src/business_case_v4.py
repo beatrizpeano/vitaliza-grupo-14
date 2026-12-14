@@ -130,6 +130,33 @@ def main():
         saida / "piloto_v4.csv", index=False
     )
 
+
+    # Exportação operacional da política V4.
+    decisao.to_parquet(
+        RAIZ / "dados/processados/"
+        "decisao_v4_corte_2026-09-30.parquet",
+        index=False
+    )
+
+    assert len(decisao) == 14753
+    assert decisao.user_id.is_unique
+
+    decisao.groupby(
+        ["segmento", "grupo", "acao"]
+    ).size().rename("assinantes").reset_index().to_csv(
+        saida / "segmentos_v4.csv", index=False
+    )
+
+    decisao.groupby(
+        ["grupo", "plano", "acao", "canal"]
+    ).agg(
+        assinantes=("user_id", "size"),
+        custo=("custo_esperado", "sum"),
+        reserva=("reserva", "sum")
+    ).reset_index().to_csv(
+        saida / "alocacao_v4.csv", index=False
+    )
+
     print("Amostra mínima por braço:",
           tamanho_amostra(.1167988464, .0405*.75))
     print("Alocação:", resumo)

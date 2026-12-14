@@ -1,0 +1,24 @@
+segmento,grupo,acao,assinantes
+Adormecidos,controle,nao_contatar,10
+Adormecidos,controle_anual,nao_contatar,144
+Adormecidos,fora,nao_contatar,1417
+Adormecidos,teste_anual,plano_treino,161
+Adormecidos,tratamento,desafio,33
+Ao ar livre,controle,nao_contatar,518
+Ao ar livre,controle_anual,nao_contatar,7
+Ao ar livre,fora,nao_contatar,2312
+Ao ar livre,teste_anual,plano_treino,7
+Ao ar livre,tratamento,desafio,1514
+Em casa,controle,nao_contatar,497
+Em casa,controle_anual,nao_contatar,10
+Em casa,fora,nao_contatar,1952
+Em casa,teste_anual,plano_treino,8
+Em casa,tratamento,desafio,1341
+Esporádicos,controle,nao_contatar,82
+Esporádicos,controle_anual,nao_contatar,113
+Esporádicos,fora,nao_contatar,1189
+Esporádicos,teste_anual,plano_treino,98
+Esporádicos,tratamento,desafio,303
+Recém-chegados,controle,nao_contatar,493
+Recém-chegados,fora,nao_contatar,1228
+Recém-chegados,tratamento,desafio,1316
