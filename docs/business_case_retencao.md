@@ -134,3 +134,43 @@ Executar na raiz do repositório:
     python -m unittest discover -s tests -p 'test_business_case*.py' -v
 
 Os testes verificam o comportamento computacional. Não comprovam a validade econômica das hipóteses.
+
+## 10. Política revisada — V4
+
+A V4 é a proposta recomendada para validação.
+As versões anteriores são mantidas como histórico.
+
+- 1.600 controles mensais e 4.507 tratados.
+- 274 controles anuais e 274 testes anuais.
+- Desafio como ação mensal; nenhum cupom.
+- Piloto de canais adiado.
+- Reserva inicial de CRM: R$ 286,86.
+- Investimento inicial hipotético: R$ 15 mil.
+- Custo fixo hipotético: R$ 1 mil/mês.
+
+| Cenário | Prazo | Resultado | ROI | VPL |
+|---|---:|---:|---:|---:|
+| conservador | 6 meses | R$ -20,028.70 | -93.8% | R$ -19,862.03 |
+| conservador | 12 meses | R$ -18,641.54 | -67.6% | R$ -18,622.70 |
+| conservador | 24 meses | R$ -15,492.59 | -38.7% | R$ -16,087.63 |
+| conservador | 36 meses | R$ -12,201.80 | -23.3% | R$ -13,781.91 |
+| base | 6 meses | R$ -17,083.97 | -80.0% | R$ -17,116.06 |
+| base | 12 meses | R$ 1,136.87 | 4.1% | R$ -811.92 |
+| base | 24 meses | R$ 38,782.70 | 96.9% | R$ 29,539.04 |
+| base | 36 meses | R$ 76,884.46 | 146.6% | R$ 56,256.84 |
+| otimista | 6 meses | R$ -14,139.24 | -66.2% | R$ -14,370.09 |
+| otimista | 12 meses | R$ 20,915.28 | 75.9% | R$ 16,998.87 |
+| otimista | 24 meses | R$ 93,057.98 | 232.6% | R$ 75,165.72 |
+| otimista | 36 meses | R$ 165,970.72 | 316.5% | R$ 126,295.59 |
+
+O cenário base tem VPL negativo em 12 meses.
+Não autorizar expansão integral sem validação.
+O desenho realizado tem braços desiguais.
+Reavaliar poder estatístico, custos reais e uplift.
+O efeito otimista é hipótese, não evidência.
+A V4 ainda não substitui a política do app.
+
+Fonte: saidas/business_case/cenarios_v4.csv.
+Planilha: docs/Vitaliza_ROI_V4.xlsx.
+
+Reprodução: python -m src.business_case_v4
