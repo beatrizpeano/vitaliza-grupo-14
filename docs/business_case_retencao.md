@@ -21,10 +21,24 @@ O custo fixo mensal máximo para equilíbrio nominal da implantação enxuta é 
 
 ## 3. Premissas e fontes
 
+### Correção da base oficial — 14/12/2026
+
+O enunciado original estabelece 14.753 pagantes em
+30/09/2026, churn médio de 6,6% em 2026 e CAC de R$ 118.
+A base de 27.901 do roteiro V2 foi desconsiderada após
+o esclarecimento do Inteli.
+
+O churn de 12,66% utilizado na projeção financeira
+refere-se especificamente ao plano mensal.
+
+Os R$ 600 mil permanecem como premissa do exercício
+de Conselho, sujeita à confirmação do professor.
+
+
 | Premissa | Valor | Fonte e justificativa |
 |---|---:|---|
 | Base tecnológica | 14.753 | Lote de scores de 30/09 |
-| Base executiva | 27.901 | Case v2; não misturar denominadores |
+| Base executiva | 14.753 | Enunciado original, p. 3; corte 30/09/2026 |
 | Margem mensal | R$ 31,22 | saidas/uplift/ltv_por_plano.csv |
 | Churn mensal | 12,66% | Mesmo arquivo; estimativa histórica do plano mensal |
 | Uplift | Por cenário | saidas/decisao/cenarios.csv |
@@ -60,11 +74,11 @@ A V2 calcula custos econômicos totais, mas não constitui autorização de dese
 |---|---|---|
 | Estratégia | Win-back reativo | Engagement forecasting |
 | Prazo do case | 4 semanas | 6 semanas de dados + 4 de modelo |
-| Impacto CFO em 26 semanas | R$ 500 mil | R$ 900 mil |
+| Impacto financeiro em 26 semanas | A recalcular | A recalcular |
 | Risco | Não alcança cerca de um terço dos cancelamentos | Contatos desnecessários e custo estrutural |
 | Strava | Resposta predominantemente reativa | Capacidade de personalização antecipada |
 
-Os valores da CFO representam receita preservada, não margem incremental. O Caminho B exige 60% mais orçamento inicial, segundo o roteiro.
+As projeções originais da CFO não foram validadas para a base corrigida. O Caminho B exige 60% mais orçamento inicial, segundo o roteiro.
 
 Sem os custos completos do Caminho A, não é possível comparar VPL ou ROI dos dois caminhos de forma conclusiva.
 
