@@ -72,3 +72,46 @@ não a validade econômica das premissas.
 python src/business_case.py
 
 python -m unittest discover -s tests -p test_business_case.py -v
+
+## V2 — Viabilidade econômica e implantação modular
+
+A V2 consome diretamente os resultados oficiais do motor
+de decisão e os indicadores de LTV por plano.
+
+### Evoluções
+- 24 projeções adicionais.
+- Separação entre piloto e custos recorrentes.
+- Cenários de implantação integral e enxuta.
+- Retenções previstas e maturadas separadamente.
+- Cálculo do ponto de equilíbrio.
+- 20 testes financeiros aprovados.
+
+### Cenário base em 12 meses
+
+| Indicador | Integral | Enxuta |
+|---|---:|---:|
+| Investimento inicial | R$ 330.000 | R$ 15.000 |
+| Custo fixo mensal | R$ 38.000 | R$ 1.000 |
+| Resultado líquido | -R$ 754.362 | R$ 4.638 |
+| ROI | -95,2% | 13,7% |
+
+O custo fixo mensal máximo para equilíbrio nominal
+no cenário enxuto é de R$ 1.386,47.
+
+Os custos da implantação enxuta são hipóteses
+condicionadas ao reaproveitamento da infraestrutura.
+
+### Recomendação ao Conselho
+
+Priorizar o caminho preditivo com liberação modular
+do investimento, condicionada à comprovação do uplift,
+dos custos reais e da margem incremental.
+
+A comparação financeira completa com o Caminho A
+depende da disponibilidade de seus custos.
+
+### Reprodutibilidade
+
+python src/business_case_v2.py
+
+python -m unittest discover -s tests -p 'test_business_case*.py' -v
