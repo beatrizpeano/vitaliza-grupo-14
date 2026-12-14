@@ -1,117 +1,122 @@
 # Business Case — Plano de Inteligência de Retenção
 
-## Recomendação executiva
+## 1. Recomendação executiva
 
-Priorizar o Caminho B, com investimento modular e
-liberação de recursos condicionada à comprovação
-do retorno incremental.
+Não recomendamos a liberação integral dos R$ 600 mil neste momento. Propomos validar uma implantação preditiva enxuta, condicionando a expansão à comprovação do uplift, dos custos reais e da viabilidade econômica.
 
-## Fundamentação
+A recomendação é uma proposta para deliberação do grupo e do Conselho. A superioridade financeira do Caminho B sobre o A ainda não foi demonstrada.
 
-O modelo conecta as entregas dos PRs #3, #7, #10
-e #12, integrando receita, uplift experimental,
-LTV de margem e motor de decisão.
+## 2. Resultados em 12 meses
 
-O retorno positivo das intervenções não implica
-viabilidade do investimento integral de R$ 600 mil.
-
-## Resultados em 12 meses
-
-| Cenário | Margem incremental | Resultado líquido | ROI |
+| Implantação enxuta | Conservador | Base | Otimista |
 |---|---:|---:|---:|
-| Conservador | R$ 7.031 | -R$ 793.032 | -99,1% |
-| Base | R$ 38.389 | -R$ 761.674 | -95,2% |
-| Otimista | R$ 56.840 | -R$ 750.701 | -93,0% |
+| Resultado líquido | -R$ 25.794 | R$ 4.638 | R$ 14.193 |
+| ROI | -76,4% | 13,7% | 34,4% |
+| VPL | -R$ 25.397 | R$ 1.980 | R$ 10.375 |
+| Payback | Não atingido | 12 meses | 10 meses |
 
-Nenhum dos três cenários apresenta payback em
-até 36 meses.
+A implantação integral apresenta ROI negativo nos três cenários. No cenário base, o resultado em 12 meses é negativo em R$ 754.362.
 
-## Metodologia
+O custo fixo mensal máximo para equilíbrio nominal da implantação enxuta é de R$ 1.386,47, condicionado às demais premissas.
 
-- Reconhecimento mensal da margem incremental.
-- Sobrevivência dos clientes retidos.
-- Janela de maturação de 60 dias.
-- Restrição de orçamento de CRM.
-- Reserva integral das ofertas.
-- VPL com taxa anual de 15%, premissa do grupo.
-- Controle de repetição da população elegível.
-- 81 combinações de sensibilidade.
-- 11 testes automatizados aprovados.
+## 3. Premissas e fontes
 
-## Plano de implementação
+| Premissa | Valor | Fonte e justificativa |
+|---|---:|---|
+| Base tecnológica | 14.753 | Lote de scores de 30/09 |
+| Base executiva | 27.901 | Case v2; não misturar denominadores |
+| Margem mensal | R$ 31,22 | saidas/uplift/ltv_por_plano.csv |
+| Churn mensal | 12,66% | Mesmo arquivo; estimativa histórica do plano mensal |
+| Uplift | Por cenário | saidas/decisao/cenarios.csv |
+| Piloto de canais | R$ 5.982 | Motor de decisão; considerado uma única vez |
+| Infraestrutura integral | R$ 18 mil/mês | Roteiro do professor |
+| Engenheiro | R$ 240 mil/ano | Roteiro do professor |
+| Investimento inicial integral | R$ 330 mil | Hipótese de simulação, sem orçamento detalhado validado |
+| Investimento inicial enxuto | R$ 15 mil | Hipótese de integração incremental e reaproveitamento de recursos |
+| Custo fixo enxuto | R$ 1 mil/mês | Hipótese de custo marginal, não cotação |
+| Transferência do uplift | 50%, 75%, 100% | Sensibilidade de validade externa |
+| Reposição de elegíveis | 25% por onda | Hipótese prudencial para evitar presumir renovação integral da população |
+| Taxa de desconto | 15% ao ano | Hipótese analítica, não WACC validado |
+| Teto CRM | R$ 40 mil/mês | Política proposta no motor de decisão |
+| Verba do Conselho | R$ 600 mil | Case v2 |
 
-Semanas 1-2: qualidade e integração dos dados.
-Semanas 3-4: piloto de intervenções.
-Semanas 5-6: validação preditiva e econômica.
-Semanas 7-8: integração com CRM e GenAI.
-Semanas 9-10: avaliação operacional e decisão
-sobre continuidade, respeitando a maturação
-posterior dos resultados experimentais.
+Os R$ 330 mil representam um envelope hipotético para implantação, integração e engenharia inicial, não um orçamento contratado. A hipótese deve ser substituída por uma estimativa bottom-up antes da aprovação.
 
-## Indicadores
+Os custos enxutos representam limites de uma implementação incremental com recursos existentes. Não pressupõem que a infraestrutura ou a equipe sejam gratuitas.
 
-Churn, uplift versus controle, LTV/CAC, custo por
-retenção incremental, ROI, VPL, payback e custo
-real de IA por intervenção.
+A reposição de 25% não é uma taxa observada. Deve ser validada em cortes sucessivos, considerando novos elegíveis, histórico de contatos e deduplicação por assinante. A V1 testa também reposição de 0% e 100%.
 
-## Limitações
+## 4. Governança financeira
 
-Os custos fixos, renovação da população elegível,
-transferibilidade do uplift e taxa de desconto
-são premissas de simulação, não valores observados.
+O teto mensal de CRM e o investimento solicitado ao Conselho são restrições distintas.
 
-A continuidade após seis meses exige financiamento
-adicional. Os resultados não representam uma
-projeção validada para toda a empresa.
+O primeiro limita a reserva das intervenções em cada onda. O segundo limita o financiamento autorizado para implantação e expansão.
 
-Os testes validam o comportamento computacional,
-não a validade econômica das premissas.
+A V2 calcula custos econômicos totais, mas não constitui autorização de desembolso. Despesas futuras exigem nova aprovação quando ultrapassarem a verba disponível.
 
-## Reprodutibilidade
+## 5. Comparação Caminho A versus B
 
-python src/business_case.py
+| Dimensão | Caminho A | Caminho B |
+|---|---|---|
+| Estratégia | Win-back reativo | Engagement forecasting |
+| Prazo do case | 4 semanas | 6 semanas de dados + 4 de modelo |
+| Impacto CFO em 26 semanas | R$ 500 mil | R$ 900 mil |
+| Risco | Não alcança cerca de um terço dos cancelamentos | Contatos desnecessários e custo estrutural |
+| Strava | Resposta predominantemente reativa | Capacidade de personalização antecipada |
 
-python -m unittest discover -s tests -p test_business_case.py -v
+Os valores da CFO representam receita preservada, não margem incremental. O Caminho B exige 60% mais orçamento inicial, segundo o roteiro.
 
-## V2 — Viabilidade econômica e implantação modular
+Sem os custos completos do Caminho A, não é possível comparar VPL ou ROI dos dois caminhos de forma conclusiva.
 
-A V2 consome diretamente os resultados oficiais do motor
-de decisão e os indicadores de LTV por plano.
+## 6. Playbook de intervenção
 
-### Evoluções
-- 24 projeções adicionais.
-- Separação entre piloto e custos recorrentes.
-- Cenários de implantação integral e enxuta.
-- Retenções previstas e maturadas separadamente.
-- Cálculo do ponto de equilíbrio.
-- 20 testes financeiros aprovados.
+| Persona | Base | Desafios | Teste anual | Hipótese de causa | Comunicação e teste |
+|---|---:|---:|---:|---|---|
+| Ao ar livre | 4358 | 1837 | 6 | Perda de relevância | Desafios externos; frequência semanal |
+| Em casa | 3808 | 1673 | 8 | Monotonia | Variedade de treinos; recorrência |
+| Recém-chegados | 3037 | 1614 | 0 | Falha de ativação | Formação de hábito; ativação em 7 dias |
+| Esporádicos | 1785 | 336 | 115 | Inconsistência | Metas flexíveis; regularidade |
+| Adormecidos | 1765 | 36 | 145 | Abandono do hábito | Retomada gradual quando elegível |
 
-### Cenário base em 12 meses
+Fonte: saidas/decisao/base_por_segmento.csv.
 
-| Indicador | Integral | Enxuta |
-|---|---:|---:|
-| Investimento inicial | R$ 330.000 | R$ 15.000 |
-| Custo fixo mensal | R$ 38.000 | R$ 1.000 |
-| Resultado líquido | -R$ 754.362 | R$ 4.638 |
-| ROI | -95,2% | 13,7% |
+Os drivers são hipóteses, não efeitos causais demonstrados por persona. A personalização não pode alterar a ação ou oferta autorizada pelo motor.
 
-O custo fixo mensal máximo para equilíbrio nominal
-no cenário enxuto é de R$ 1.386,47.
+Preservar os 611 controles mensais e 274 controles anuais sem contato. O limiar 0,179 determina elegibilidade para ofertas pagas, não para todas as intervenções.
 
-Os custos da implantação enxuta são hipóteses
-condicionadas ao reaproveitamento da infraestrutura.
+## 7. Calendário e critérios de continuidade
 
-### Recomendação ao Conselho
+- Semanas 1–2: auditoria de dados e orçamento.
+- Semanas 3–4: preparação do piloto, elegibilidade e controles.
+- Semanas 5–6: integração e validação técnica.
+- Semanas 7–8: testes operacionais, CRM e GenAI.
+- Semanas 9–10: avaliação operacional e decisão sobre lançamento.
 
-Priorizar o caminho preditivo com liberação modular
-do investimento, condicionada à comprovação do uplift,
-dos custos reais e da margem incremental.
+A projeção financeira adota início no mês 4, com ondas bimestrais, como hipótese conservadora de implantação e maturação. Não representa o calendário mensal operacional do motor.
 
-A comparação financeira completa com o Caminho A
-depende da disponibilidade de seus custos.
+A avaliação causal deve ocorrer 60 dias após o início do piloto efetivo.
 
-### Reprodutibilidade
+A expansão exige margem incremental conservadora positiva, custos medidos, VPL não negativo na escala validada e preservação dos controles.
 
-python src/business_case_v2.py
+KPIs: churn, uplift por intenção de tratar, intervalo de confiança, custo por retenção incremental, margem, ROI, VPL, payback e custo real de IA.
 
-python -m unittest discover -s tests -p 'test_business_case*.py' -v
+## 8. Cenários e sensibilidade
+
+A V1 preserva 12 projeções e 81 combinações de sensibilidade.
+
+A V2 acrescenta 24 projeções, com implantação integral e enxuta, leitura dos CSVs oficiais e separação de retenções previstas e maturadas.
+
+A V3 acrescenta três cenários isolando a reversão incremental do desafio: 1,26%, 4,05% e 6,84%.
+
+A última taxa é uma hipótese simétrica de sensibilidade, não um resultado experimental adicional. As demais premissas permanecem constantes.
+
+## 9. Reprodutibilidade
+
+Executar na raiz do repositório:
+
+    python src/business_case.py
+    python src/business_case_v2.py
+    python -m src.business_case_v3
+    python -m unittest discover -s tests -p 'test_business_case*.py' -v
+
+Os testes verificam o comportamento computacional. Não comprovam a validade econômica das hipóteses.

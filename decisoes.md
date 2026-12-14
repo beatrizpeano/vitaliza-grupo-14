@@ -46,3 +46,13 @@ sensibilidade a partir de 11/08, segmentação pré-campanha,
 Bonferroni por família, elegibilidade contratual e LTV por plano.
 Custo máximo do cupom considera concessão integral mais contato.
 Anuais inconclusivos ficam sem projeção financeira.
+
+### 14/12/2026 — Revisão do business case (#14)
+
+Alternativas: implantação integral, implantação enxuta condicionada e caminho reativo.
+
+A revisão da Beatriz identificou a necessidade de justificar custos, reposição da base e recomendação financeira.
+
+A proposta revisada condiciona a expansão à evidência de uplift, custos reais e VPL não negativo. Os custos não observados são explicitados como hipóteses.
+
+A decisão final de investimento permanece sujeita à deliberação do grupo.
