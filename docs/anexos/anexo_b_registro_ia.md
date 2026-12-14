@@ -15,7 +15,9 @@ Estas regras valeram para todo o trabalho e estão no [AGENTS.md](../../AGENTS.m
 - **Dados e chaves:** os dados brutos não são alterados, dados individuais (`user_id`) não vão para o git, e chaves de API ficam só no `.env`, que nunca é exibido.
 - **Quando o dicionário não esclarece uma coluna,** a IA diz o que não encontrou, em vez de supor.
 
-**Rastreabilidade:** 31 commits do repositório têm a linha `Co-Authored-By: Claude`. As linhas do `decisoes.md` feitas com IA dizem "Claude, plano aprovado por Beatriz".
+**Ferramentas:** Beatriz e Luisa usaram o Claude Code (Anthropic); Vitor usou o ChatGPT e o Codex (OpenAI); Milena usou o ChatGPT (OpenAI).
+
+**Rastreabilidade:** os commits feitos com o Claude Code têm a linha `Co-Authored-By: Claude` (31 na `main` em 13/12/2026). As linhas do `decisoes.md` feitas com IA dizem "Claude, plano aprovado por Beatriz". Os usos com ChatGPT e Codex são identificados pelos PRs e commits citados em cada seção.
 
 ---
 
@@ -86,12 +88,48 @@ Os 11 commits da Luisa na `main` têm a linha `Co-Authored-By: Claude`. Os trech
 - **Nome de arquivo desatualizado:** o C4 citava `src/uplift_agosto.py`, nome de uma versão anterior do PR #7 que mudou antes do merge. A IA não conferiu o nome na `main`, e ele foi corrigido no `7a38f31`.
 - **Busca incompleta:** em 13/12, a IA disse à Luisa que os anexos ainda não existiam, porque procurou só na `main`. A Luisa apontou que eles estavam neste PR (#13).
 
-## Milena · *a preencher até 17/12*
+## Milena · ChatGPT (OpenAI)
 
-Ferramentas usadas:
+Minha contribuição concentrou-se em três frentes de desenvolvimento de autoria própria:
 
-| # | Data | Para quê | O que a IA propôs (trecho) | O que o grupo fez | Por quê |
+- [PR #3 — Receita](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/3): validação independente e reconciliação da receita.
+- [PR #7 — Uplift](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/7): análise experimental, significância estatística, LTV e viabilidade econômica das intervenções.
+- [PR #10 — Motor de decisão](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/10): otimização orçamentária, reserva integral do cupom, nove testes do motor e 36 cenários financeiros com dados sintéticos.
+
+Complementarmente, participei da revisão metodológica do PR #5 e da revisão da evolução do motor no PR #12, de autoria da Beatriz.
+
+Uso de IA como apoio à programação, auditoria metodológica, inferência causal, análise financeira e otimização. As propostas abaixo são sínteses, exceto os trechos explicitamente identificados como código ou revisão publicada.
+
+| # | Data | Para quê | O que a IA propôs (síntese, salvo código ou revisão citados) | O que o grupo fez | Por quê / evidência |
 |---|---|---|---|---|---|
-| M1 | | | | Manteve / mudou / descartou | |
+| M1 | 12/12/2026 | Receita independente (#3) | Calcular receita líquida mensal equivalente pelo último pagamento aprovado, anual dividido por 12 e taxas de pagamento | **Manteve como conferência** | R$ 404.391,23 em 14.719 contas; método oficial R$ 405.500,81 em 14.753 contas |
+| M2 | 12/12/2026 | Reconciliação (#3) | Comparar valores por conta e investigar divergências | **Manteve o método oficial** após comparação colaborativa | Valores idênticos nas 14.719 contas comuns; diferença de R$ 1.109,59 em 34 contas: 32 em nova tentativa e 2 com estorno pendente |
+| M3 | 12/12/2026 | Robustez financeira (#3) | Testar descontos, recusas, duplicatas, pagamentos futuros, estornos, fuso e ciclos antigos | **Manteve** cálculo independente e testes | Arquivos `src/receita_conferencia.py` e `tests/test_receita_conferencia.py`; indicador não equivale a caixa ou lucro |
+| M4 | 12/12/2026 | Revisão preditiva (#5) | Horizonte de 60 dias, separação temporal e escolha do limiar fora do teste | **Manteve** no desenho revisado pela Luisa | Corrigir horizonte e viés de avaliação; XGBoost preservado |
+| M5 | 12/12/2026 | Experimento randomizado (#7) | Análise por intenção de tratar, comparando intervenções ao controle por plano | **Manteve** | 14.120 participantes; cupom mensal +5,64 p.p. e desafio +3,46 p.p. de retenção |
+| M6 | 12/12/2026 | Significância (#7) | Fisher e Bonferroni para múltiplas comparações | **Mudou** após revisão | Seis testes principais separados dos exploratórios; p ajustado cupom 0,000019 e desafio 0,033; família redefinida após revisão, não pré-registrada |
+| M7 | 12/12/2026 | Janela experimental (#7) | Testar sensibilidade à inclusão do dia 10/08 | **Manteve** | Resultados consistentes: desafio 3,52 p.p. e cupom 5,57 p.p. na janela alternativa |
+| M8 | 12/12/2026 | Segmentação histórica (#7) | Reconstruir características em 09/08 e excluir uso mensal do app contaminado pelo mês incompleto | **Manteve provisoriamente** | 14.074 perfis históricos; quatro variáveis no KMeans, novos separados por regra; correção da origem no #8 |
+| M9 | 12/12/2026 | Elegibilidade anual (#7) | Restringir análise anual à renovação na janela experimental | **Manteve** após revisão | 1.225 de 8.341 anuais elegíveis; efeito inconclusivo, não equivale a efeito zero; retirada da projeção financeira anual |
+| M10 | 12/12/2026 | LTV de margem (#7) | Estimar LTV por plano a partir de ARPU, custo de servir e churn histórico | **Manteve** como estimativa | LTV mensal R$ 246,62 e anual R$ 620,94; não representa receita ou caixa imediato |
+| M11 | 12/12/2026 | Sensibilidade financeira (#7) | Variar LTV e resgate do cupom; excluir ROI baseado apenas no contato | **Mudou** após revisão | Resgate desconhecido; a atratividade do cupom depende do custo efetivo; custos de IA e operação ainda não incluídos nessa etapa |
+| M12 | 12/12/2026 | Motor de decisão (#10) | Código: valor=uplift*ltv-custo; otimização inteira com scipy.optimize.milp | **Manteve o princípio e evoluiu no #12** | Maximizar margem incremental sob orçamento de R$ 40 mil, uma ação por cliente e opção de não contatar |
+| M13 | 12/12/2026 | Proteção orçamentária (#10) | Separar custo esperado do custo reservado, provisionando integralmente o cupom | **Manteve o princípio** | Evitar ultrapassar orçamento caso o resgate supere a hipótese; excluir ações sem valor incremental positivo |
+| M14 | 12/12/2026 | Testes automatizados (#10) | Testar orçamento zero/restrito, elegibilidade, limiar, custo alto de IA, duplicidade e escolha de intervenção | **Manteve** | Nove testes específicos do motor e 13 testes totais aprovados conforme PR; validação sintética |
+| M15 | 12/12/2026 | Cenários (#10) | Cruzar três cenários de LTV/efeito, quatro taxas de resgate e três custos de IA | **Testou 36 cenários** | Perfis sintéticos; análise de sensibilidade, não previsão validada sobre o lote real |
+| M16 | 12/12/2026 | Integração e calibração (#5) | Revisão publicada: "Modelo treinado e pipeline de pré-processamento para execução pela aplicação." | **Manteve** exportação e avaliou calibração | Solicitação de scores para 14.753 clientes; calibração de Platt avaliada pela Luisa, mantida como diagnóstico |
+| M17 | 14/12/2026 | Revisão do motor consolidado (#12) | Separar custo experimental, recuperar sensibilidade de LTV e distinguir margem vitalícia de receita | **Solicitado; pendente de avaliação** | Piloto representa R$ 5.982 de R$ 6.328,20 no cenário base; não anualizar automaticamente o efeito de 52 dias nem assumir eficácia de novos canais |
 
-Sugestões do que registrar: a conferência da receita (PR #3), a análise da campanha de agosto (PR #7), o motor do PR #10 e o deck.
+**Rastreabilidade das entregas autorais**
+
+- PR #3 — commit b45337f9aeccddf9862ea8ad6077bf51ec5c6333.
+- PR #7 — commit fccaef8000b24f6f43b42286b6b47e93b0523d0c; scripts reexecutados e resultados consistentes nas duas janelas, conforme descrição do PR.
+- PR #10 — commit 906882f8c7b8674deed2184640f88c295c20df80; motor, testes e simulador.
+- Revisões complementares: PR #5 e PR #12.
+
+**Erros e limitações da IA identificados**
+
+- A primeira versão do motor aplicava efeitos agregados por plano sem distinguir situação da renovação. O #12 evoluiu a elegibilidade e incorporou controle experimental.
+- A primeira análise financeira incluía ROI incompleto; retirado após revisão, pois custo de contato isolado não representa custo total.
+- A IA apresentou métricas de modelagem sem evidência de execução; descartadas como evidência. Prevalecem resultados reproduzíveis do repositório.
+- Os testes sintéticos não validam a população real. Taxa de resgate, transferibilidade entre canais e recorrência do efeito são hipóteses a validar.

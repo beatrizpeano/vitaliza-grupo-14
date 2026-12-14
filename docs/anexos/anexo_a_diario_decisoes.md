@@ -126,9 +126,12 @@ Decisões que mudaram:
 - **Problema:** havia três regras de decisão diferentes: a do app (PR #9), a do motor da Milena (PR #10) e a política do notebook 04. O motor do #10 dava ação a todo mensal com score ≥ 0, inclusive a quem já tinha desligado a renovação, e não tinha grupo de controle nem os tetos de canal.
 - **Alternativas:**
   - corrigir o #10 aos poucos;
-  - reescrever o motor sobre o lote e o `politica.json` (PR #12, a partir do commit da Milena);
+  - reescrever o motor sobre o lote e o `politica.json` (PR #12, a partir do commit da Milena), mantendo o que o #10 trouxe:
+    a escolha da ação de maior valor dentro do orçamento de R$ 40 mil (no #10, por otimização inteira),
+    a reserva da oferta inteira no orçamento (o cupom conta R$ 35,91 mesmo que o resgate esperado seja menor)
+    e os cenários conservadores;
   - deixar cada app com sua regra.
-- **Quem defendeu:** Beatriz propôs assumir o motor a partir do #10, e o grupo aceitou. Na revisão do #12, o Vitor mostrou que a decisão individual podia recomendar um cupom que não cabia no saldo e pediu para identificar o braço de push/e-mail sorteado no piloto. A Luisa verificou que a decisão individual divergia da alocação em 885 casos: recomendaria contato para os 611 do controle mensal e deixaria de mostrar o plano de treino para os 274 do tratamento anual. A Luisa mostrou que os 300 contatos de CS custavam R$ 5.415 dos R$ 6.328 do cenário base, pediu o custo do piloto à parte e observou que uma amostra menor poderia bastar. Beatriz manteve os 300 e separou o custo.
+- **Quem defendeu:** a Milena criou o primeiro motor (#10), com otimização dentro do orçamento, reserva integral do cupom, nove testes e 36 cenários de sensibilidade (LTV, resgate e custo de IA) em dados sintéticos. Beatriz propôs assumir o motor a partir do #10, e o grupo aceitou. Na revisão do #12, o Vitor mostrou que a decisão individual podia recomendar um cupom que não cabia no saldo e pediu para identificar o braço de push/e-mail sorteado no piloto. A Luisa verificou que a decisão individual divergia da alocação em 885 casos: recomendaria contato para os 611 do controle mensal e deixaria de mostrar o plano de treino para os 274 do tratamento anual. A Luisa mostrou que os 300 contatos de CS custavam R$ 5.415 dos R$ 6.328 do cenário base, pediu o custo do piloto à parte e observou que uma amostra menor poderia bastar. Beatriz manteve os 300 e separou o custo.
 - **Evidência que decidiu:**
   - com a nova função `recomendar`, o app e o lote concordam nos 14.753 assinantes (conferido pela Luisa), e ninguém do controle recebe contato;
   - o piloto de canal tem três braços com o mesmo score médio, de 0,20;
