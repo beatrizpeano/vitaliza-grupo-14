@@ -6,7 +6,7 @@ Não recomendamos a liberação integral dos R$ 600 mil neste momento. Propomos 
 
 A recomendação é uma proposta para deliberação do grupo e do Conselho. A superioridade financeira do Caminho B sobre o A ainda não foi demonstrada.
 
-## 2. Resultados em 12 meses
+## 2. Resultados históricos V2 em 12 meses
 
 | Implantação enxuta | Conservador | Base | Otimista |
 |---|---:|---:|---:|
@@ -82,7 +82,7 @@ As projeções originais da CFO não foram validadas para a base corrigida. O Ca
 
 Sem os custos completos do Caminho A, não é possível comparar VPL ou ROI dos dois caminhos de forma conclusiva.
 
-## 6. Playbook de intervenção
+## 6. Playbook histórico de intervenção
 
 | Persona | Base | Desafios | Teste anual | Hipótese de causa | Comunicação e teste |
 |---|---:|---:|---:|---|---|
@@ -96,7 +96,7 @@ Fonte: saidas/decisao/base_por_segmento.csv.
 
 Os drivers são hipóteses, não efeitos causais demonstrados por persona. A personalização não pode alterar a ação ou oferta autorizada pelo motor.
 
-Preservar os 611 controles mensais e 274 controles anuais sem contato. O limiar 0,179 determina elegibilidade para ofertas pagas, não para todas as intervenções.
+Na política anterior, preservar os 611 controles mensais e 274 controles anuais sem contato. O limiar 0,179 determina elegibilidade para ofertas pagas, não para todas as intervenções.
 
 ## 7. Calendário e critérios de continuidade
 
@@ -174,3 +174,41 @@ Fonte: saidas/business_case/cenarios_v4.csv.
 Planilha: docs/Vitaliza_ROI_V4.xlsx.
 
 Reprodução: python -m src.business_case_v4
+
+## 11. Consolidação V4
+
+A V4 é a política proposta para validação.
+As alocações anteriores são históricas.
+
+| Persona | Base | Churn 90d | ARPU líquido | Desafio | Teste anual |
+|---|---:|---:|---:|---:|---:|
+| Ao ar livre | 4358 | 13.26% | R$ 28.20 | 1514 | 7 |
+| Em casa | 3808 | 10.40% | R$ 28.52 | 1341 | 8 |
+| Esporádicos | 1785 | 23.47% | R$ 24.69 | 303 | 98 |
+| Adormecidos | 1765 | 27.94% | R$ 22.03 | 33 | 161 |
+| Recém-chegados | 3037 | 18.80% | R$ 29.97 | 1316 | 0 |
+
+ARPU líquido é proxy de valor, não LTV individual.
+Churn histórico de perfis equivalentes em 30/06.
+
+### Validação causal
+Poder estatístico aproximado: 93.5%.
+1.600 controles e 4.507 tratados mensais.
+Efeito esperado: 3,0375 pontos percentuais.
+Avaliação ITT após 60 dias.
+Não garante detecção do efeito conservador.
+
+### Riscos e contingências
+
+| Risco | Impacto | Contingência |
+|---|---|---|
+| Uplift conservador | -R$ 18.642 em 12 meses | Não expandir |
+| Custo fixo +R$ 500/mês | -R$ 6 mil/ano | Reduzir custo |
+| Estrutura integral | Perda superior a R$ 750 mil na V2 | Implantação faseada |
+| Contaminação do controle | Invalida inferência causal | Bloquear contatos |
+
+### Auditoria
+12 projeções reconciliadas com os fluxos mensais.
+Tolerância inferior a R$ 0,01.
+A planilha Excel requer conferência após recálculo.
+Integração com app e API real ainda requer validação.
