@@ -25,9 +25,20 @@ class MotorApp:
         self.resgate = numero(p["resgate_padrao"], maximo=D("1"))
         if bool(arquivo_decisao) != bool(arquivo_chave):
             raise ValueError("Informe juntos o Parquet de decisões e a chave local de códigos.")
-        self.decisao, self.chave = None, {}
+        self.decisao, self.chave, self.dias_renovacao = None, {}, {}
+        self.perfil_inicial = None
         if arquivo_decisao:
             self.decisao, self.chave = _carregar_lote(arquivo_decisao, arquivo_chave, perfis)
+            codigos = {uid: codigo for codigo, uid in self.chave.items()}
+            rotina = self.decisao[self.decisao["grupo"].eq("tratamento") & self.decisao["acao"].eq("desafio")]
+            if not rotina.empty:
+                self.perfil_inicial = codigos[rotina["user_id"].iloc[0]]
+            if "dias_ate_renovacao" in self.decisao:
+                self.dias_renovacao = {
+                    codigos[uid]: int(dias)
+                    for uid, dias in self.decisao[["user_id", "dias_ate_renovacao"]].itertuples(index=False, name=None)
+                    if pd.notna(dias) and 0 <= dias <= 400
+                }
 
     @property
     def operacional(self):

@@ -1,10 +1,12 @@
 """Redação opcional com Responses API. A decisão chega pronta do motor."""
 import json
 import os
+import re
 import threading
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
 from app_decisao import D, numero
 
@@ -16,6 +18,75 @@ MENSAGENS = {
     "desafio": "Que tal retomar seu ritmo com duas metas de treino nesta semana? Abra a Vitaliza e escolha uma atividade que combine com a sua rotina.",
     "cupom": "Temos uma oferta para apoiar sua volta aos treinos: 30% de desconto por três meses no plano mensal. Confira as condições no app da Vitaliza.",
 }
+
+
+DESCRICOES = {
+    "Ao ar livre": "prefere atividades ao ar livre",
+    "Em casa": "costuma treinar em casa",
+    "Esporádicos": "treina com pouca regularidade",
+    "Adormecidos": "está há algum tempo sem treinar",
+    "Recém-chegados": "está começando a usar a Vitaliza",
+}
+CONVITES = {
+    "Ao ar livre": "Que tal reservar um tempo para treinar ao ar livre?",
+    "Em casa": "Que tal encaixar um treino em casa na sua rotina?",
+    "Esporádicos": "Que tal escolher um dia da semana para se movimentar?",
+    "Adormecidos": "Que tal retomar o ritmo com uma atividade leve?",
+    "Recém-chegados": "Que tal explorar a Vitaliza e escolher um treino para começar?",
+}
+OPCOES_AMBIENTE = (
+    "VITALIZA_GENAI_SIMULADA", "VITALIZA_HABILITAR_GENAI", "OPENAI_API_KEY",
+    "VITALIZA_OPENAI_MODEL", "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M",
+    "VITALIZA_BRL_USD", "VITALIZA_MAX_CHAMADAS",
+)
+ARQUIVO_AMBIENTE = Path(__file__).resolve().parents[1] / ".env"
+VALORES = re.compile(r"R\$|\d+(?:[.,]\d+)*(?:\s*%)?", re.IGNORECASE)
+PRAZO_CUPOM = re.compile(r"\b(?:três|3)\s+meses\b", re.IGNORECASE)
+
+
+def _configuracao(arquivo):
+    valores = {}
+    if arquivo.is_file():
+        for linha in arquivo.read_text(encoding="utf-8-sig").splitlines():
+            nome, sep, valor = linha.partition("=")
+            nome, valor = nome.strip(), valor.strip()
+            if sep and nome in OPCOES_AMBIENTE:
+                if len(valor) >= 2 and valor[0] in {"'", '"'} and valor[0] == valor[-1]:
+                    valor = valor[1:-1]
+                valores[nome] = valor
+    return {nome: os.environ.get(nome, valores.get(nome)) for nome in OPCOES_AMBIENTE}
+
+
+def briefing(perfil, decisao, dias=None):
+    risco = perfil.risco
+    faixa = ("indisponível" if risco is None else "alto" if risco >= D(".50")
+             else "médio" if risco >= D(".20") else "baixo")
+    grupo = decisao.get("grupo")
+    contexto = {
+        "segmento": perfil.segmento, "descrição": DESCRICOES[perfil.segmento],
+        "plano": perfil.plano, "faixa de risco": faixa, "ação": decisao["acao"],
+        "motivo": {
+            "teste_anual": "oferta de plano de treino em teste anual",
+            "piloto_canal": "ação selecionada para piloto experimental de canal",
+        }.get(grupo, "ação elegível conforme a política e o orçamento aplicados"),
+    }
+    braco = decisao.get("braco_canal")
+    if braco in {"push_email", "whatsapp", "cs"}:
+        contexto["braço do piloto"] = braco
+    if isinstance(dias, int) and 0 <= dias <= 400:
+        contexto["dias até renovação"] = dias
+    return contexto
+
+
+def _texto_valido(texto, acao):
+    numeros = lambda s: {re.sub(r"\s", "", m) for m in VALORES.findall(s)}
+    if not texto or re.search(r"https?://|www\.", texto, re.IGNORECASE):
+        return False
+    if numeros(texto) - numeros(MENSAGENS[acao]) - ({"3"} if acao == "cupom" else set()):
+        return False
+    if acao == "cupom":
+        return "30%" in numeros(texto) and bool(PRAZO_CUPOM.search(texto)) and "plano mensal" in texto.lower()
+    return True
 
 
 @dataclass(frozen=True)
@@ -43,24 +114,25 @@ class Redator:
         self.lock = threading.Lock()
 
     @classmethod
-    def ambiente(cls):
-        if os.getenv("VITALIZA_GENAI_SIMULADA") == "1":
+    def ambiente(cls, arquivo=ARQUIVO_AMBIENTE):
+        config = _configuracao(arquivo)
+        if config["VITALIZA_GENAI_SIMULADA"] == "1":
             return RedatorSimulado()
-        chave, modelo = os.getenv("OPENAI_API_KEY"), os.getenv("VITALIZA_OPENAI_MODEL")
-        valores = [os.getenv(k) for k in (
+        chave, modelo = config["OPENAI_API_KEY"], config["VITALIZA_OPENAI_MODEL"]
+        valores = [config[k] for k in (
             "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD"
         )]
-        if os.getenv("VITALIZA_HABILITAR_GENAI") != "1" or not chave or not modelo or not all(valores):
+        if config["VITALIZA_HABILITAR_GENAI"] != "1" or not chave or not modelo or not all(valores):
             return cls()
         precos = Precos(*(numero(v, minimo=D(".000001")) for v in valores))
-        limite = int(numero(os.getenv("VITALIZA_MAX_CHAMADAS", "20"), maximo=D("1000")))
+        limite = int(numero(config["VITALIZA_MAX_CHAMADAS"] or "20", maximo=D("1000")))
         return cls(chave, modelo, precos, limite)
 
     @property
     def habilitado(self):
         return bool(self.chave and self.modelo and self.precos and self.limite > 0)
 
-    def mensagem(self, acao, segmento, usar_ia):
+    def mensagem(self, acao, segmento, usar_ia, contexto=None):
         if acao is None:
             return None
         base = {"texto": MENSAGENS[acao], "origem": "modelo de mensagem", "uso": None}
@@ -75,10 +147,12 @@ class Redator:
         instrucao = (
             "Escreva uma única mensagem curta em português brasileiro para prévia no aplicativo Vitaliza. "
             "Reescreva o texto de referência sem inventar benefícios, valores, links ou condições. "
-            "Preserve todas as condições de eventual desconto. Evite promessas e mantenha o tom respeitoso."
+            "Preserve todas as condições de eventual desconto. Evite promessas e mantenha o tom respeitoso. "
+            "Use o briefing para adaptar o exemplo, sem citar score, faixa de risco ou motivo interno ao cliente."
         )
         payload = {"model": self.modelo, "instructions": instrucao,
-                   "input": f"Segmento: {segmento}. Referência: {base['texto']}",
+                   "input": json.dumps({"briefing": contexto or {"segmento": segmento}, "referência": base["texto"]},
+                                       ensure_ascii=False),
                    "max_output_tokens": MAX_SAIDA, "store": False}
         req = urllib.request.Request(URL, data=json.dumps(payload).encode("utf-8"), method="POST",
                                      headers={"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json"})
@@ -90,11 +164,13 @@ class Redator:
             texto = " ".join(parte["text"].strip()
                             for item in data["output"] if item["type"] == "message"
                             for parte in item["content"] if parte["type"] == "output_text")
-            if not texto:
-                raise ValueError("Resposta vazia.")
             entrada, saida = data["usage"]["input_tokens"], data["usage"]["output_tokens"]
-            return {"texto": texto, "origem": "GenAI · rascunho para conferência",
-                    "uso": {"entrada": entrada, "saida": saida, "custo_brl": self.precos.valor(entrada, saida)}}
+            uso = {"entrada": entrada, "saida": saida, "custo_brl": self.precos.valor(entrada, saida)}
+            if not _texto_valido(texto, acao):
+                return {**base, "uso": uso, "briefing": contexto,
+                        "aviso": "Rascunho fora da referência. Foi usada a mensagem de referência."}
+            return {"texto": texto, "origem": "GenAI · rascunho para conferência", "uso": uso,
+                    "briefing": contexto}
         except (OSError, urllib.error.URLError, ValueError, KeyError, TypeError):
             return {**base, "aviso": "A API não retornou uma mensagem utilizável. Confira o consumo no painel da API."}
 
@@ -112,8 +188,10 @@ class RedatorSimulado(Redator):
     def __init__(self):
         super().__init__(precos=Precos(D("0"), D("0"), D("1")))
 
-    def mensagem(self, acao, segmento, usar_ia):
+    def mensagem(self, acao, segmento, usar_ia, contexto=None):
         if acao is None or not usar_ia:
             return super().mensagem(acao, segmento, usar_ia)
-        return {"texto": self.exemplos[acao], "origem": "GenAI simulada · exemplo local", "uso": None,
+        texto = " ".join(filter(None, (CONVITES.get(segmento), self.exemplos[acao])))
+        return {"texto": texto, "origem": "GenAI simulada · exemplo local", "uso": None,
+                "briefing": contexto,
                 "aviso": "Demonstração sem chamada à API. Nenhum token real foi medido."}

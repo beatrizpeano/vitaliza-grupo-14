@@ -2,7 +2,7 @@
 const el = id => document.getElementById(id);
 const form = el("cenario");
 const perfil = el("perfil");
-const dinheiro = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 4});
+const dinheiro = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 2});
 const percentual = new Intl.NumberFormat("pt-BR", {style: "percent", maximumFractionDigits: 2});
 const pontos = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 const moeda = n => n == null ? "—" : dinheiro.format(n);
@@ -72,7 +72,7 @@ function resultado(d) {
         linha.append(nome, situacao);
         if (item.uplift != null) {
             const efeito = document.createElement("small");
-            efeito.textContent = "Efeito observado: +" + pontos.format(item.uplift * 100) + " p.p.";
+            efeito.textContent = "Redução observada na saída: " + pontos.format(item.uplift * 100) + " p.p.";
             linha.append(efeito);
         }
         if (item.custo != null) {
@@ -89,7 +89,8 @@ function resultado(d) {
     const detalhe = el("detalhe-lote");
     detalhe.hidden = !lote;
     detalhe.textContent = lote ? [grupos[a.grupo], a.canal,
-        a.efeito === null ? "Efeito ainda não medido" : ""].filter(Boolean).join(" · ") : "";
+        a.uplift === null ? "Efeito ainda não medido" : "",
+        a.grupo === "piloto_canal" && a.valor < 0 ? "Custo experimental do piloto" : ""].filter(Boolean).join(" · ") : "";
     const c = d.custos;
     const dados = parametros();
     const capacidade = c?.limite_canal == null ? "" :
@@ -103,6 +104,13 @@ function resultado(d) {
     if (d.mensagem) {
         const m = d.mensagem;
         el("mensagem").textContent = m.texto;
+        el("briefing").hidden = !m.briefing;
+        const itens = Object.entries(m.briefing || {}).map(([campo, valor]) => {
+            const item = document.createElement("li");
+            item.textContent = campo + " · " + valor;
+            return item;
+        });
+        el("briefing-itens").replaceChildren(...itens);
         el("mensagem-origem").textContent = [m.origem, m.aviso, m.uso ?
             m.uso.entrada + " tokens de entrada · " + m.uso.saida + " de saída · " + moeda(m.uso.custo_brl) : ""]
             .filter(Boolean).join(" · ");
@@ -174,8 +182,12 @@ function ajustarCanal() {
 
 function listarPerfis() {
     const termo = el("filtro-perfil").value.trim().toUpperCase();
-    const anterior = perfil.value;
+    const anterior = perfil.value || (!termo && catalogo.perfil_inicial);
     const lista = catalogo.perfis.filter(p => p.codigo.includes(termo)).slice(0, 60);
+    if (!termo && anterior && !lista.some(p => p.codigo === anterior)) {
+        lista.unshift(catalogo.perfis.find(p => p.codigo === anterior));
+        lista.pop();
+    }
     perfil.replaceChildren(...lista.map(p => new Option(p.codigo + " · " + p.segmento, p.codigo)));
     if (lista.some(p => p.codigo === anterior)) perfil.value = anterior;
     if (lista.length === 0) perfil.add(new Option("Nenhum perfil encontrado", ""));

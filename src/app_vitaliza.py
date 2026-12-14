@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app_decisao import CANAL, Cenario, D, carregar_evidencias, decidir, numero
-from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator
+from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator, briefing
 from app_scores import perfis_locais
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -48,6 +48,7 @@ class Aplicacao:
             "genai_simulada": self.redator.simulado,
             "motor_compartilhado": self.motor is not None,
             "lote_operacional": bool(self.motor and self.motor.operacional),
+            "perfil_inicial": self.motor.perfil_inicial if self.motor else None,
             "canais": [{"codigo": k, "limite": limite, "nome": nome}
                        for k, (_, limite, nome) in self.canais.items()],
             "orcamento_maximo": self.orcamento, "volume_maximo": self.volume_maximo,
@@ -66,7 +67,7 @@ class Aplicacao:
         if self.motor and self.motor.operacional:
             decisao = self.motor.avaliar(perfil, saldo=None, resgate=None, custo_adicional=None)
             return {"decisao": decisao, "custos": None,
-                    "mensagem": self.redator.mensagem(decisao["acao"], perfil.segmento, gerar and usar_ia)}
+                    "mensagem": self.mensagem(perfil, decisao, gerar and usar_ia)}
         canal = dados.get("canal")
         if not isinstance(canal, str) or canal not in self.canais:
             raise ValueError("Selecione um perfil e um canal válidos.")
@@ -86,7 +87,7 @@ class Aplicacao:
                                          custo_ia + cenario.infraestrutura_mes / volume)
         else:
             decisao = decidir(perfil, cenario, self.ltv, self.efeitos)
-        mensagem = self.redator.mensagem(decisao["acao"], perfil.segmento, gerar and usar_ia)
+        mensagem = self.mensagem(perfil, decisao, gerar and usar_ia)
         return {
             "decisao": decisao, "mensagem": mensagem,
             "custos": {"ia": custo_ia if self.redator.habilitado else None,
@@ -95,6 +96,13 @@ class Aplicacao:
                        "infra_por_mensagem": cenario.infraestrutura_mes / volume,
                        "limite_canal": limite, "custo_canal": custo_canal},
         }
+
+    def mensagem(self, perfil, decisao, gerar):
+        contexto = None
+        if gerar and decisao["acao"]:
+            dias = self.motor.dias_renovacao.get(perfil.codigo) if self.motor else None
+            contexto = briefing(perfil, decisao, dias)
+        return self.redator.mensagem(decisao["acao"], perfil.segmento, gerar, contexto)
 
 
 def inteiro(v, minimo, maximo):

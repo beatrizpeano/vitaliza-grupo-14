@@ -1,3 +1,4 @@
+from dataclasses import replace
 import io
 import os
 import json
@@ -252,6 +253,49 @@ class RedatorTest(unittest.TestCase):
             self.assertNotEqual(mensagem["texto"], app.avaliar(cenario)["mensagem"]["texto"])
             self.assertIsNone(app.avaliar({**cenario, "perfil": "DEMO-02"}, gerar=True)["mensagem"])
             abrir.assert_not_called()
+
+    def test_briefing_muda_e_resposta_com_oferta_inventada_cai_na_referencia(self):
+        entradas = []
+
+        def fake(req, timeout):
+            entradas.append(json.loads(json.loads(req.data)["input"]))
+            return io.BytesIO(json.dumps({
+                "status": "completed",
+                "output": [{"type": "message", "content": [
+                    {"type": "output_text", "text": "Ganhe 50% de desconto por três meses no plano mensal."}
+                ]}],
+                "usage": {"input_tokens": 60, "output_tokens": 10},
+            }).encode())
+
+        gen = Redator("fake", "simulado", PRECO, 3, fake)
+        p1 = DEMO[0]
+        p2 = replace(p1, codigo="DEMO-05", segmento="Em casa", risco=D(".45"), limiar=D(".30"))
+        app = Aplicacao([p1, p2], EVIDENCIA, gen)
+        for perfil in (p1, p2):
+            dados = {"perfil": perfil.codigo, "canal": "whatsapp", "genai": True, "resgate": 10}
+            msg = app.avaliar(dados, gerar=True)["mensagem"]
+            self.assertEqual(msg["origem"], "modelo de mensagem")
+            self.assertIn("30% de desconto por três meses no plano mensal", msg["texto"])
+            self.assertIsNotNone(msg["uso"])
+        self.assertNotEqual(entradas[0]["briefing"], entradas[1]["briefing"])
+        self.assertEqual([e["briefing"]["faixa de risco"] for e in entradas], ["alto", "médio"])
+        for entrada in entradas:
+            self.assertNotIn("DEMO-", json.dumps(entrada))
+            self.assertNotIn("0.78", json.dumps(entrada))
+
+    def test_configuracao_local_e_precedencia_da_simulacao(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arq = Path(tmp) / ".env"
+            arq.write_text("GITHUB_TOKEN=ignorar\nVITALIZA_HABILITAR_GENAI=1\n"
+                           "OPENAI_API_KEY='teste'\nVITALIZA_OPENAI_MODEL=exemplo\n"
+                           "VITALIZA_USD_INPUT_1M=1\nVITALIZA_USD_OUTPUT_1M=2\nVITALIZA_BRL_USD=5\n",
+                           encoding="utf-8")
+            with patch.dict(os.environ, {}, clear=True):
+                self.assertTrue(Redator.ambiente(arq).habilitado)
+            with patch.dict(os.environ, {"VITALIZA_GENAI_SIMULADA": "1"}, clear=True):
+                redator = Redator.ambiente(arq)
+                self.assertTrue(redator.simulado)
+                self.assertEqual(redator.chave, "")
 
     def test_resposta_e_custo_medidos_sem_api_real(self):
         def fake(req, timeout):

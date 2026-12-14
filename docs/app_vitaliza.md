@@ -33,13 +33,13 @@ No PowerShell, antes de iniciar o app, configure:
 $env:VITALIZA_GENAI_SIMULADA = '1'
 ```
 
-Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha ação. Na simulação individual, selecione **Demonstrar a GenAI simulada** no cenário e avalie antes de gerar. A tela mostra um exemplo local rotulado como simulado. O modo usa zero chamadas à API, não mede tokens reais e tem prioridade sobre a configuração de uma conta real. Os grupos de controle ficam sem mensagem.
+Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha ação. Na simulação individual, selecione **Demonstrar a GenAI simulada** no cenário e avalie antes de gerar. A tela mostra um exemplo local rotulado como simulado e permite abrir o contexto usado. O briefing traz segmento, descrição, plano, faixa de risco, ação e motivo. Inclui dias até renovação quando a informação está no lote. O modo usa zero chamadas à API, não mede tokens reais e tem prioridade sobre a configuração de uma conta real. Os grupos de controle ficam sem mensagem.
 
 ## Ativar a API real opcional
 
-Configure no ambiente do processo `VITALIZA_HABILITAR_GENAI=1`, `OPENAI_API_KEY`, `VITALIZA_OPENAI_MODEL`, `VITALIZA_USD_INPUT_1M`, `VITALIZA_USD_OUTPUT_1M` e `VITALIZA_BRL_USD`. Use as tarifas vigentes do [provedor](https://openai.com/api/pricing/) para o modelo escolhido e o câmbio do cenário. O app calcula BRL por mensagem com 400 tokens de entrada estimados e um limite de 180 tokens de saída. A estimativa mensal multiplica o custo pelo volume. Uma resposta concluída mostra o consumo informado pela API.
+Use [.env.exemplo](../.env.exemplo) como referência para acrescentar as variáveis ao seu `.env` local. As variáveis do processo têm precedência. Ative a API com `VITALIZA_HABILITAR_GENAI=1` e desative o modo simulado. Use as tarifas vigentes do [provedor](https://openai.com/api/pricing/) para o modelo escolhido e o câmbio do cenário. O app calcula BRL por mensagem com 400 tokens de entrada estimados e um limite de 180 tokens de saída. A estimativa mensal multiplica o custo pelo volume. Uma resposta concluída mostra o consumo informado pela API.
 
-O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. O pedido inclui o segmento e a mensagem de referência, com `store=false`. O servidor limita chamadas por processo com `VITALIZA_MAX_CHAMADAS` (20 por padrão quando ativado). Em caso de timeout, configuração ausente ou resposta inutilizável, exibe o texto de referência. O limite por processo é para a demonstração. Projeções de infraestrutura compartilhada e controle de gasto da API exigem valores e limites reais.
+O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. O pedido usa o briefing e a mensagem de referência, com `store=false`. O contexto usa faixas de risco e campos conhecidos, sem enviar o identificador, o código do caso ou o score bruto. O app usa a mensagem de referência se a resposta acrescentar números, links ou perder condições essenciais do cupom. O servidor limita chamadas por processo com `VITALIZA_MAX_CHAMADAS` (20 por padrão quando ativado). Em caso de timeout, configuração ausente ou resposta inutilizável, exibe o texto de referência. O limite por processo é para a demonstração. Projeções de infraestrutura compartilhada e controle de gasto da API exigem valores e limites reais.
 
 ## Entrega
 
