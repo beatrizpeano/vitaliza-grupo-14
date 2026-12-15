@@ -39,7 +39,7 @@ Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha aç�
 
 No projeto do Vitaliza no Google AI Studio, confira se o faturamento está desativado. Acrescente `GEMINI_API_KEY` ao `.env` local e configure `VITALIZA_GENAI_PROVEDOR=gemini`, `VITALIZA_HABILITAR_GENAI=1` e `VITALIZA_GENAI_SIMULADA=0`. Inicie o app sem `VITALIZA_SCORES_FILE`, `--decisao` ou `--chave`. O provedor usa o Gemini 3.1 Flash-Lite. Com dados do lote, o app volta ao modo simulado para que apenas os perfis fictícios sejam enviados ao Gemini.
 
-Marque a opção de GenAI no cenário e use **Gerar rascunho com GenAI** em dois perfis com ação. Registre o texto, o modelo e os tokens exibidos, incluindo o raciocínio na contagem de saída. O custo exibido é R$ 0 para o cenário da cota gratuita e deve ser conferido no projeto do Google AI Studio. Para a projeção paga, use os tokens medidos com as [tarifas vigentes do Gemini](https://ai.google.dev/gemini-api/docs/pricing) e o câmbio do cenário.
+Marque a opção de GenAI no cenário e use **Gerar rascunho com GenAI** no perfil fictício **DEMO-01** com o canal WhatsApp. Registre o texto, o modelo e os tokens exibidos, incluindo o raciocínio na contagem de saída. O custo exibido é R$ 0 para o cenário da cota gratuita e deve ser conferido no projeto do Google AI Studio. Para a projeção paga, use os tokens medidos com as [tarifas vigentes do Gemini](https://ai.google.dev/gemini-api/docs/pricing) e o câmbio do cenário.
 
 ## Ativar a API da OpenAI, se necessário
 
@@ -50,4 +50,6 @@ O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. 
 ## Entrega
 
 - [Slide 6 — Riscos e contingências](slide-6-riscos.md).
-- Entrega do case: lote real de 14.753 assinantes e demonstração da GenAI com exemplos locais. Uma chamada à API real e a medição do custo por tokens ficam para uma validação posterior.
+- **Consulta com dados do case.** Em 15/12/2026, o app carregou os 14.753 perfis pseudonimizados do corte de 30/09 e as decisões registradas pelo motor. O `CASO-04954` retornou a ação `desafio`. O app consome os scores que o XGBoost gera antes da abertura, conforme os comandos deste guia.
+- **Chamada real ao Gemini.** Em 15/12/2026, o app gerou um rascunho para o perfil fictício `DEMO-01` com `gemini-3.1-flash-lite`. O contexto enviado incluiu o segmento Esporádicos, plano mensal, faixa de risco alta e ação Desafio de treino. A API informou **182 tokens de entrada e 32 de saída**. O app exibiu **R$ 0,00** no cenário de cota gratuita. Para projeções de produção, aplique a tarifa vigente ao consumo medido.
+- **Rascunho exibido.** “Que tal retomar seu ritmo com duas metas de treino nesta semana? Acesse o app Vitaliza e escolha a atividade que melhor se adapta à sua rotina.” Nenhum contato foi enviado.
