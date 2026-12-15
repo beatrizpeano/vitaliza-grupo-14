@@ -53,7 +53,7 @@ class MotorTest(unittest.TestCase):
             self.assertLessEqual(d["canal"].eq("cs").sum(), md.TETO["cs"])
 
     def test_cupom_fica_com_maior_score_quando_falta_orcamento(self):
-        d = md.alocar(self.lote, self.otimista, orcamento=20000)
+        d = md.alocar(self.lote, self.otimista, orcamento=10000)
         pagos = d[d["elegivel_oferta_paga"] & d["grupo"].isin(["tratamento", "piloto_canal"])]
         self.assertGreater(pagos["acao"].eq("cupom").sum(), 0)
         self.assertGreater(pagos["acao"].eq("desafio").sum(), 0)
@@ -63,7 +63,7 @@ class MotorTest(unittest.TestCase):
     def test_controle_sorteado_sem_contato(self):
         d = md.alocar(self.lote, self.base)
         ctl = d[d["grupo"].eq("controle")]
-        self.assertAlmostEqual(len(ctl) / self.lote["elegivel_acao"].sum(), 0.10, delta=0.01)
+        self.assertAlmostEqual(len(ctl), md.CONTROLE_MENSAL, delta=1)
         self.assertTrue(ctl["acao"].eq("nao_contatar").all())
         self.assertEqual(ctl["custo_esperado"].sum(), 0)
 
@@ -79,7 +79,7 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(md.decidir_cliente(cli, self.otimista)["acao"], "cupom")
 
     def test_cliente_e_lote_concordam_sem_aperto_de_orcamento(self):
-        d = md.alocar(self.lote, self.base, frac_controle=0, teto={"whatsapp": 0, "cs": 0})
+        d = md.alocar(self.lote, self.base, n_controle=0)
         mensal = d[d["plano"].eq("mensal")]
         esperado = [md.decidir_cliente(c, self.base)["acao"] for c in mensal.to_dict("records")]
         self.assertEqual(mensal["acao"].tolist(), esperado)
@@ -92,7 +92,7 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(md.decidir_cliente(cli, self.otimista, saldo=0.03)["acao"], "nao_contatar")
 
     def test_paridade_com_saldo_apertado_sem_piloto(self):
-        d = md.alocar(self.lote, self.otimista, orcamento=20000, frac_controle=0, teto={"whatsapp": 0, "cs": 0})
+        d = md.alocar(self.lote, self.otimista, orcamento=20000, n_controle=0)
         mensal = d[d["plano"].eq("mensal")]
         self.assertGreater(mensal["motivo"].eq("cupom sem orçamento: desafio").sum(), 0)
         for c in mensal.to_dict("records"):
@@ -101,7 +101,7 @@ class MotorTest(unittest.TestCase):
             self.assertAlmostEqual(r["reserva"], c["reserva"])
 
     def test_recomendar_segue_o_lote_com_controle_e_piloto(self):
-        d = md.alocar(self.lote, self.otimista, orcamento=20000)
+        d = md.alocar(self.lote, self.otimista, orcamento=20000, teto=md.TETO)
         for c in d.to_dict("records"):
             r = md.recomendar(c, self.otimista, decisao=d)
             self.assertEqual((r["grupo"], r["braco_canal"], r["acao"], r["canal"]), (c["grupo"], c["braco_canal"], c["acao"], c["canal"]))
@@ -115,7 +115,7 @@ class MotorTest(unittest.TestCase):
         self.assertEqual((r["origem"], r["grupo"], r["acao"]), ("avaliacao", "fora_do_lote", "desafio"))
 
     def test_piloto_marca_os_tres_bracos(self):
-        d = md.alocar(lote(n_mensal=5000), self.base)      # tratados suficientes para a piscina inteira
+        d = md.alocar(lote(n_mensal=7000), self.base, teto=md.TETO)   # tratados suficientes para a piscina inteira
         piloto = d[d["grupo"].eq("piloto_canal")]
         self.assertEqual(len(piloto), 2 * sum(md.TETO.values()))
         self.assertEqual(piloto["braco_canal"].value_counts().to_dict(), {"push_email": 1800, "whatsapp": 1500, "cs": 300})
@@ -124,6 +124,28 @@ class MotorTest(unittest.TestCase):
         k = md.resumir(d, self.base)
         self.assertAlmostEqual(k["custo_piloto_canal"], 300 * 17.99 + 1500 * 0.39)
         self.assertAlmostEqual(k["valor_liquido_sem_piloto"] - k["valor_liquido"], k["custo_piloto_canal"])
+
+    def test_piloto_de_canais_adiado_por_padrao(self):
+        d = md.alocar(self.lote, self.base)
+        self.assertFalse(d["grupo"].eq("piloto_canal").any())
+        self.assertTrue(d.loc[d["acao"].ne("nao_contatar"), "canal"].eq("push_email").all())
+
+    def test_controle_tem_poder_para_o_efeito_esperado(self):
+        efeito = POLITICA["efeito_central"]["desafio"] * md.TRANSFERENCIA
+        self.assertEqual(md.tamanho_amostra(md.SAIDA_CONTROLE, 0.0405 * 0.75), 1552)
+        self.assertGreaterEqual(md.CONTROLE_MENSAL, md.tamanho_amostra(md.SAIDA_CONTROLE, efeito))
+
+    def test_poder_com_bracos_desiguais(self):
+        efeito = 0.0405 * 0.75
+        n = md.tamanho_amostra(md.SAIDA_CONTROLE, efeito)
+        self.assertAlmostEqual(md.poder(n, n, md.SAIDA_CONTROLE, efeito), 0.80, delta=0.01)
+        # tratado maior que o controle só aumenta o poder; os dois braços acima do mínimo
+        self.assertGreater(md.poder(4507, 1600, md.SAIDA_CONTROLE, efeito), md.poder(n, n, md.SAIDA_CONTROLE, efeito))
+        self.assertEqual(md.poder(0, 1600, md.SAIDA_CONTROLE, efeito), 0.0)
+        k = md.resumir(md.alocar(self.lote, self.base), self.base)
+        self.assertIn("margem_incremental_estimada", k)
+        self.assertNotIn("receita_preservada", k)
+        self.assertTrue(0 <= k["poder_teste"] <= 1)
 
     def test_custo_de_contato_diferente_do_enunciado_falha(self):
         with self.assertRaises(ValueError):
