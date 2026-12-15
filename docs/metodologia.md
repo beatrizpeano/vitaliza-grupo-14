@@ -68,6 +68,20 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 
 **Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido, e o piloto de canais ficou para depois do teste da ação. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
 
+## Extração de texto com IA
+
+[`src/extracao_tickets.py`](../src/extracao_tickets.py) responde ao objetivo 5 do enunciado ("medir o valor de texto e imagem") com a primeira mensagem dos chamados de suporte (`tickets_suporte.csv`, `texto_cliente`): 4.422 chamados de 3.989 assinantes, mas só **301 textos distintos** depois de normalizar caixa e espaços, porque as mensagens se repetem com pequenas variações de digitação.
+
+**Esquema combinado antes.** Três campos, cada um com uma lista fechada de valores: `motivo` (cobrança, técnico, conta, conteúdo, preço e plano, cancelamento, outro), `intencao_cancelar` (sim, não) e `tom` (negativo, neutro). A definição de cada valor vai no prompt, e a resposta é JSON validado contra o esquema: um id a menos ou um valor fora da lista recusa a chamada.
+
+**Por que extrair, se o atendente já classifica.** A `categoria_atendente` é ruidosa: há chamados registrados como "cancelamento" que falam de cobrança duplicada, de GPS ou de aulas repetidas. A extração lê o que o cliente escreveu, e o script mede a concordância das duas classificações.
+
+**Conferência.** 100 dos 301 textos distintos, sorteados na proporção da categoria do atendente (semente 42), são rotulados à mão pelo grupo em `dados/processados/extracao/rotulagem_tickets.csv`, sem ver a categoria do atendente. O acerto é medido campo a campo. O custo vem dos tokens informados pela API, por texto distinto, por assinante com chamado e por ativo.
+
+**Valor para a previsão.** As variáveis entram no XGBoost do notebook 04 (mesmas coortes, parâmetros e separação no tempo), contadas nos chamados dos 90 dias até o fim do dia de cada corte: chamados por motivo extraído, se pediu para cancelar e quantos tiveram tom negativo. A comparação é a AUC no teste de julho com e sem essas variáveis, no total e entre os de renovação ligada.
+
+**Limites.** `pesquisa_saida.csv` é respondida depois da saída e não entra no modelo. Posts, questionário de entrada e mapas de calor ficam fora desta primeira rodada.
+
 ## Entregas
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.

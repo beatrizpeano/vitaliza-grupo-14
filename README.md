@@ -33,12 +33,14 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/graficos.py](src/graficos.py) | Funções de visualização. |
 | [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
 | [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
+| [src/extracao_tickets.py](src/extracao_tickets.py) | Extração com IA generativa (Gemini) dos chamados de suporte: amostra rotulada à mão, acerto, custo e modelo com e sem as variáveis extraídas. |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
 | [saidas/segmentacao/](saidas/segmentacao/) | Perfis, indicadores e gráficos dos segmentos. |
 | [saidas/modelo/](saidas/modelo/) | Modelo de saída: métricas, efeitos da campanha, política e clientes (`resumo_modelo.json`), modelo e pré-processamento salvos, gráficos. |
 | [saidas/decisao/](saidas/decisao/) | Cenários do motor de decisão (conservador, base e otimista) e resumos agregados, sem dados individuais. |
+| `saidas/extracao/` | Acerto da extração contra os rótulos à mão, custo, concordância com o atendente e comparação de modelos (gerada depois da rotulagem e da chamada à API). |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
