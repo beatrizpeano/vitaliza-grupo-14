@@ -1,61 +1,101 @@
 import unittest
-from dataclasses import replace
-from src.business_case import Scenario, simulate
+from src.business_case import load_inputs, simulate
 
 class BusinessCaseTests(unittest.TestCase):
+
     def setUp(self):
-        self.s = Scenario("test")
+        scenarios, self.ltv = load_inputs()
+        self.row = dict(scenarios["base"])
+        self.row["elegiveis_acao"] = 4507
+        self.row["retidos_estimados"] = 4507 * .0405
 
-    def test_no_early_margin(self):
-        rows, _ = simulate(self.s)
-        self.assertTrue(all(r["margin"] == 0 for r in rows[:6]))
-        self.assertGreater(rows[6]["margin"], 0)
+    def run_model(self, **kwargs):
+        params = dict(initial=15000, fixed=1000)
+        params.update(kwargs)
+        return simulate(self.row, self.ltv, **params)
 
-    def test_cash_reconciles(self):
-        rows, v = simulate(self.s)
-        self.assertAlmostEqual(sum(r["net"] for r in rows), v["net"])
-        self.assertAlmostEqual(rows[-1]["cumulative"], v["net"])
-
-    def test_no_double_count(self):
-        rows, _ = simulate(replace(self.s, refresh=0))
-        self.assertLessEqual(sum(r["contacts"] for r in rows),
-                             self.s.eligible_pool)
-
-    def test_zero_effect(self):
-        _, v = simulate(replace(self.s, transfer=0))
-        self.assertEqual(v["benefit"], 0)
-        self.assertEqual(v["roi"], -1)
-
-    def test_discount(self):
-        _, v = simulate(replace(self.s, annual_discount=0))
-        self.assertAlmostEqual(v["npv"], v["net"])
+    def test_base_reconciliation(self):
+        r, _ = self.run_model()
+        self.assertAlmostEqual(r["resultado"], 1136.87, places=1)
 
     def test_budget(self):
-        with self.assertRaises(ValueError):
-            simulate(replace(self.s, reserve=40001))
+        _, flows = self.run_model(months=36)
+        self.assertTrue(all(
+            r["reserva_crm"] <= 40000 for r in flows
+        ))
 
-    def test_initial_cap(self):
-        _, v = simulate(replace(self.s, reserve=39975.87))
-        self.assertLessEqual(v["committed_initial"], 600000.01)
+    def test_maturation(self):
+        _, flows = self.run_model()
+        self.assertEqual(flows[4]["retidos_maturados"], 0)
+        self.assertGreater(flows[5]["retidos_maturados"], 0)
 
-    def test_survival(self):
-        rows, _ = simulate(replace(self.s, waves=1))
-        self.assertAlmostEqual(rows[7]["active"],
-                               rows[6]["active"]*(1-self.s.churn))
+    def test_zero_effect(self):
+        r, _ = self.run_model(transfer=0)
+        self.assertEqual(r["margem"], 0)
+
+    def test_no_refresh(self):
+        _, flows = self.run_model(months=36, refresh=0)
+        self.assertLessEqual(
+            sum(r["contatos_mensais"] for r in flows),
+            float(self.row["elegiveis_acao"])
+        )
+
+    def test_pilot_once(self):
+        a, _ = self.run_model(pilot_once=True)
+        b, _ = self.run_model(pilot_once=False)
+        self.assertEqual(a["custo"], b["custo"])
+
+    def test_break_even(self):
+        a, _ = self.run_model()
+        b, _ = self.run_model(
+            fixed=a["custo_fixo_maximo"]
+        )
+        self.assertAlmostEqual(b["resultado"], 0, places=5)
 
     def test_invalid(self):
         with self.assertRaises(ValueError):
-            simulate(replace(self.s, churn=1.1))
+            self.run_model(transfer=1.1)
 
-    def test_payback_positive(self):
-        _, v = simulate(replace(self.s, fixed_initial=100,
-            infra=0, extra_monthly=0, campaign_cost=0,
-            reserve=0, waves=1))
-        self.assertEqual(v["payback"], 6)
+    def test_matured_vs_predicted(self):
+        r, _ = self.run_model()
+        self.assertLess(
+            r["retidos_maturados"],
+            r["retidos_previstos"]
+        )
 
-    def test_no_payback(self):
-        _, v = simulate(self.s)
-        self.assertIsNone(v["payback"])
 
-if __name__ == "__main__":
-    unittest.main()
+import unittest
+
+from src.business_case import churn_equivalente
+from src.motor_decisao import tamanho_amostra
+
+
+class TestMetodologia(unittest.TestCase):
+
+    def test_amostra_central(self):
+        self.assertEqual(
+            tamanho_amostra(.1167988464, .0405),
+            834
+        )
+
+    def test_amostra_transferencia(self):
+        self.assertEqual(
+            tamanho_amostra(.1167988464, .0405*.75),
+            1552
+        )
+
+    def test_efeito_menor_exige_amostra_maior(self):
+        self.assertGreater(
+            tamanho_amostra(.1167988464, .0126),
+            tamanho_amostra(.1167988464, .0405)
+        )
+
+    def test_churn_sem_intervencao(self):
+        self.assertAlmostEqual(
+            churn_equivalente(0), .066
+        )
+
+    def test_churn_com_intervencao(self):
+        self.assertLess(
+            churn_equivalente(100), .066
+        )
