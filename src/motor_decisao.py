@@ -14,10 +14,10 @@ Regras:
 - anual: efeito inconclusivo; os de maior risco entram num teste sorteado de oferta sem custo (plano de treino);
 - valor esperado = efeito × LTV − custo esperado (canal + IA + oferta × resgate); vale a ação de maior valor positivo;
 - o orçamento reserva a oferta inteira; quando falta, o cupom fica com os de maior score;
-- canal padrão push e e-mail, onde o efeito foi medido; entre os tratados de maior score, um piloto sorteia três braços
-  (CS e WhatsApp nos tetos do enunciado; o resto da piscina fica em push e e-mail, como comparação);
-  a alocação do piloto é experimental, não a de maior valor;
-- um grupo de controle sorteado entre os elegíveis fica sem contato, para medir o uplift real.
+- canal padrão push e e-mail, onde o efeito foi medido. O piloto de canais (CS e WhatsApp sorteados entre os tratados
+  de maior score, contra push e e-mail) está adiado: alocar(teto=TETO) o liga, nos tetos do enunciado;
+- um grupo de controle sorteado de 1.600 elegíveis fica sem contato, para medir o uplift real com poder de 80%
+  (tamanho_amostra: o efeito esperado de 3,04 p.p. pede cerca de 1.550 por braço).
 
 Uso, na raiz do projeto, depois de src/modelo_saida.py: python src/motor_decisao.py
 """
@@ -38,6 +38,10 @@ TETO = {"whatsapp": 1500, "cs": 300}
 ORCAMENTO = 40000.0          # por mês, já com descontos e IA
 CUSTO_IA = 0.05              # por mensagem gerada; premissa até o app medir os tokens
 LIMIAR_TESTE_ANUAL = 0.40    # anuais a partir desse score entram no teste de oferta sem custo (548 em 30/09)
+SAIDA_CONTROLE = 0.1168      # campanha de agosto: saída no controle dos mensais com renovação ligada (11,7%)
+TRANSFERENCIA = 0.75         # parte do efeito medido que se espera repetir fora da campanha (premissa do grupo)
+CONTROLE_MENSAL = 1600       # elegíveis no controle; ver tamanho_amostra
+PILOTO_CANAL = {"whatsapp": 0, "cs": 0}   # piloto de canais adiado; com TETO, volta nos tetos do enunciado
 COLUNAS_DECISAO = ["grupo", "braco_canal", "acao", "canal", "efeito", "custo_esperado", "reserva", "valor", "motivo"]
 
 
@@ -112,11 +116,19 @@ def recomendar(cliente, p, decisao=None, saldo=None):
     return {**decidir_cliente(cliente, p, saldo=saldo), "grupo": "fora_do_lote", "braco_canal": "", "origem": "avaliacao"}
 
 
+def tamanho_amostra(p0, efeito, z_alfa=1.959964, z_poder=0.841621):
+    """Pessoas por braço para detectar uma queda de `efeito` na saída `p0` (bilateral 5%, poder 80%)."""
+    p1 = p0 - efeito
+    media = (p0 + p1) / 2
+    return int(np.ceil(((z_alfa * np.sqrt(2 * media * (1 - media)) + z_poder * np.sqrt(p0 * (1 - p0) + p1 * (1 - p1)))
+                        / efeito) ** 2))
+
+
 def _sortear(idx, n, rng):
     return pd.Index(rng.choice(np.asarray(idx), size=min(n, len(idx)), replace=False)) if n > 0 else pd.Index([])
 
 
-def alocar(lote, p, orcamento=ORCAMENTO, frac_controle=0.10, teto=TETO, semente=42):
+def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO_CANAL, semente=42):
     """Decide o lote inteiro dentro do orçamento e dos tetos de canal. Devolve uma linha por assinante."""
     rng = np.random.default_rng(semente)
     d = lote.rename(columns={"motivo": "motivo_lote"})
@@ -126,9 +138,11 @@ def alocar(lote, p, orcamento=ORCAMENTO, frac_controle=0.10, teto=TETO, semente=
     d["grupo"] = np.where(d["acao"].eq("nao_contatar"), "fora", "tratamento")
     d["braco_canal"] = ""
 
-    # 1. controle sorteado entre os elegíveis, separado por elegibilidade à oferta paga
-    for paga, g in d[d["elegivel_acao"]].groupby("elegivel_oferta_paga"):
-        ctl = _sortear(g.index, int(round(len(g) * frac_controle)), rng)
+    # 1. controle sorteado entre os elegíveis, proporcional à elegibilidade à oferta paga
+    elegiveis = d[d["elegivel_acao"]]
+    n_controle = min(n_controle, len(elegiveis))
+    for paga, g in elegiveis.groupby("elegivel_oferta_paga"):
+        ctl = _sortear(g.index, int(round(n_controle * len(g) / len(elegiveis))), rng)
         d.loc[ctl, ["grupo", "acao", "canal", "motivo"]] = ["controle", "nao_contatar", "nenhum", "controle sorteado (sem contato)"]
         d.loc[ctl, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
@@ -236,11 +250,18 @@ def main():
                                                           reserva=("reserva", "sum"), retidos_estimados=("efeito", "sum"))
          .round(2).to_csv(SAIDA / "resumo_base.csv"))
     (base.groupby(["segmento", "acao"]).size().unstack(fill_value=0).to_csv(SAIDA / "base_por_segmento.csv"))
-    # braços do piloto de canal: mesma faixa de score, sorteados; a comparação entre canais usa só estas linhas
-    (base[base["grupo"].eq("piloto_canal")].groupby("braco_canal")
-         .agg(assinantes=("user_id", "size"), score_medio=("score_churn", "mean"), score_min=("score_churn", "min"),
-              cupons=("acao", lambda s: int(s.eq("cupom").sum())), custo_esperado=("custo_esperado", "sum"))
-         .round(4).to_csv(SAIDA / "piloto_canal.csv"))
+    # braços do piloto de canal, quando ligado: mesma faixa de score, sorteados
+    piloto = base[base["grupo"].eq("piloto_canal")]
+    if len(piloto):
+        (piloto.groupby("braco_canal")
+             .agg(assinantes=("user_id", "size"), score_medio=("score_churn", "mean"), score_min=("score_churn", "min"),
+                  cupons=("acao", lambda s: int(s.eq("cupom").sum())), custo_esperado=("custo_esperado", "sum"))
+             .round(4).to_csv(SAIDA / "piloto_canal.csv"))
+    else:
+        (SAIDA / "piloto_canal.csv").unlink(missing_ok=True)
+    efeito = politica["efeito_central"]["desafio"] * TRANSFERENCIA
+    print(f"controle mensal: {int(base['grupo'].eq('controle').sum()):,} | por braço para 80% de poder "
+          f"({efeito:.2%} de queda): {tamanho_amostra(SAIDA_CONTROLE, efeito):,}".replace(",", "."))
     base.to_parquet(PROC / "decisao_corte_2026-09-30.parquet")      # com user_id: fora do git
     print(tab.T.to_string())
     print("gravado:", sorted(x.name for x in SAIDA.iterdir()), "e dados/processados/decisao_corte_2026-09-30.parquet")
