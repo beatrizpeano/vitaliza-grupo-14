@@ -135,6 +135,18 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(md.tamanho_amostra(md.SAIDA_CONTROLE, 0.0405 * 0.75), 1552)
         self.assertGreaterEqual(md.CONTROLE_MENSAL, md.tamanho_amostra(md.SAIDA_CONTROLE, efeito))
 
+    def test_poder_com_bracos_desiguais(self):
+        efeito = 0.0405 * 0.75
+        n = md.tamanho_amostra(md.SAIDA_CONTROLE, efeito)
+        self.assertAlmostEqual(md.poder(n, n, md.SAIDA_CONTROLE, efeito), 0.80, delta=0.01)
+        # tratado maior que o controle só aumenta o poder; os dois braços acima do mínimo
+        self.assertGreater(md.poder(4507, 1600, md.SAIDA_CONTROLE, efeito), md.poder(n, n, md.SAIDA_CONTROLE, efeito))
+        self.assertEqual(md.poder(0, 1600, md.SAIDA_CONTROLE, efeito), 0.0)
+        k = md.resumir(md.alocar(self.lote, self.base), self.base)
+        self.assertIn("margem_incremental_estimada", k)
+        self.assertNotIn("receita_preservada", k)
+        self.assertTrue(0 <= k["poder_teste"] <= 1)
+
     def test_custo_de_contato_diferente_do_enunciado_falha(self):
         with self.assertRaises(ValueError):
             md.premissas({**POLITICA, "custo_contato": 0.40}, "central")

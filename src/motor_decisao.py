@@ -23,6 +23,7 @@ Uso, na raiz do projeto, depois de src/modelo_saida.py: python src/motor_decisao
 """
 import json
 from dataclasses import dataclass
+from math import erf
 from pathlib import Path
 
 import numpy as np
@@ -124,6 +125,15 @@ def tamanho_amostra(p0, efeito, z_alfa=1.959964, z_poder=0.841621):
                         / efeito) ** 2))
 
 
+def poder(n_tratado, n_controle, p0, efeito, z_alfa=1.959964):
+    """Poder do teste (bilateral 5%) para uma queda de `efeito` na saída `p0`, com braços de tamanhos diferentes."""
+    if min(n_tratado, n_controle) == 0 or efeito <= 0:
+        return 0.0
+    p1 = p0 - efeito
+    z = efeito / np.sqrt(p0 * (1 - p0) / n_controle + p1 * (1 - p1) / n_tratado) - z_alfa
+    return float(0.5 * (1 + erf(z / np.sqrt(2))))
+
+
 def _sortear(idx, n, rng):
     return pd.Index(rng.choice(np.asarray(idx), size=min(n, len(idx)), replace=False)) if n > 0 else pd.Index([])
 
@@ -195,6 +205,9 @@ def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO
 def resumir(dec, p):
     """KPIs de um cenário: contatos, custo, retidos estimados, valor líquido e retorno.
 
+    margem_incremental_estimada = retidos estimados × LTV de margem do mensal: potencial de margem, não receita nem caixa.
+    poder_teste = poder de detectar, entre os mensais tratados e o controle mensal, o efeito do desafio no cenário
+    × TRANSFERENCIA, com a saída do controle da campanha.
     custo_piloto_canal = quanto WhatsApp e CS custam a mais do que push e e-mail para as mesmas pessoas (o custo de aprender);
     como os braços usam o mesmo efeito do push, valor_liquido_sem_piloto = valor_liquido + custo_piloto_canal.
     """
@@ -204,15 +217,19 @@ def resumir(dec, p):
     custo = float(contato["custo_esperado"].sum())
     caros = contato[contato["canal"].isin(["whatsapp", "cs"])]
     piloto = float((caros["canal"].map(p.canais) - p.canais["push_email"]).sum())
+    tratados_mensais = int(contato["acao"].isin(["desafio", "cupom"]).sum())
+    controle_mensal = int(dec["grupo"].eq("controle").sum())
     return {
         "elegiveis_acao": int(dec["elegivel_acao"].sum()), "contatados": len(contato),
         "desafios": int(contato["acao"].eq("desafio").sum()), "cupons": int(contato["acao"].eq("cupom").sum()),
         "teste_anual": int(contato["acao"].eq("plano_treino").sum()),
         "piloto_canal": int(dec["grupo"].eq("piloto_canal").sum()),
         "whatsapp": int(contato["canal"].eq("whatsapp").sum()), "cs": int(contato["canal"].eq("cs").sum()),
-        "controle_mensal": int(dec["grupo"].eq("controle").sum()), "controle_anual": int(dec["grupo"].eq("controle_anual").sum()),
+        "controle_mensal": controle_mensal, "controle_anual": int(dec["grupo"].eq("controle_anual").sum()),
         "custo_esperado": custo, "custo_piloto_canal": piloto, "reserva": float(dec["reserva"].sum()),
-        "retidos_estimados": retidos, "receita_preservada": retidos * p.ltv, "valor_liquido": retidos * p.ltv - custo,
+        "poder_teste": poder(tratados_mensais, controle_mensal, SAIDA_CONTROLE, p.efeito["desafio"] * TRANSFERENCIA),
+        "retidos_estimados": retidos, "margem_incremental_estimada": retidos * p.ltv,
+        "valor_liquido": retidos * p.ltv - custo,
         "valor_liquido_sem_piloto": retidos * p.ltv - custo + piloto,
         "retorno_por_real": (retidos * p.ltv - custo) / custo if custo else np.nan,
         "custo_por_retido": custo / retidos if retidos else np.nan,
@@ -260,8 +277,13 @@ def main():
     else:
         (SAIDA / "piloto_canal.csv").unlink(missing_ok=True)
     efeito = politica["efeito_central"]["desafio"] * TRANSFERENCIA
-    print(f"controle mensal: {int(base['grupo'].eq('controle').sum()):,} | por braço para 80% de poder "
-          f"({efeito:.2%} de queda): {tamanho_amostra(SAIDA_CONTROLE, efeito):,}".replace(",", "."))
+    minimo = tamanho_amostra(SAIDA_CONTROLE, efeito)
+    tratados = int(base["acao"].isin(["desafio", "cupom"]).sum())
+    controle = int(base["grupo"].eq("controle").sum())
+    assert min(tratados, controle) >= minimo, "um dos braços do teste ficou abaixo do tamanho mínimo"
+    print(f"teste da ação: {tratados:,} tratados e {controle:,} no controle | mínimo por braço para 80% de poder "
+          f"({efeito:.2%} de queda): {minimo:,} | poder: {poder(tratados, controle, SAIDA_CONTROLE, efeito):.0%}"
+          .replace(",", "."))
     base.to_parquet(PROC / "decisao_corte_2026-09-30.parquet")      # com user_id: fora do git
     print(tab.T.to_string())
     print("gravado:", sorted(x.name for x in SAIDA.iterdir()), "e dados/processados/decisao_corte_2026-09-30.parquet")

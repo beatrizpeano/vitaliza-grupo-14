@@ -1,4 +1,4 @@
-cenario,efeito,resgate,custo_ia,efeito_desafio,efeito_cupom,elegiveis_acao,contatados,desafios,cupons,teste_anual,piloto_canal,whatsapp,cs,controle_mensal,controle_anual,custo_esperado,custo_piloto_canal,reserva,retidos_estimados,receita_preservada,valor_liquido,valor_liquido_sem_piloto,retorno_por_real,custo_por_retido
-conservador,conservador,0.25,0.05,0.0126,0.0336,6107,4781,4507,0,274,0,0,0,1600,274,286.86,0.0,286.86,56.8128,14011.2955,13724.4355,13724.4355,47.8437,5.0492
-base,central,0.25,0.05,0.0405,0.0602,6107,4781,4507,0,274,0,0,0,1600,274,286.86,0.0,286.86,182.7131,45061.1214,44774.2614,44774.2614,156.084,1.57
-otimista,central,0.1,0.05,0.0405,0.0602,6107,4781,3402,1105,274,0,0,0,1600,274,4254.915,0.0,39967.41,204.4628,50425.0704,46170.1554,46170.1554,10.851,20.8102
+cenario,efeito,resgate,custo_ia,efeito_desafio,efeito_cupom,elegiveis_acao,contatados,desafios,cupons,teste_anual,piloto_canal,whatsapp,cs,controle_mensal,controle_anual,custo_esperado,custo_piloto_canal,reserva,poder_teste,retidos_estimados,margem_incremental_estimada,valor_liquido,valor_liquido_sem_piloto,retorno_por_real,custo_por_retido
+conservador,conservador,0.25,0.05,0.0126,0.0336,6107,4781,4507,0,274,0,0,0,1600,274,286.86,0.0,286.86,0.1739,56.8128,14011.2955,13724.4355,13724.4355,47.8437,5.0492
+base,central,0.25,0.05,0.0405,0.0602,6107,4781,4507,0,274,0,0,0,1600,274,286.86,0.0,286.86,0.9189,182.7131,45061.1214,44774.2614,44774.2614,156.084,1.57
+otimista,central,0.1,0.05,0.0405,0.0602,6107,4781,3402,1105,274,0,0,0,1600,274,4254.915,0.0,39967.41,0.9189,204.4628,50425.0704,46170.1554,46170.1554,10.851,20.8102
