@@ -6,7 +6,7 @@ Demonstração local da integração entre risco de saída, evidência de campan
 
 `python src/app_vitaliza.py` abre o servidor em **http://127.0.0.1:8765**. Se a porta estiver ocupada, use `--port 8766`.
 
-`python -m unittest discover -s tests -p test_app_vitaliza.py` roda os testes financeiros, do contrato de scores, da API local e da contingência da GenAI. O teste da Responses API simula a resposta e o timeout.
+`python -m unittest discover -s tests -p test_app_vitaliza.py` roda os testes financeiros, do contrato de scores, da API local e da contingência da GenAI. Os testes simulam respostas dos provedores e falhas de rede.
 
 ## Usar o motor e o lote
 
@@ -35,9 +35,15 @@ $env:VITALIZA_GENAI_SIMULADA = '1'
 
 Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha ação. Na simulação individual, selecione **Demonstrar a GenAI simulada** no cenário e avalie antes de gerar. A tela mostra um exemplo local rotulado como simulado e permite abrir o contexto usado. O briefing traz segmento, descrição, plano, faixa de risco, ação e motivo. Inclui dias até renovação quando a informação está no lote. O modo usa zero chamadas à API, não mede tokens reais e tem prioridade sobre a configuração de uma conta real. Os grupos de controle ficam sem mensagem.
 
-## Ativar a API real opcional
+## Demonstrar com Gemini na cota gratuita
 
-Use [.env.exemplo](../.env.exemplo) como referência para acrescentar as variáveis ao seu `.env` local. As variáveis do processo têm precedência. Ative a API com `VITALIZA_HABILITAR_GENAI=1` e desative o modo simulado. Use as tarifas vigentes do [provedor](https://openai.com/api/pricing/) para o modelo escolhido e o câmbio do cenário. O app calcula BRL por mensagem com 400 tokens de entrada estimados e um limite de 180 tokens de saída. A estimativa mensal multiplica o custo pelo volume. Uma resposta concluída mostra o consumo informado pela API.
+No projeto do Vitaliza no Google AI Studio, confira se o faturamento está desativado. Acrescente `GEMINI_API_KEY` ao `.env` local e configure `VITALIZA_GENAI_PROVEDOR=gemini`, `VITALIZA_HABILITAR_GENAI=1` e `VITALIZA_GENAI_SIMULADA=0`. Inicie o app sem `VITALIZA_SCORES_FILE`, `--decisao` ou `--chave`. O provedor usa o Gemini 3.1 Flash-Lite. Com dados do lote, o app volta ao modo simulado para que apenas os perfis fictícios sejam enviados ao Gemini.
+
+Marque a opção de GenAI no cenário e use **Gerar rascunho com GenAI** em dois perfis com ação. Registre o texto, o modelo e os tokens exibidos, incluindo o raciocínio na contagem de saída. O custo exibido é R$ 0 para o cenário da cota gratuita e deve ser conferido no projeto do Google AI Studio. Para a projeção paga, use os tokens medidos com as [tarifas vigentes do Gemini](https://ai.google.dev/gemini-api/docs/pricing) e o câmbio do cenário.
+
+## Ativar a API da OpenAI, se necessário
+
+Use [.env.exemplo](../.env.exemplo) como referência para acrescentar as variáveis ao seu `.env` local. As variáveis do processo têm precedência. Defina `VITALIZA_GENAI_PROVEDOR=openai`, ative a API com `VITALIZA_HABILITAR_GENAI=1` e desative o modo simulado. Use as tarifas vigentes do [provedor](https://openai.com/api/pricing/) para o modelo escolhido e o câmbio do cenário. O app calcula BRL por mensagem com 400 tokens de entrada estimados e um limite de 180 tokens de saída. A estimativa mensal multiplica o custo pelo volume. Uma resposta concluída mostra o consumo informado pela API.
 
 O botão **Gerar rascunho com GenAI** é a única ação que pode chamar a API. O pedido usa o briefing e a mensagem de referência, com `store=false`. O contexto usa faixas de risco e campos conhecidos, sem enviar o identificador, o código do caso ou o score bruto. O app usa a mensagem de referência se a resposta acrescentar números, links ou perder condições essenciais do cupom. O servidor limita chamadas por processo com `VITALIZA_MAX_CHAMADAS` (20 por padrão quando ativado). Em caso de timeout, configuração ausente ou resposta inutilizável, exibe o texto de referência. O limite por processo é para a demonstração. Projeções de infraestrutura compartilhada e controle de gasto da API exigem valores e limites reais.
 

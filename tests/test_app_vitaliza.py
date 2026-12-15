@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from app_decisao import D, Cenario, carregar_evidencias, decidir
-from app_genai import Precos, Redator
+from app_genai import MODELO_GEMINI, URL_GEMINI, Precos, Redator, RedatorGemini
 from app_scores import DEMO, perfis_locais
 from app_vitaliza import Aplicacao, servidor
 
@@ -315,6 +315,42 @@ class RedatorTest(unittest.TestCase):
         self.assertEqual(resultado["uso"]["custo_brl"], D(".0004"))
         self.assertIn("Limite", gen.mensagem("desafio", "Em casa", True)["aviso"])
         self.assertEqual(gen.chamadas, 1)
+
+    def test_gemini_usa_perfil_ficticio_e_mede_tokens(self):
+        def fake(req, timeout):
+            self.assertEqual(req.full_url, URL_GEMINI)
+            self.assertEqual(req.get_header("X-goog-api-key"), "chave-de-teste")
+            entrada = json.loads(req.data)["contents"][0]["parts"][0]["text"]
+            self.assertEqual(json.loads(entrada)["briefing"]["segmento"], "Esporádicos")
+            self.assertNotIn("DEMO-01", entrada)
+            return io.BytesIO(json.dumps({
+                "candidates": [{"finishReason": "STOP", "content": {"parts": [
+                    {"thought": True, "text": "oculto"},
+                    {"text": "Confira 30% de desconto por três meses no plano mensal."},
+                ]}}],
+                "usageMetadata": {"promptTokenCount": 85, "candidatesTokenCount": 13, "thoughtsTokenCount": 4},
+            }).encode("utf-8"))
+
+        config = {"GEMINI_API_KEY": "chave-de-teste", "VITALIZA_HABILITAR_GENAI": "1",
+                  "VITALIZA_GENAI_PROVEDOR": "gemini"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, config, clear=True):
+            redator = Redator.ambiente(Path(tmp) / ".env")
+        self.assertIsInstance(redator, RedatorGemini)
+        cenario = {"perfil": "DEMO-01", "canal": "whatsapp", "genai": True, "resgate": 10}
+        with patch.object(redator, "abrir", side_effect=fake) as abrir:
+            app = Aplicacao(DEMO, EVIDENCIA, redator)
+            resposta = app.avaliar(cenario, gerar=True)["mensagem"]
+            abrir.assert_called_once()
+        self.assertIn(MODELO_GEMINI, resposta["origem"])
+        self.assertNotIn("oculto", resposta["texto"])
+        self.assertEqual(resposta["uso"], {"entrada": 85, "saida": 17, "custo_brl": D("0")})
+
+        with patch.object(redator, "abrir", side_effect=AssertionError("Rede inesperada")) as abrir:
+            app = Aplicacao([replace(DEMO[0], codigo="CASO-01")], EVIDENCIA, redator)
+            self.assertTrue(app.catalogo()["genai_simulada"])
+            resposta = app.avaliar({**cenario, "perfil": "CASO-01"}, gerar=True)["mensagem"]
+            self.assertIsNone(resposta["uso"])
+            abrir.assert_not_called()
 
     def test_timeout_e_acao_ausente(self):
         def falha(*a, **kw):

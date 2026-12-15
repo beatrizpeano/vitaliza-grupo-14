@@ -1,9 +1,8 @@
-"""Redação opcional com Responses API. A decisão chega pronta do motor."""
+"""Redação opcional com GenAI. A decisão chega pronta do motor."""
 import json
 import os
 import re
 import threading
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +10,8 @@ from pathlib import Path
 from app_decisao import D, numero
 
 URL = "https://api.openai.com/v1/responses"
+MODELO_GEMINI = "gemini-3.1-flash-lite"
+URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO_GEMINI}:generateContent"
 ENTRADA_CENARIO = 400
 MAX_SAIDA = 180
 MENSAGENS = {
@@ -37,7 +38,7 @@ CONVITES = {
 OPCOES_AMBIENTE = (
     "VITALIZA_GENAI_SIMULADA", "VITALIZA_HABILITAR_GENAI", "OPENAI_API_KEY",
     "VITALIZA_OPENAI_MODEL", "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M",
-    "VITALIZA_BRL_USD", "VITALIZA_MAX_CHAMADAS",
+    "VITALIZA_BRL_USD", "VITALIZA_MAX_CHAMADAS", "VITALIZA_GENAI_PROVEDOR", "GEMINI_API_KEY",
 )
 ARQUIVO_AMBIENTE = Path(__file__).resolve().parents[1] / ".env"
 VALORES = re.compile(r"R\$|\d+(?:[.,]\d+)*(?:\s*%)?", re.IGNORECASE)
@@ -106,6 +107,8 @@ class Precos:
 
 class Redator:
     simulado = False
+    somente_demo = False
+    origem = "GenAI · rascunho para conferência"
 
     def __init__(self, chave="", modelo="", precos=None, limite=0, abrir=urllib.request.urlopen):
         self.chave, self.modelo, self.precos = chave, modelo, precos
@@ -118,14 +121,24 @@ class Redator:
         config = _configuracao(arquivo)
         if config["VITALIZA_GENAI_SIMULADA"] == "1":
             return RedatorSimulado()
+        if config["VITALIZA_HABILITAR_GENAI"] != "1":
+            return cls()
+        provedor = config["VITALIZA_GENAI_PROVEDOR"] or "openai"
+        if provedor not in {"gemini", "openai"}:
+            raise ValueError("Selecione gemini ou openai como provedor de GenAI.")
+        limite = int(numero(config["VITALIZA_MAX_CHAMADAS"] or "20", maximo=D("1000")))
+        if provedor == "gemini":
+            chave = config["GEMINI_API_KEY"]
+            if not chave:
+                return cls()
+            return RedatorGemini(chave, MODELO_GEMINI, Precos(D("0"), D("0"), D("1")), limite)
         chave, modelo = config["OPENAI_API_KEY"], config["VITALIZA_OPENAI_MODEL"]
         valores = [config[k] for k in (
             "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD"
         )]
-        if config["VITALIZA_HABILITAR_GENAI"] != "1" or not chave or not modelo or not all(valores):
+        if not chave or not modelo or not all(valores):
             return cls()
         precos = Precos(*(numero(v, minimo=D(".000001")) for v in valores))
-        limite = int(numero(config["VITALIZA_MAX_CHAMADAS"] or "20", maximo=D("1000")))
         return cls(chave, modelo, precos, limite)
 
     @property
@@ -150,29 +163,59 @@ class Redator:
             "Preserve todas as condições de eventual desconto. Evite promessas e mantenha o tom respeitoso. "
             "Use o briefing para adaptar o exemplo, sem citar score, faixa de risco ou motivo interno ao cliente."
         )
-        payload = {"model": self.modelo, "instructions": instrucao,
-                   "input": json.dumps({"briefing": contexto or {"segmento": segmento}, "referência": base["texto"]},
-                                       ensure_ascii=False),
-                   "max_output_tokens": MAX_SAIDA, "store": False}
-        req = urllib.request.Request(URL, data=json.dumps(payload).encode("utf-8"), method="POST",
-                                     headers={"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json"})
+        entrada_prompt = json.dumps({"briefing": contexto or {"segmento": segmento},
+                                     "referência": base["texto"]}, ensure_ascii=False)
         try:
-            with self.abrir(req, timeout=8) as resposta:
-                data = json.load(resposta)
-            if data.get("status") != "completed":
-                raise ValueError("Resposta incompleta.")
-            texto = " ".join(parte["text"].strip()
-                            for item in data["output"] if item["type"] == "message"
-                            for parte in item["content"] if parte["type"] == "output_text")
-            entrada, saida = data["usage"]["input_tokens"], data["usage"]["output_tokens"]
+            texto, entrada, saida = self._solicitar(instrucao, entrada_prompt)
+            if any(type(tokens) is not int or tokens < 0 for tokens in (entrada, saida)):
+                raise ValueError("Contagem de tokens inválida.")
             uso = {"entrada": entrada, "saida": saida, "custo_brl": self.precos.valor(entrada, saida)}
             if not _texto_valido(texto, acao):
                 return {**base, "uso": uso, "briefing": contexto,
                         "aviso": "Rascunho fora da referência. Foi usada a mensagem de referência."}
-            return {"texto": texto, "origem": "GenAI · rascunho para conferência", "uso": uso,
-                    "briefing": contexto}
-        except (OSError, urllib.error.URLError, ValueError, KeyError, TypeError):
+            return {"texto": texto, "origem": self.origem, "uso": uso, "briefing": contexto}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return {**base, "aviso": "A API não retornou uma mensagem utilizável. Confira o consumo no painel da API."}
+
+    def _post(self, url, payload, headers):
+        req = urllib.request.Request(
+            url, data=json.dumps(payload).encode("utf-8"), method="POST",
+            headers={**headers, "Content-Type": "application/json"},
+        )
+        with self.abrir(req, timeout=8) as resposta:
+            return json.load(resposta)
+
+    def _solicitar(self, instrucao, entrada):
+        payload = {"model": self.modelo, "instructions": instrucao, "input": entrada,
+                   "max_output_tokens": MAX_SAIDA, "store": False}
+        data = self._post(URL, payload, {"Authorization": f"Bearer {self.chave}"})
+        if data.get("status") != "completed":
+            raise ValueError("Resposta incompleta.")
+        texto = " ".join(parte["text"].strip()
+                        for item in data["output"] if item["type"] == "message"
+                        for parte in item["content"] if parte["type"] == "output_text")
+        return texto, data["usage"]["input_tokens"], data["usage"]["output_tokens"]
+
+
+class RedatorGemini(Redator):
+    somente_demo = True
+    origem = f"Gemini · {MODELO_GEMINI} · rascunho para conferência"
+
+    def _solicitar(self, instrucao, entrada):
+        payload = {
+            "systemInstruction": {"parts": [{"text": instrucao}]},
+            "contents": [{"role": "user", "parts": [{"text": entrada}]}],
+            "generationConfig": {"maxOutputTokens": MAX_SAIDA,
+                                 "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
+        }
+        data = self._post(URL_GEMINI, payload, {"x-goog-api-key": self.chave})
+        alternativas = data.get("candidates") or []
+        if not alternativas or alternativas[0].get("finishReason") != "STOP":
+            raise ValueError("Resposta incompleta.")
+        texto = " ".join(parte["text"].strip() for parte in alternativas[0]["content"]["parts"]
+                        if "text" in parte and not parte.get("thought"))
+        uso = data["usageMetadata"]
+        return texto, uso["promptTokenCount"], uso["candidatesTokenCount"] + uso.get("thoughtsTokenCount", 0)
 
 
 class RedatorSimulado(Redator):

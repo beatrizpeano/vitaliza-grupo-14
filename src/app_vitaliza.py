@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app_decisao import CANAL, Cenario, D, carregar_evidencias, decidir, numero
-from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator, briefing
-from app_scores import perfis_locais
+from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator, RedatorSimulado, briefing
+from app_scores import DEMO, perfis_locais
 
 RAIZ = Path(__file__).resolve().parents[1]
 WEB = Path(__file__).resolve().with_name("vitaliza_web")
@@ -39,6 +39,8 @@ class Aplicacao:
             self.ltv, self.efeitos = carregar_evidencias(diretorio_evidencia)
         self.orcamento = self.motor.orcamento if self.motor else D("40000")
         self.volume_maximo = max(1800, len(self.perfis))
+        if redator.somente_demo and any(perfil not in DEMO for perfil in self.perfis.values()):
+            redator = RedatorSimulado()
         self.redator = redator
 
     def catalogo(self):
