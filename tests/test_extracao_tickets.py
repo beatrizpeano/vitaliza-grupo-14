@@ -136,6 +136,18 @@ class ExtracaoTest(unittest.TestCase):
         self.assertEqual(tab.loc["motivo", "textos"], 2)
         self.assertEqual(tab.loc["motivo", "acerto"], 1.0)
         self.assertEqual(tab.loc["tom", "acerto"], 0.5)
+        self.assertEqual(tab.loc["tom", "classe_majoritaria"], 0.5)       # um neutro e um negativo à mão
+        self.assertEqual(tab.loc["motivo", "kappa"], 1.0)
+
+    def test_acerto_por_classe_mostra_a_classe_fraca(self):
+        confusao = pd.DataFrame({"fonte": ["ia", "ia", "ia", "atendente"], "campo": "motivo",
+                                 "rotulo_mao": ["cancelamento", "cancelamento", "cobranca", "cancelamento"],
+                                 "classificado": ["cancelamento", "cobranca", "cobranca", "cancelamento"],
+                                 "textos": [5, 6, 17, 11]})
+        t = ex.acerto_por_classe(confusao).set_index(["fonte", "rotulo_mao"])
+        self.assertEqual(t.loc[("ia", "cancelamento"), ["textos", "acertos"]].tolist(), [11, 5])
+        self.assertEqual(t.loc[("ia", "cobranca"), "acerto"], 1.0)
+        self.assertEqual(t.loc[("atendente", "cancelamento"), "acerto"], 1.0)
 
     def test_planilha_lida_com_ponto_e_virgula_ou_virgula(self):
         r = ex.sortear_amostra(self.t, n=3)

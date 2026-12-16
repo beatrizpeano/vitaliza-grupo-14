@@ -239,13 +239,21 @@ def ler_rotulos(planilha):
 
 
 def acerto(rotulos, extracao):
-    """Acerto por campo nos textos rotulados à mão (só linhas com os três campos preenchidos)."""
+    """Acerto por campo nos textos rotulados à mão (só linhas com os três campos preenchidos).
+
+    Com duas referências: o acerto de quem respondesse sempre a classe mais comum da rotulagem (classe_majoritaria)
+    e o kappa de Cohen, que desconta o acerto esperado ao acaso.
+    """
+    from sklearn.metrics import cohen_kappa_score
     r = rotulos.dropna(subset=CAMPOS)
     r = r[r[CAMPOS].astype(str).apply(lambda s: s.str.strip().ne("")).all(axis=1)]
     m = r.merge(extracao[["id_texto", *CAMPOS]], on="id_texto", suffixes=("_mao", "_ia"))
-    linhas = [{"campo": c, "textos": len(m), "acerto": float((m[f"{c}_mao"].astype(str).str.strip()
-                                                               == m[f"{c}_ia"].astype(str)).mean()) if len(m) else np.nan}
-              for c in CAMPOS]
+    linhas = []
+    for c in CAMPOS:
+        a, b = m[f"{c}_mao"].astype(str).str.strip(), m[f"{c}_ia"].astype(str)
+        linhas.append({"campo": c, "textos": len(m), "acerto": float((a == b).mean()) if len(m) else np.nan,
+                       "classe_majoritaria": float(a.value_counts(normalize=True).iloc[0]) if len(m) else np.nan,
+                       "kappa": float(cohen_kappa_score(a, b)) if len(m) and (a.nunique() > 1 or b.nunique() > 1) else np.nan})
     return pd.DataFrame(linhas), m
 
 
@@ -283,10 +291,20 @@ def matrizes(t, extracao, rotulos):
         m["motivo_atendente"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="atendente (amostra)"),
         extracao["motivo"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="IA (301 textos)"),
     ])[["fonte", "classe", "textos"]]
+    from sklearn.metrics import cohen_kappa_score
     certo = m["motivo_mao"] == m["motivo_atendente"]
     com_equivalente = ~m["motivo_atendente"].str.startswith("sem_equivalente")
-    acerto_atendente = {"todos": float(certo.mean()), "fora_duvida_geral": float(certo[com_equivalente].mean())}
+    acerto_atendente = {"todos": float(certo.mean()), "fora_duvida_geral": float(certo[com_equivalente].mean()),
+                        "kappa": float(cohen_kappa_score(m["motivo_mao"], m["motivo_atendente"])),
+                        "kappa_ia": float(cohen_kappa_score(m["motivo_mao"], m["motivo_ia"]))}
     return confusao, dist, acerto_atendente
+
+
+def acerto_por_classe(confusao):
+    """Da matriz de confusão: em cada classe da rotulagem à mão, quantos textos cada fonte acertou."""
+    c = confusao.assign(acertos=confusao["textos"].where(confusao["rotulo_mao"] == confusao["classificado"], 0))
+    t = c.groupby(["fonte", "campo", "rotulo_mao"])[["textos", "acertos"]].sum().reset_index()
+    return t.assign(acerto=(t["acertos"] / t["textos"]).round(4))
 
 
 def segunda_amostra(rotulos, n=30, semente=7):
@@ -412,12 +430,17 @@ def main(acao):
         if rotulos is not None:
             confusao, dist, acerto_at = matrizes(t, extracao, rotulos)
             confusao.to_csv(SAIDA / "matriz_confusao.csv", index=False)
+            por_classe = acerto_por_classe(confusao)
+            por_classe.to_csv(SAIDA / "acerto_por_classe.csv", index=False)
+            print(por_classe[por_classe["campo"].eq("motivo")].to_string(index=False))
             dist.to_csv(SAIDA / "distribuicao_classes.csv", index=False)
             print(f"acerto do atendente no motivo, mesmos textos: {acerto_at['todos']:.0%} "
                   f"({acerto_at['fora_duvida_geral']:.0%} fora de duvida_geral)")
-            pd.DataFrame([{"fonte": "ia", "acerto_motivo": tab.set_index("campo").loc["motivo", "acerto"]},
-                          {"fonte": "atendente", "acerto_motivo": acerto_at["todos"]},
-                          {"fonte": "atendente, fora de duvida_geral", "acerto_motivo": acerto_at["fora_duvida_geral"]}]
+            pd.DataFrame([{"fonte": "ia", "acerto_motivo": tab.set_index("campo").loc["motivo", "acerto"],
+                           "kappa_motivo": acerto_at["kappa_ia"]},
+                          {"fonte": "atendente", "acerto_motivo": acerto_at["todos"], "kappa_motivo": acerto_at["kappa"]},
+                          {"fonte": "atendente, fora de duvida_geral", "acerto_motivo": acerto_at["fora_duvida_geral"],
+                           "kappa_motivo": np.nan}]
                          ).round(4).to_csv(SAIDA / "acerto_ia_x_atendente.csv", index=False)
         varredura_privacidade(t).to_csv(SAIDA / "privacidade.csv", index=False)
         k = concordancia_atendente(t, extracao, rotulos)
