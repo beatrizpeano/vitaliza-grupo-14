@@ -19,6 +19,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -152,7 +154,19 @@ def classificar(lote, chave, abrir=urllib.request.urlopen):
     return validar_resposta(json.loads(texto), list(lote["id_texto"])), tokens
 
 
-def extrair(t, chave, cache=PROC / "extracao_tickets.csv", abrir=urllib.request.urlopen):
+def _com_espera(funcao, tentativas=5, espera=30.0):
+    """Repete a chamada quando a API responde 429 (limite de pedidos por minuto), esperando cada vez mais."""
+    for k in range(tentativas):
+        try:
+            return funcao()
+        except urllib.error.HTTPError as erro:
+            if erro.code != 429 or k == tentativas - 1:
+                raise
+            print(f"limite da API (429): nova tentativa em {espera * (k + 1):.0f} s")
+            time.sleep(espera * (k + 1))
+
+
+def extrair(t, chave, cache=PROC / "extracao_tickets.csv", abrir=urllib.request.urlopen, espera=30.0):
     """Extrai os textos distintos que ainda não estão no cache. Grava campos e tokens por chamada."""
     d = textos_distintos(t)
     feito = pd.read_csv(cache) if cache.is_file() else pd.DataFrame(columns=["id_texto", *CAMPOS, "chamada",
@@ -162,7 +176,7 @@ def extrair(t, chave, cache=PROC / "extracao_tickets.csv", abrir=urllib.request.
     proxima = int(feito["chamada"].max()) + 1 if len(feito) else 1
     for k in range(0, len(falta), POR_CHAMADA):
         lote = falta.iloc[k: k + POR_CHAMADA]
-        campos, tokens = classificar(lote, chave, abrir)
+        campos, tokens = _com_espera(lambda: classificar(lote, chave, abrir), espera=espera)
         campos = campos.assign(chamada=proxima, tokens_entrada=tokens["entrada"] / len(lote),
                                tokens_saida=tokens["saida"] / len(lote))
         feito = campos if feito.empty else pd.concat([feito, campos], ignore_index=True)

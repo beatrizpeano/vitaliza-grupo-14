@@ -80,7 +80,22 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 
 **Valor para a previsão.** As variáveis entram no XGBoost do notebook 04 (mesmas coortes, parâmetros e separação no tempo), contadas nos chamados dos 90 dias até o fim do dia de cada corte: chamados por motivo extraído, se pediu para cancelar e quantos tiveram tom negativo. A comparação é a AUC no teste de julho com e sem essas variáveis, no total e entre os de renovação ligada.
 
-**Limites.** `pesquisa_saida.csv` é respondida depois da saída e não entra no modelo. Posts, questionário de entrada e mapas de calor ficam fora desta primeira rodada.
+**Resultado** (`saidas/extracao/`, extração de 16/12/2026 com `gemini-3.1-flash-lite`):
+
+| Medida | Valor |
+|---|---|
+| Acerto contra a rotulagem à mão (100 textos) | motivo 91%, intenção de cancelar 100%, tom 87% |
+| Concordância da categoria do atendente com a rotulagem à mão | 68% (1.163 chamados com texto rotulado, fora `duvida_geral`) |
+| Concordância da categoria do atendente com a IA | 65% (3.870 chamados) |
+| Volume e tokens | 301 textos distintos em 16 chamadas; 12,7 mil tokens de entrada e 13,0 mil de saída, cerca de 86 por texto e 6,5 por assinante com chamado |
+| Modelo de saída no teste de julho | AUC 0,9272 sem e 0,9273 com as variáveis; AUC-PR 0,7437 e 0,7432; com renovação ligada, 0,8315 e 0,8317 |
+
+- **Acerto.** As divergências do motivo são sistemáticas: "quero o reembolso, não uso mais" foi rotulado à mão como cancelamento e classificado pela IA como cobrança, e "app pede login toda hora", como conta e técnico. No tom, a IA chama de neutras queixas que a rotulagem tratou como negativas. O prompt não foi ajustado depois da conferência, para que a amostra rotulada continue servindo de teste.
+- **Valor para a previsão.** A extração classifica o chamado muito melhor do que a categoria do atendente, mas não melhora a previsão de saída: só 11,9% dos ativos de julho tiveram chamado nos 90 dias anteriores, e o modelo já tem a contagem de chamados por categoria, a renovação e o uso. A versão sem as variáveis reproduz o notebook 04: 58 variáveis, 406 árvores, AUC 0,9272.
+- **Custo.** O custo em reais depende da tarifa do modelo, que não está registrada no projeto; com as tarifas no `.env`, `avaliar` preenche `saidas/extracao/custo.csv`. Em volume, são cerca de 26 mil tokens para a base inteira de chamados.
+- **Conclusão.** Para prever quem sai, o texto dos chamados não paga a extração, porque o ganho é nulo. O valor está em outro lugar: dá um motivo confiável por cliente para o CS e para o briefing da mensagem, a um custo baixo.
+
+**Limites.** Uma só pessoa rotulou a amostra (Beatriz), então não há medida de concordância entre rotuladores. `pesquisa_saida.csv` é respondida depois da saída e não entra no modelo. Posts, questionário de entrada e mapas de calor ficam fora desta primeira rodada.
 
 ## Entregas
 

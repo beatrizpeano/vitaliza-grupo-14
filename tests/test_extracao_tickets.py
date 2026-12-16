@@ -67,6 +67,20 @@ class ExtracaoTest(unittest.TestCase):
         self.assertAlmostEqual(e["tokens_entrada"].sum(), 300)
         self.assertIn("motivo:", falsa.chamadas[0]["systemInstruction"]["parts"][0]["text"])
 
+    def test_limite_da_api_espera_e_tenta_de_novo(self):
+        import urllib.error
+        falsa, falhas = Falsa(), [1]
+
+        def com_limite(req, timeout=None):
+            if falhas:
+                falhas.pop()
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            return falsa(req, timeout)
+
+        e = ex.extrair(self.t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=com_limite, espera=0)
+        self.assertEqual(len(e), 3)
+        self.assertEqual(len(falsa.chamadas), 1)
+
     def test_resposta_fora_do_esquema_e_recusada(self):
         with self.assertRaises(ValueError):
             ex.validar_resposta([{"id": "a", "motivo": "preco", "intencao_cancelar": "nao", "tom": "neutro"}], ["a"])
