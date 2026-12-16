@@ -147,5 +147,5 @@ Decisões que mudaram:
   - piloto de WhatsApp e CS adiado (custava R$ 5.982 por onda, sem efeito medido nesses canais);
   - desafio como ação padrão, sem cupom no cenário base;
   - o business case passou a ler as saídas do motor e recomenda implantação enxuta e faseada, sem liberar os R$ 600 mil.
-- **E depois (16/12, PR #18):** o custo de IA deixou de ser a premissa de R$ 0,05 por mensagem e passou a ser o medido na chamada real do app ao Gemini, R$ 0,00054 (182 e 32 tokens, tarifa paga, câmbio de R$ 5,74). O custo esperado do cenário base caiu de R$ 287 para R$ 50 por onda. *Aguarda revisão no PR #18.*
+- **E depois (16/12, PR #18):** o custo de IA deixou de ser a premissa de R$ 0,05 por mensagem e passou a ser o medido na chamada real do app ao Gemini, R$ 0,00054 (182 e 32 tokens, tarifa paga, câmbio de R$ 5,74). O custo esperado do cenário base caiu de R$ 287 para R$ 50 por onda. Aprovado pelo Vitor e incorporado à `main` (PR #18).
 - **Fontes:** `decisoes.md` (linhas de 13/12, 15/12 e 16/12/2026); PRs #10, #12, #14, #15 e #18; `docs/metodologia.md` ("Motor de decisão"); `saidas/decisao/`.
