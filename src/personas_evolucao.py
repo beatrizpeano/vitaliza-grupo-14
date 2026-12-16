@@ -5,7 +5,10 @@ Junta, por persona, o que hoje está espalhado pelo projeto:
 - saída em 60 dias no teste e risco previsto em 30/09 (notebook 04, saidas/modelo/resumo_modelo.json);
 - o que o motor faz com cada uma (saidas/decisao/base_por_segmento.csv) e quantos ficam no grupo "não acordar"
   (anuais que já desligaram a renovação; lote de scores de 30/09);
-- o efeito exploratório da campanha de agosto nos mensais (saidas/uplift/efeitos_segmentados.csv);
+- o efeito exploratório da campanha de agosto nos mensais (saidas/uplift/efeitos_segmentados.csv), como redução da
+  saída em p.p. (positivo = a saída caiu com o contato);
+- a campanha de agosto entre os anuais que renovavam na janela, separada pela situação da renovação em 09/08
+  (por que o grupo "não acordar" fica fora; separação da Luisa na revisão do PR #20);
 - sinais de texto e imagem, quando os arquivos locais existem: motivo dos chamados extraído com IA (PR #16)
   e padrão da rota nos mapas de calor (PR #19).
 
@@ -13,7 +16,7 @@ O quadrante Valor × Risco compara cada persona com a base: valor = receita líq
 risco = saída em 60 dias no teste de julho.
 
 Uso, na raiz do projeto: python src/personas_evolucao.py
-Grava saidas/segmentacao/personas_evolucao.csv e personas_slide2.csv (só agregados).
+Grava saidas/segmentacao/personas_evolucao.csv, personas_slide2.csv e nao_acordar_campanha.csv (só agregados).
 """
 import json
 from pathlib import Path
@@ -88,8 +91,8 @@ def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=
             "quadrante": quadrante(a["receita_por_assinante"], risco, valor_base, risco_base),
             "elegiveis_acao": int(aplic[s]["elegivel_acao"]), "elegiveis_oferta_paga": int(aplic[s]["elegivel_oferta_paga"]),
             "motor_desafio": int(m.get("desafio", 0)), "motor_plano_treino": int(m.get("plano_treino", 0)),
-            "campanha_mensal_desafio_pp": round(100 * e["uplift"].get("desafio", float("nan")), 1),
-            "campanha_mensal_cupom_pp": round(100 * e["uplift"].get("cupom", float("nan")), 1),
+            "campanha_mensal_desafio_reducao_pp": round(100 * e["uplift"].get("desafio", float("nan")), 1),
+            "campanha_mensal_cupom_reducao_pp": round(100 * e["uplift"].get("cupom", float("nan")), 1),
         }
         if dormir is not None:
             linha["nao_acordar"] = int(dormir["nao_acordar"].get(s, 0))
@@ -124,6 +127,56 @@ def nao_acordar(lote):
     """Por persona: anuais que já desligaram a renovação, o grupo "não acordar" (sem contato)."""
     g = lote[lote["plano"].eq("anual") & lote["renovacao_desligada"]]
     return pd.DataFrame({"nao_acordar": g.groupby("segmento").size()})
+
+
+def campanha_por_renovacao(d):
+    """Saída sem e com contato nos anuais da campanha, pela situação da renovação em 09/08 (Fisher exato).
+
+    d: uma linha por anual que renovava na janela, com grupo (controle, conteudo, desafio, cupom), churn,
+    renovacao_desligada e segmento.
+    """
+    from scipy.stats import fisher_exact
+    recortes = [("renovação já desligada", d["renovacao_desligada"].eq(True), None),
+                ("renovação já desligada · Adormecidos", d["renovacao_desligada"].eq(True) & d["segmento"].eq("Adormecidos"), None),
+                ("renovação já desligada · Esporádicos", d["renovacao_desligada"].eq(True) & d["segmento"].eq("Esporádicos"), None),
+                ("renovação ligada", d["renovacao_desligada"].eq(False), None),
+                ("renovação ligada · Adormecidos", d["renovacao_desligada"].eq(False) & d["segmento"].eq("Adormecidos"), None),
+                ("todos · Ao ar livre", d["segmento"].eq("Ao ar livre"), "desafio")]
+    linhas = []
+    for nome, filtro, acao in recortes:
+        x = d[filtro]
+        ctl = x[x["grupo"].eq("controle")]["churn"]
+        trat = x[x["grupo"].eq(acao)]["churn"] if acao else x[x["grupo"].ne("controle")]["churn"]
+        k0, n0, k1, n1 = int(ctl.sum()), len(ctl), int(trat.sum()), len(trat)
+        if not (n0 and n1):
+            continue
+        linhas.append({"recorte": nome, "contato": acao or "qualquer", "saidas_controle": k0, "n_controle": n0,
+                       "saida_controle_pct": round(100 * k0 / n0, 1), "saidas_contato": k1, "n_contato": n1,
+                       "saida_contato_pct": round(100 * k1 / n1, 1),
+                       "p_fisher": round(fisher_exact([[k0, n0 - k0], [k1, n1 - k1]])[1], 2)})
+    return pd.DataFrame(linhas)
+
+
+def anuais_da_campanha():
+    """Anuais da campanha de agosto que renovavam entre 10/08 e 30/09, com segmento e renovação em 09/08.
+
+    Mesma base de src/uplift_segmentado.py; pede segmentos_corte_2026-08-09 e features_corte_2026-08-09
+    (src/segmentacao_historica.py).
+    """
+    inicio, fim = pd.Timestamp("2026-08-10"), pd.Timestamp("2026-09-30")
+    c = pd.read_csv(RAIZ / "dados" / "brutos" / "campanha_ago26.csv")
+    p = pd.read_parquet(PROC / "assinaturas_periodos.parquet")
+    ativos = p[p["inicio_pago"].le(inicio) & (p["fim"].isna() | p["fim"].ge(inicio))]
+    d = c.merge(ativos[["user_id", "plano", "inicio_pago", "fim"]], on="user_id", how="left", validate="one_to_one")
+    d = d.join(pd.read_parquet(PROC / "segmentos_corte_2026-08-09.parquet"), on="user_id")          .join(pd.read_parquet(PROC / "features_corte_2026-08-09.parquet")[["renovacao_desligada"]], on="user_id")
+
+    def renovacao(i):
+        r = i + pd.DateOffset(years=inicio.year - i.year)
+        return r if r >= inicio else i + pd.DateOffset(years=inicio.year - i.year + 1)
+
+    d = d[d["plano"].eq("anual") & d["inicio_pago"].map(renovacao).between(inicio, fim)].copy()
+    d["churn"] = d["fim"].between(inicio, fim)
+    return d
 
 
 def sinais_chamados(segmentos, corte="2026-09-30"):
@@ -178,6 +231,13 @@ def main():
     tab.to_csv(SEG / "personas_slide2.csv", index=False)
     print(ev.to_string(index=False))
     print(tab.T.to_string())
+    if (PROC / "segmentos_corte_2026-08-09.parquet").is_file():
+        anuais = anuais_da_campanha()
+        camp = campanha_por_renovacao(anuais)
+        camp.to_csv(SEG / "nao_acordar_campanha.csv", index=False)
+        print(f"anuais que renovavam na janela: {len(anuais)} "
+              f"(sem a situação da renovação em 09/08: {int(anuais['renovacao_desligada'].isna().sum())})")
+        print(camp.to_string(index=False))
 
 
 if __name__ == "__main__":

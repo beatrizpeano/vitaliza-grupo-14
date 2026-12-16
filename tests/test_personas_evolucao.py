@@ -37,8 +37,8 @@ class PersonasTest(unittest.TestCase):
         self.assertEqual(list(t.index), ["Recém-chegados", "Ao ar livre"])            # ordem do slide
         self.assertEqual(t.loc["Recém-chegados", "quadrante"], "alto valor · alto risco")  # base: R$ 27 e 10%
         self.assertEqual(t.loc["Ao ar livre", "quadrante"], "baixo valor · baixo risco")
-        self.assertEqual(t.loc["Recém-chegados", "campanha_mensal_cupom_pp"], 5.7)
-        self.assertTrue(pd.isna(t.loc["Ao ar livre", "campanha_mensal_desafio_pp"]))
+        self.assertEqual(t.loc["Recém-chegados", "campanha_mensal_cupom_reducao_pp"], 5.7)
+        self.assertTrue(pd.isna(t.loc["Ao ar livre", "campanha_mensal_desafio_reducao_pp"]))
 
     def test_agregado_pondera_a_saida_pela_coorte_de_teste(self):
         tab = pd.DataFrame({"persona": ["A", "B"], "assinantes": [100, 300], "pct_base": [25.0, 75.0],
@@ -56,6 +56,18 @@ class PersonasTest(unittest.TestCase):
                              "renovacao_desligada": [True, False, True, True]})
         na = pe.nao_acordar(lote)["nao_acordar"]
         self.assertEqual(na.to_dict(), {"Adormecidos": 1, "Ao ar livre": 1})     # o mensal desligado não entra
+
+    def test_campanha_separa_pela_renovacao(self):
+        # desligada: 4 de 4 saem no controle e 3 de 3 com contato; ligada: 0 de 2 e 1 de 2
+        d = pd.DataFrame({"grupo": ["controle"] * 4 + ["conteudo", "cupom", "desafio"] + ["controle", "controle", "conteudo", "desafio"],
+                          "churn": [True] * 7 + [False, False, True, False],
+                          "renovacao_desligada": [True] * 7 + [False] * 4,
+                          "segmento": ["Adormecidos"] * 11})
+        t = pe.campanha_por_renovacao(d).set_index("recorte")
+        self.assertEqual(t.loc["renovação já desligada", ["saidas_controle", "n_controle", "saidas_contato", "n_contato"]].tolist(),
+                         [4, 4, 3, 3])
+        self.assertEqual(t.loc["renovação ligada · Adormecidos", ["saida_controle_pct", "saida_contato_pct"]].tolist(), [0.0, 50.0])
+        self.assertEqual(t.loc["renovação ligada", "contato"], "qualquer")
 
     def test_evolucao_junta_as_duas_versoes(self):
         ev = pe.evolucao(atual())
