@@ -11,11 +11,12 @@ Entradas (notebook 04 e campanha de agosto):
 Regras:
 - ação só para quem o lote marca em elegivel_acao (mensal com a renovação ligada); cupom só para elegivel_oferta_paga;
 - quem desligou a renovação não recebe ação: na campanha, todos saíram, com ou sem cupom;
-- "não acordar": anual que já desligou a renovação não recebe contato. Na campanha de agosto, entre anuais inativos
-  perto da renovação, o contato aumentou a saída (Adormecidos com conteúdo, de 70,8% para 86,5%; Esporádicos com
-  cupom, de 57,9% para 78,0%; leitura exploratória);
+- "não acordar" (exclusão preventiva, política prudencial sujeita a revisão): anual que já desligou a renovação não
+  recebe contato. Em recortes exploratórios da campanha de agosto, entre anuais perto da renovação, o contato com
+  conteúdo ou cupom esteve associado a mais saída (Adormecidos com conteúdo, de 70,8% para 86,5%; Esporádicos com
+  cupom, de 57,9% para 78,0%). Não é estimativa causal para os 2.082, nem vale para o plano de treino, que não foi testado;
 - anual com a renovação ligada: efeito inconclusivo; os de maior risco entram num teste sorteado de oferta sem custo
-  (plano de treino);
+  (plano de treino). Em 30/09 são 15: validação operacional, sem poder para medir efeito;
 - valor esperado = efeito × LTV − custo esperado (canal + IA + oferta × resgate); vale a ação de maior valor positivo;
 - o orçamento reserva a oferta inteira; quando falta, o cupom fica com os de maior score;
 - canal padrão push e e-mail, onde o efeito foi medido. O piloto de canais (CS e WhatsApp sorteados entre os tratados
@@ -166,10 +167,11 @@ def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO
         d.loc[ctl, ["grupo", "acao", "canal", "motivo"]] = ["controle", "nao_contatar", "nenhum", "controle sorteado (sem contato)"]
         d.loc[ctl, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
-    # 2. anual que já desligou a renovação: "não acordar", sem contato (o contato aumentou a saída na campanha)
+    # 2. anual que já desligou a renovação: "não acordar", exclusão preventiva sem contato
     nao_acordar = d.index[d["plano"].eq("anual") & d["renovacao_desligada"]]
     d.loc[nao_acordar, ["grupo", "acao", "canal", "motivo"]] = [
-        "nao_acordar", "nao_contatar", "nenhum", "não acordar: anual que já desligou a renovação; na campanha, o contato aumentou a saída"]
+        "nao_acordar", "nao_contatar", "nenhum",
+        "exclusão preventiva: anual que já desligou a renovação; em recortes exploratórios, o contato esteve associado a mais saída"]
     d.loc[nao_acordar, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
     # 3. teste sorteado no anual de maior risco que ainda não desligou a renovação: metade recebe o plano de treino
