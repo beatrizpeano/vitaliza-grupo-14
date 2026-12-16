@@ -40,6 +40,13 @@ class PersonasTest(unittest.TestCase):
         self.assertEqual(t.loc["Recém-chegados", "campanha_mensal_cupom_pp"], 5.7)
         self.assertTrue(pd.isna(t.loc["Ao ar livre", "campanha_mensal_desafio_pp"]))
 
+    def test_nao_acordar_conta_anuais_com_renovacao_desligada(self):
+        lote = pd.DataFrame({"segmento": ["Adormecidos", "Adormecidos", "Ao ar livre", "Ao ar livre"],
+                             "plano": ["anual", "anual", "mensal", "anual"],
+                             "renovacao_desligada": [True, False, True, True]})
+        na = pe.nao_acordar(lote)["nao_acordar"]
+        self.assertEqual(na.to_dict(), {"Adormecidos": 1, "Ao ar livre": 1})     # o mensal desligado não entra
+
     def test_evolucao_junta_as_duas_versoes(self):
         ev = pe.evolucao(atual())
         self.assertEqual(ev["versao"].nunique(), 2)

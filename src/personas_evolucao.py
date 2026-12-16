@@ -3,7 +3,8 @@
 Junta, por persona, o que hoje está espalhado pelo projeto:
 - tamanho, comportamento e receita (notebook 03, saidas/segmentacao/perfil_segmentos.csv);
 - saída em 60 dias no teste e risco previsto em 30/09 (notebook 04, saidas/modelo/resumo_modelo.json);
-- o que o motor faz com cada uma (saidas/decisao/base_por_segmento.csv);
+- o que o motor faz com cada uma (saidas/decisao/base_por_segmento.csv) e quantos ficam no grupo "não acordar"
+  (anuais que já desligaram a renovação; lote de scores de 30/09);
 - o efeito exploratório da campanha de agosto nos mensais (saidas/uplift/efeitos_segmentados.csv);
 - sinais de texto e imagem, quando os arquivos locais existem: motivo dos chamados extraído com IA (PR #16)
   e padrão da rota nos mapas de calor (PR #19).
@@ -66,7 +67,7 @@ def quadrante(valor, risco, valor_base, risco_base):
     return f"{'alto' if valor >= valor_base else 'baixo'} valor · {'alto' if risco >= risco_base else 'baixo'} risco"
 
 
-def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=None, risco_base=None):
+def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=None, risco_base=None, dormir=None):
     """Uma linha por persona com o que o Slide 2 pede (tamanho, churn, valor, quadrante) e o que o projeto acrescentou."""
     teste, aplic = resumo["por_segmento_teste"], resumo["aplicacao_30_09"]
     risco_base = resumo["teste"]["XGBoost"]["saida_observada"] if risco_base is None else risco_base
@@ -89,6 +90,8 @@ def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=
             "campanha_mensal_desafio_pp": round(100 * e["uplift"].get("desafio", float("nan")), 1),
             "campanha_mensal_cupom_pp": round(100 * e["uplift"].get("cupom", float("nan")), 1),
         }
+        if dormir is not None:
+            linha["nao_acordar"] = int(dormir["nao_acordar"].get(s, 0))
         if chamados is not None and s in chamados.index:
             linha.update(chamados.loc[s].to_dict())
         if mapas is not None and s in mapas.index:
@@ -97,6 +100,12 @@ def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=
     out = pd.DataFrame(linhas)
     out["ordem"] = out["persona"].map({p: k for k, p in enumerate(ORDEM)})
     return out.sort_values("ordem").drop(columns="ordem").reset_index(drop=True)
+
+
+def nao_acordar(lote):
+    """Por persona: anuais que já desligaram a renovação, o grupo "não acordar" (sem contato)."""
+    g = lote[lote["plano"].eq("anual") & lote["renovacao_desligada"]]
+    return pd.DataFrame({"nao_acordar": g.groupby("segmento").size()})
 
 
 def sinais_chamados(segmentos, corte="2026-09-30"):
@@ -141,7 +150,8 @@ def main():
     u = pd.read_csv(RAIZ / "saidas" / "uplift" / "efeitos_segmentados.csv")
     efeitos = u[u["janela"].eq("2026-08-10") & u["recorte"].eq("plano_segmento") & u["plano"].eq("mensal")]
     segmentos = pd.read_parquet(PROC / "segmentos_corte_2026-09-30.parquet")["segmento"]
-    tab = slide2(atual, resumo, motor, efeitos, sinais_chamados(segmentos), sinais_mapas(segmentos))
+    lote = pd.read_parquet(PROC / "scores_corte_2026-09-30.parquet")
+    tab = slide2(atual, resumo, motor, efeitos, sinais_chamados(segmentos), sinais_mapas(segmentos), dormir=nao_acordar(lote))
     ev = evolucao(atual)
     SEG.mkdir(parents=True, exist_ok=True)
     ev.to_csv(SEG / "personas_evolucao.csv", index=False)
