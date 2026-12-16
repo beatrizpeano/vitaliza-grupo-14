@@ -16,6 +16,7 @@ Uso, na raiz do projeto (com a .venv ativada):
     python src/extracao_imagens.py extrair    # Gemini (GEMINI_API_KEY no .env); a imagem vai sem o nome do arquivo
     python src/extracao_imagens.py avaliar    # acerto, concordância com os pixels e custo
     python src/extracao_imagens.py comparar   # coorte de 31/07 com e sem as variáveis de pixel
+    python src/extracao_imagens.py concordancia  # segunda rotulagem cega (rotulagem_mapas_segunda.csv) contra a primeira
 
 Lê dados/brutos/heatmaps_90d/ sem alterar. Medidas por assinante ficam em dados/processados/imagens/ (fora do git);
 em saidas/imagens/ ficam só agregados.
@@ -258,6 +259,29 @@ def ic_wilson(acertos, n, z=1.959964):
     return (c - m) / d, (c + m) / d
 
 
+def mcnemar_exato(b, c):
+    """McNemar exato (binomial bilateral) nos pares discordantes: b = só uma fonte acerta, c = só a outra acerta.
+
+    Compara IA e pixels nos mesmos mapas, o que os intervalos de Wilson, um para cada fonte, não fazem.
+    """
+    from scipy.stats import binomtest
+    return float(binomtest(b, b + c, 0.5).pvalue) if b + c else 1.0
+
+
+def concordancia_rotuladores(primeira, segunda):
+    """Concordância bruta e kappa de Cohen por campo, nos mapas rotulados pelas duas pessoas."""
+    from sklearn.metrics import cohen_kappa_score
+    limpa = lambda r: r.assign(**{c: r[c].astype(str).str.strip().str.lower() for c in CAMPOS})
+    m = limpa(primeira).merge(limpa(segunda), on="codigo", suffixes=("_1", "_2"))
+    m = m[m[[f"{c}_2" for c in CAMPOS]].apply(lambda s: s.ne("") & s.ne("nan")).all(axis=1)]
+    linhas = []
+    for c in CAMPOS:
+        a, b = m[f"{c}_1"], m[f"{c}_2"]
+        linhas.append({"campo": c, "mapas": len(m), "concordancia": float((a == b).mean()) if len(m) else np.nan,
+                       "kappa": float(cohen_kappa_score(a, b)) if len(m) and (a.nunique() > 1 or b.nunique() > 1) else np.nan})
+    return pd.DataFrame(linhas)
+
+
 def acerto_ia_x_pixels(rotulos, extracao, amostra, px):
     """Contra os mesmos rótulos à mão: acerto da IA e dos pixels (traduzidos para o esquema) em variedade e repetição."""
     ref = px[px["data"].eq(DATAS[0])]
@@ -265,8 +289,12 @@ def acerto_ia_x_pixels(rotulos, extracao, amostra, px):
     m = (r.merge(extracao[["codigo", *CAMPOS]], on="codigo", suffixes=("_mao", "_ia"))
           .merge(amostra[["codigo", "user_id"]], on="codigo").merge(ref, on="user_id"))
     cat = categorias_pixel(m, ref)
-    linhas = [{"campo": c, "mapas": len(m), "acerto_ia": float((m[f"{c}_mao"] == m[f"{c}_ia"]).mean()),
-               "acerto_pixels": float((m[f"{c}_mao"] == cat[c]).mean())} for c in ["variedade_rotas", "repeticao"]]
+    linhas = []
+    for c in ["variedade_rotas", "repeticao"]:
+        ia, pix = m[f"{c}_mao"] == m[f"{c}_ia"], m[f"{c}_mao"] == cat[c]
+        linhas.append({"campo": c, "mapas": len(m), "acerto_ia": float(ia.mean()), "acerto_pixels": float(pix.mean()),
+                       "so_ia_acerta": int((ia & ~pix).sum()), "so_pixels_acertam": int((~ia & pix).sum()),
+                       "p_mcnemar": mcnemar_exato(int((ia & ~pix).sum()), int((~ia & pix).sum()))})
     linhas.append({"campo": "ambiente", "mapas": len(m), "acerto_ia": float((m["ambiente_mao"] == m["ambiente_ia"]).mean()),
                    "acerto_pixels": np.nan})
     out = pd.DataFrame(linhas)
@@ -337,6 +365,7 @@ def comparar_modelos(px, dobras=5, semente=42):
 def main(acao):
     medidas_arq, amostra_arq = PROC / "medidas_mapas.csv", PROC / "amostra_mapas.csv"
     rotulos_arq, cache = PROC / "rotulagem_mapas.csv", PROC / "extracao_imagens.csv"
+    segunda_arq = PROC / "rotulagem_mapas_segunda.csv"      # a planilha devolvida pelo segundo rotulador
     if acao == "pixels":
         px = pd.concat([medir_pasta(d) for d in DATAS], ignore_index=True)
         PROC.mkdir(parents=True, exist_ok=True)
@@ -390,8 +419,16 @@ def main(acao):
         resumo.round(4).to_csv(SAIDA / "comparacao_modelos.csv")
         dobras.round(4).to_csv(SAIDA / "comparacao_modelos_dobras.csv", index=False)
         print(resumo.round(4).to_string())
+    elif acao == "concordancia":
+        if not segunda_arq.is_file():
+            sys.exit(f"falta {segunda_arq.relative_to(RAIZ)}: copie para lá a planilha preenchida da segunda rotulagem")
+        ler = lambda a: pd.read_csv(a, sep=None, engine="python", encoding="utf-8-sig", dtype=str)
+        k = concordancia_rotuladores(ler(rotulos_arq), ler(segunda_arq))
+        SAIDA.mkdir(parents=True, exist_ok=True)
+        k.round(4).to_csv(SAIDA / "concordancia_rotuladores.csv", index=False)
+        print(k.to_string(index=False))
     else:
-        sys.exit("ação: pixels, amostra, extrair, avaliar ou comparar")
+        sys.exit("ação: pixels, amostra, extrair, avaliar, comparar ou concordancia")
 
 
 if __name__ == "__main__":

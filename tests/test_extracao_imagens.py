@@ -108,6 +108,21 @@ class ImagensTest(unittest.TestCase):
         inf, sup = ei.ic_wilson(23, 30)
         self.assertAlmostEqual(inf, 0.590, places=2)
         self.assertAlmostEqual(sup, 0.882, places=2)
+        self.assertEqual((t.loc["variedade_rotas", "so_ia_acerta"], t.loc["variedade_rotas", "so_pixels_acertam"]), (0, 1))
+
+    def test_mcnemar_exato(self):
+        self.assertAlmostEqual(ei.mcnemar_exato(8, 2), 0.109375)          # 2 × P(X ≤ 2), X ~ Bin(10; 0,5)
+        self.assertEqual(ei.mcnemar_exato(0, 0), 1.0)
+
+    def test_concordancia_entre_rotuladores(self):
+        a = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["uma", "poucas", "muitas"],
+                          "repeticao": ["baixa", "media", "alta"], "ambiente": ["ruas", "misto", "parque"]})
+        b = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["Uma ", "poucas", ""],
+                          "repeticao": ["baixa", "alta", "alta"], "ambiente": ["ruas", "misto", "parque"]})
+        k = ei.concordancia_rotuladores(a, b).set_index("campo")
+        self.assertEqual(k.loc["repeticao", "mapas"], 2)                    # IMG-003 incompleto na segunda
+        self.assertEqual(k.loc["variedade_rotas", "concordancia"], 1.0)     # caixa e espaços não contam
+        self.assertEqual(k.loc["repeticao", "concordancia"], 0.5)
 
     def test_custo_por_mapa(self):
         e = pd.DataFrame({"chamada": [1, 1], "tokens_entrada": [1000.0, 1000.0], "tokens_saida": [40.0, 40.0]})
