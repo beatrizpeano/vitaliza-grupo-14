@@ -57,8 +57,8 @@ com deduplicação e histórico de contatos.
 
 - 6.107 mensais elegíveis.
 - 4.507 tratados com desafio e 1.600 controles.
-- 7 anuais no teste de plano de treino e 8 no controle, só entre anuais com a renovação ligada: validação operacional, sem poder para medir efeito.
-- 2.082 anuais com a renovação desligada no grupo "não acordar": já decidiram sair (na campanha de agosto, 96% saíram sem contato e 98% com contato), sem contato e sem custo (PRs #21 e #22).
+- 7 anuais no teste de plano de treino e 8 no controle, só entre anuais com a renovação ligada (14 dos 15 são Adormecidos): demonstração operacional, sem disparo real até haver protocolo do anual aprovado, e sem poder para medir efeito.
+- 2.082 anuais com a renovação desligada no grupo "não acordar": exclusão prudencial, sem contato e sem custo (PRs #21 e #22). Na campanha de agosto, entre os anuais que renovavam na janela e já tinham desligado em 09/08, 96% saíram sem contato e 98% com contato: o contato não teve benefício demonstrado nessa amostra.
 - Nenhum cupom no cenário operacional base.
 - Piloto de canais adiado.
 - Poder estatístico estimado: 91,89% no cenário central
@@ -99,13 +99,15 @@ a cobertura de um fluxo reativo próprio.
 
 ## 6. Playbook por persona
 
-| Persona | Base | Churn 90d | ARPU líquido | Desafio | Teste anual | Hipótese de intervenção |
+| Persona | Base | Churn 90d | ARPU líquido | Desafio | Teste anual (tratados) | Hipótese de intervenção |
 |---|---:|---:|---:|---:|---:|---|
-| Ao ar livre | 4.358 | 13,26% | R$ 28,20 | 1.514 | 7 | Desafios externos |
-| Em casa | 3.808 | 10,40% | R$ 28,52 | 1.341 | 8 | Variedade de treinos |
-| Esporádicos | 1.785 | 23,47% | R$ 24,69 | 303 | 98 | Metas flexíveis |
-| Adormecidos | 1.765 | 27,94% | R$ 22,03 | 33 | 161 | Retomada gradual |
+| Ao ar livre | 4.358 | 13,26% | R$ 28,20 | 1.514 | 0 | Desafios externos |
+| Em casa | 3.808 | 10,40% | R$ 28,52 | 1.341 | 0 | Variedade de treinos |
+| Esporádicos | 1.785 | 23,47% | R$ 24,69 | 303 | 0 | Metas flexíveis |
+| Adormecidos | 1.765 | 27,94% | R$ 22,03 | 33 | 7 | Retomada gradual |
 | Recém-chegados | 3.037 | 18,80% | R$ 29,97 | 1.316 | 0 | Formação de hábito |
+
+O teste anual segue o motor atual (`base_por_segmento.csv`, coluna `plano_treino`): 7 tratados, todos Adormecidos, e 8 no controle. É demonstração operacional, sem disparo real.
 
 Fontes: saidas/segmentacao/perfil_segmentos.csv
 e saidas/decisao/base_por_segmento.csv.

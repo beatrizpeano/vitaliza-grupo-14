@@ -11,13 +11,15 @@ Entradas (notebook 04 e campanha de agosto):
 Regras:
 - ação só para quem o lote marca em elegivel_acao (mensal com a renovação ligada); cupom só para elegivel_oferta_paga;
 - quem desligou a renovação não recebe ação: na campanha, todos saíram, com ou sem cupom;
-- "não acordar": anual que já desligou a renovação não recebe contato, porque já decidiu sair. Na campanha de agosto,
+- "não acordar" (exclusão prudencial): anual que já desligou a renovação não recebe contato. Na campanha de agosto,
   entre os anuais que renovavam na janela e já tinham desligado a renovação em 09/08, saíram 96,1% sem contato (122/127)
-  e 98,4% com contato (367/373, p = 0,16): não há saída a evitar com mensagem. O cuidado de não acordar quem paga sem
-  usar vale para os Adormecidos anuais com a renovação ligada (13,2% sem contato, 32,6% com, p = 0,03; exploratório,
-  amostra pequena, separação da Luisa no PR #20);
+  e 98,4% com contato (367/373, p = 0,16): o contato não teve benefício demonstrado nessa amostra. Isso não prova efeito
+  nulo, e desligar a renovação não prova decisão irreversível. O sinal de "sleeping dog" aparece nos Adormecidos anuais
+  com a renovação ligada (13,2% sem contato, 32,6% com, p = 0,03; exploratório, amostra pequena, sem correção para
+  múltiplos testes, medido com conteúdo, desafio e cupom, não com o plano de treino; separação da Luisa no PR #20);
 - anual com a renovação ligada: efeito inconclusivo; os de maior risco entram num teste sorteado de oferta sem custo
-  (plano de treino). Em 30/09 são 15: validação operacional, sem poder para medir efeito;
+  (plano de treino). Em 30/09 são 15: demonstração operacional do fluxo, sem disparo real até haver um protocolo do
+  anual pré-especificado e aprovado, e sem poder para medir efeito;
 - valor esperado = efeito × LTV − custo esperado (canal + IA + oferta × resgate); vale a ação de maior valor positivo;
 - o orçamento reserva a oferta inteira; quando falta, o cupom fica com os de maior score;
 - canal padrão push e e-mail, onde o efeito foi medido. O piloto de canais (CS e WhatsApp sorteados entre os tratados
@@ -51,8 +53,9 @@ TARIFA_IA_USD_1M = {"entrada": 0.25, "saida": 1.50}
 CAMBIO_BRL_USD = 5.74
 CUSTO_IA = sum(TOKENS_MENSAGEM[k] * TARIFA_IA_USD_1M[k] for k in TOKENS_MENSAGEM) / 1e6 * CAMBIO_BRL_USD  # R$ 0,00054
 LIMIAR_TESTE_ANUAL = 0.40    # anuais com a renovação ligada a partir desse score entram no teste (15 em 30/09)
-MOTIVO_NAO_ACORDAR = ("não acordar: anual que já desligou a renovação, já decidiu sair; na campanha de agosto, "
-                      "96% saíram sem contato e 98% com contato")
+MOTIVO_NAO_ACORDAR = ("não acordar: anual que já desligou a renovação; exclusão prudencial. Na campanha de agosto, entre "
+                      "os anuais que renovavam na janela e já tinham desligado em 09/08, 96% saíram sem contato e 98% com "
+                      "contato: sem benefício demonstrado do contato nessa amostra")
 SAIDA_CONTROLE = 0.1168      # campanha de agosto: saída no controle dos mensais com renovação ligada (11,7%)
 TRANSFERENCIA = 0.75         # parte do efeito medido que se espera repetir fora da campanha (premissa do grupo)
 CONTROLE_MENSAL = 1600       # elegíveis no controle; ver tamanho_amostra
@@ -172,7 +175,7 @@ def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO
         d.loc[ctl, ["grupo", "acao", "canal", "motivo"]] = ["controle", "nao_contatar", "nenhum", "controle sorteado (sem contato)"]
         d.loc[ctl, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
-    # 2. anual que já desligou a renovação: "não acordar", já decidiu sair, sem contato
+    # 2. anual que já desligou a renovação: "não acordar", exclusão prudencial sem contato
     nao_acordar = d.index[d["plano"].eq("anual") & d["renovacao_desligada"]]
     d.loc[nao_acordar, ["grupo", "acao", "canal", "motivo"]] = ["nao_acordar", "nao_contatar", "nenhum", MOTIVO_NAO_ACORDAR]
     d.loc[nao_acordar, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
@@ -181,8 +184,8 @@ def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO
     #    (sem custo direto), metade fica de controle
     anual = d[d["plano"].eq("anual") & ~d["renovacao_desligada"] & d["score_churn"].ge(LIMIAR_TESTE_ANUAL)]
     trat = _sortear(anual.index, len(anual) // 2, rng)
-    d.loc[anual.index, ["grupo", "motivo"]] = ["controle_anual", "teste do anual: controle sorteado"]
-    d.loc[trat, ["grupo", "acao", "canal", "motivo"]] = ["teste_anual", "plano_treino", "push_email", "teste do anual: oferta sem custo"]
+    d.loc[anual.index, ["grupo", "motivo"]] = ["controle_anual", "teste do anual: controle sorteado (demonstração operacional)"]
+    d.loc[trat, ["grupo", "acao", "canal", "motivo"]] = ["teste_anual", "plano_treino", "push_email", "teste do anual: demonstração operacional, sem disparo real até protocolo aprovado"]
     d.loc[trat, ["custo_esperado", "reserva"]] = p.canais["push_email"] + p.custo_ia
     d.loc[trat, ["efeito", "valor"]] = np.nan                     # efeito no anual ainda não medido
 
