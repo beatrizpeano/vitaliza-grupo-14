@@ -34,6 +34,7 @@ MODELO_GEMINI = "gemini-3.1-flash-lite"          # o mesmo do app (PR #9)
 URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO_GEMINI}:generateContent"
 POR_CHAMADA = 20                                 # textos por chamada à API
 JANELA_DIAS = 90                                 # mesma janela das features (src/features.py)
+SEP_PLANILHA = ";"                               # o Excel em português abre CSV separado por ponto e vírgula
 
 ESQUEMA = {
     "motivo": {
@@ -173,6 +174,17 @@ def extrair(t, chave, cache=PROC / "extracao_tickets.csv", abrir=urllib.request.
 
 # ---------------------------------------------------------------- acerto, custo e concordância
 
+def ler_rotulos(planilha):
+    """Planilha de rotulagem salva pelo Excel: ponto e vírgula; aceita vírgula se for salva assim.
+
+    O id é recalculado a partir do texto: o Excel pode converter um id como 355e116... em notação científica.
+    """
+    r = pd.read_csv(planilha, sep=None, engine="python", encoding="utf-8-sig", dtype=str)
+    if set(["texto", *CAMPOS]) - set(r.columns):
+        raise ValueError(f"colunas esperadas na planilha: id_texto, texto, {', '.join(CAMPOS)}, rotulado_por")
+    return r.assign(id_texto=r["texto"].map(id_texto))
+
+
 def acerto(rotulos, extracao):
     """Acerto por campo nos textos rotulados à mão (só linhas com os três campos preenchidos)."""
     r = rotulos.dropna(subset=CAMPOS)
@@ -268,7 +280,7 @@ def main(acao):
         if planilha.is_file():
             sys.exit(f"{planilha.name} já existe; apague-a para sortear de novo (os rótulos seriam perdidos)")
         PROC.mkdir(parents=True, exist_ok=True)
-        sortear_amostra(t).to_csv(planilha, index=False, encoding="utf-8-sig")
+        sortear_amostra(t).to_csv(planilha, index=False, sep=SEP_PLANILHA, encoding="utf-8-sig")
         print(f"planilha de rotulagem: {planilha.relative_to(RAIZ)} (preencha {', '.join(CAMPOS)} e rotulado_por)")
     elif acao == "extrair":
         chave = _config("GEMINI_API_KEY")
@@ -277,7 +289,7 @@ def main(acao):
         extrair(t, chave, cache)
     elif acao == "avaliar":
         extracao = pd.read_csv(cache)
-        rotulos = pd.read_csv(planilha, encoding="utf-8-sig", dtype=str) if planilha.is_file() else None
+        rotulos = ler_rotulos(planilha) if planilha.is_file() else None
         SAIDA.mkdir(parents=True, exist_ok=True)
         if rotulos is not None:
             tab, _ = acerto(rotulos, extracao)

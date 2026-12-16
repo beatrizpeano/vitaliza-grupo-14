@@ -87,6 +87,17 @@ class ExtracaoTest(unittest.TestCase):
         self.assertEqual(tab.loc["motivo", "acerto"], 1.0)
         self.assertEqual(tab.loc["tom", "acerto"], 0.5)
 
+    def test_planilha_lida_com_ponto_e_virgula_ou_virgula(self):
+        r = ex.sortear_amostra(self.t, n=3)
+        with tempfile.TemporaryDirectory() as d:
+            for sep in (";", ","):
+                p = Path(d) / "r.csv"
+                r.to_csv(p, index=False, sep=sep, encoding="utf-8-sig")
+                self.assertEqual(list(ex.ler_rotulos(p).columns), list(r.columns))
+            p = Path(d) / "excel.csv"
+            r.assign(id_texto="3,55E+116").to_csv(p, index=False, sep=";", encoding="utf-8-sig")
+            self.assertEqual(sorted(ex.ler_rotulos(p)["id_texto"]), sorted(r["id_texto"]))   # id refeito pelo texto
+
     def test_variaveis_so_usam_chamados_da_janela_ate_o_corte(self):
         e = ex.extrair(self.t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=Falsa())
         v = ex.variaveis_por_corte(self.t, e, "2026-09-30", ["u1", "u2", "u3"])
