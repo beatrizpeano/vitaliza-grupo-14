@@ -11,7 +11,7 @@ let versao = 0;
 const grupos = {
     controle: "Controle mensal · sem contato", controle_anual: "Controle anual · sem contato",
     teste_anual: "Teste anual", piloto_canal: "Piloto de canal", tratamento: "Onda regular",
-    fora: "Fora da campanha"
+    fora: "Fora da campanha", nao_acordar: "Não acordar · sem contato"
 };
 
 async function api(path, body) {

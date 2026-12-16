@@ -68,10 +68,24 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(ctl["custo_esperado"].sum(), 0)
 
     def test_teste_do_anual_metade_e_metade(self):
-        d = md.alocar(self.lote, self.base)
-        risco = d[d["plano"].eq("anual") & d["score_churn"].ge(md.LIMIAR_TESTE_ANUAL)]
+        lt = self.lote.copy()
+        anuais = lt.index[lt["plano"].eq("anual")]
+        lt.loc[anuais[::2], "renovacao_desligada"] = True              # metade dos anuais já desligou a renovação
+        d = md.alocar(lt, self.base)
+        risco = d[d["plano"].eq("anual") & ~d["renovacao_desligada"] & d["score_churn"].ge(md.LIMIAR_TESTE_ANUAL)]
         self.assertEqual(set(risco["grupo"]), {"teste_anual", "controle_anual"})
         self.assertLessEqual(abs(risco["grupo"].eq("teste_anual").sum() - len(risco) / 2), 1)
+
+    def test_nao_acordar_anual_com_renovacao_desligada(self):
+        lt = self.lote.copy()
+        anuais = lt.index[lt["plano"].eq("anual")]
+        lt.loc[anuais[::2], "renovacao_desligada"] = True
+        d = md.alocar(lt, self.base)
+        na = d[d["plano"].eq("anual") & d["renovacao_desligada"]]
+        self.assertEqual(set(na["grupo"]), {"nao_acordar"})
+        self.assertTrue(na["acao"].eq("nao_contatar").all())
+        self.assertEqual(na["custo_esperado"].sum(), 0)
+        self.assertEqual(md.resumir(d, self.base)["nao_acordar"], len(na))
 
     def test_resgate_alto_prefere_desafio(self):
         cli = {"plano": "mensal", "renovacao_desligada": False, "elegivel_acao": True, "elegivel_oferta_paga": True}
