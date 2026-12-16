@@ -1,10 +1,8 @@
 grupo,plano,acao,canal,assinantes,custo_esperado,reserva,retidos_estimados
-controle,mensal,nao_contatar,nenhum,611,0.0,0.0,0.0
-controle_anual,anual,nao_contatar,nenhum,274,0.0,0.0,0.0
-fora,anual,nao_contatar,nenhum,7930,0.0,0.0,0.0
+controle,mensal,nao_contatar,nenhum,1600,0.0,0.0,0.0
+controle_anual,anual,nao_contatar,nenhum,8,0.0,0.0,0.0
+fora,anual,nao_contatar,nenhum,6381,0.0,0.0,0.0
 fora,mensal,nao_contatar,nenhum,168,0.0,0.0,0.0
-piloto_canal,mensal,desafio,cs,300,5415.0,5415.0,12.16
-piloto_canal,mensal,desafio,push_email,1800,108.0,108.0,72.97
-piloto_canal,mensal,desafio,whatsapp,1500,675.0,675.0,60.81
-teste_anual,anual,plano_treino,push_email,274,16.44,16.44,0.0
-tratamento,mensal,desafio,push_email,1896,113.76,113.76,76.86
+nao_acordar,anual,nao_contatar,nenhum,2082,0.0,0.0,0.0
+teste_anual,anual,plano_treino,push_email,7,0.07,0.07,0.0
+tratamento,mensal,desafio,push_email,4507,47.49,47.49,182.71
