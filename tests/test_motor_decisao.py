@@ -88,8 +88,13 @@ class MotorTest(unittest.TestCase):
         cli = {"plano": "mensal", "renovacao_desligada": False, "elegivel_acao": True, "elegivel_oferta_paga": True}
         r = md.decidir_cliente(cli, self.otimista, saldo=1.0)
         self.assertEqual(r["acao"], "desafio")
-        self.assertAlmostEqual(r["reserva"], 0.06)
-        self.assertEqual(md.decidir_cliente(cli, self.otimista, saldo=0.03)["acao"], "nao_contatar")
+        self.assertAlmostEqual(r["reserva"], md.CANAIS["push_email"] + md.CUSTO_IA)
+        self.assertEqual(md.decidir_cliente(cli, self.otimista, saldo=0.005)["acao"], "nao_contatar")
+
+    def test_custo_de_ia_medido(self):
+        # 182 tokens de entrada e 32 de saída a US$ 0,25 e 1,50 por milhão, câmbio de R$ 5,74
+        self.assertAlmostEqual(md.CUSTO_IA, (182 * 0.25 + 32 * 1.50) / 1e6 * 5.74)
+        self.assertLess(md.CUSTO_IA, 0.001)
 
     def test_paridade_com_saldo_apertado_sem_piloto(self):
         d = md.alocar(self.lote, self.otimista, orcamento=20000, n_controle=0)
