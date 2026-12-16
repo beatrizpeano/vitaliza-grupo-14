@@ -13,22 +13,22 @@ causal do uplift, dos custos reais e da viabilidade econômica.
 
 | Cenário | Prazo | Resultado líquido | ROI | VPL |
 |---|---:|---:|---:|---:|
-| Conservador | 6 meses | R$ -19.733,09 | -93,69% | R$ -19.581,18 |
-| Conservador | 12 meses | R$ -18.168,57 | -67,04% | R$ -18.183,96 |
-| Conservador | 24 meses | R$ -14.664,90 | -37,43% | R$ -15.364,36 |
-| Conservador | 36 meses | R$ -11.019,38 | -21,50% | R$ -12.811,22 |
-| Base | 6 meses | R$ -16.788,36 | -79,71% | R$ -16.835,21 |
-| Base | 12 meses | R$ 1.609,84 | 5,94% | R$ -373,17 |
-| Base | 24 meses | R$ 39.610,39 | 101,11% | R$ 30.262,32 |
-| Base | 36 meses | R$ 78.066,88 | 152,32% | R$ 57.227,54 |
-| Otimista | 6 meses | R$ -13.843,63 | -65,72% | R$ -14.089,24 |
-| Otimista | 12 meses | R$ 21.388,25 | 78,92% | R$ 17.437,61 |
-| Otimista | 24 meses | R$ 93.885,68 | 239,65% | R$ 75.889,00 |
-| Otimista | 36 meses | R$ 167.153,14 | 326,14% | R$ 127.266,29 |
+| Conservador | 6 meses | R$ -19.729,58 | -93,69% | R$ -19.577,84 |
+| Conservador | 12 meses | R$ -18.162,94 | -67,03% | R$ -18.178,74 |
+| Conservador | 24 meses | R$ -14.655,05 | -37,42% | R$ -15.355,75 |
+| Conservador | 36 meses | R$ -11.005,31 | -21,48% | R$ -12.799,67 |
+| Base | 6 meses | R$ -16.784,85 | -79,70% | R$ -16.831,87 |
+| Base | 12 meses | R$ 1.615,47 | 5,96% | R$ -367,95 |
+| Base | 24 meses | R$ 39.620,24 | 101,16% | R$ 30.270,92 |
+| Base | 36 meses | R$ 78.080,95 | 152,39% | R$ 57.239,08 |
+| Otimista | 6 meses | R$ -13.840,12 | -65,72% | R$ -14.085,89 |
+| Otimista | 12 meses | R$ 21.393,88 | 78,96% | R$ 17.442,83 |
+| Otimista | 24 meses | R$ 93.895,52 | 239,73% | R$ 75.897,60 |
+| Otimista | 36 meses | R$ 167.167,20 | 326,26% | R$ 127.277,84 |
 
 No cenário base, o payback nominal ocorre no mês 12.
 O custo fixo mensal máximo para equilíbrio nominal
-é de aproximadamente R$ 1.134,15.
+é de aproximadamente R$ 1.134,62.
 
 ## 3. Premissas e fontes
 
@@ -46,7 +46,7 @@ O custo fixo mensal máximo para equilíbrio nominal
 | Taxa de desconto | 15% a.a. | Hipótese analítica |
 | Teto CRM | R$ 40 mil/mês | Enunciado, seção 03 |
 | Verba do Conselho | R$ 600 mil | Roteiro do professor, sujeito a confirmação |
-| Custo por onda completa | R$ 50,38 | Motor oficial |
+| Custo por onda completa | R$ 47,56 | Motor oficial (com o grupo "não acordar", PR #21) |
 | Custo unitário de IA | R$ 0,00054 | Projeção paga: 182 tokens de entrada, 32 de saída e câmbio de R$ 5,74 (PR #18) |
 
 Os custos de implantação exigem orçamento bottom-up.
@@ -57,7 +57,8 @@ com deduplicação e histórico de contatos.
 
 - 6.107 mensais elegíveis.
 - 4.507 tratados com desafio e 1.600 controles.
-- 274 testes anuais e 274 controles anuais.
+- 7 anuais no teste de plano de treino e 8 no controle, só entre anuais com a renovação ligada: validação operacional, sem poder para medir efeito.
+- 2.082 anuais com a renovação desligada no grupo "não acordar": exclusão preventiva, sem contato e sem custo (PR #21).
 - Nenhum cupom no cenário operacional base.
 - Piloto de canais adiado.
 - Poder estatístico estimado: 91,89% no cenário central
@@ -136,9 +137,10 @@ KPIs: churn, uplift por intenção de tratar, intervalo de confiança, custo por
 
 | Risco | Impacto | Contingência |
 |---|---|---|
-| Uplift conservador | Perda de R$ 18.168,57 em 12 meses | Não expandir |
+| Uplift conservador | Perda de R$ 18.162,94 em 12 meses | Não expandir |
 | Custo fixo adicional de R$ 500/mês | Redução de R$ 6 mil no resultado anual | Reduzir custo |
 | Contaminação do controle | Compromete inferência causal | Bloquear contatos |
+| Contato com quem já desligou a renovação (grupo "não acordar") | Associação exploratória com mais saída entre anuais inativos na campanha de agosto | Manter os 2.082 fora dos disparos; revisar a regra com um teste próprio |
 | Consumo de tokens superior à amostra medida | Pressão sobre margem | Medir tokens e revisar orçamento |
 
 ## 9. Reprodutibilidade e auditoria
