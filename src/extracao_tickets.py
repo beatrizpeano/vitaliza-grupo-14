@@ -40,6 +40,7 @@ JANELA_DIAS = 90                                 # mesma janela das features (sr
 # consultada em 16/12/2026; a saída inclui os tokens de raciocínio) e câmbio de 11/12/2026 (R$ 5,74). O .env pode trocar.
 TARIFA_USD_1M = {"entrada": 0.25, "saida": 1.50}
 CAMBIO_BRL_USD = 5.74
+CUSTO_COBRADO_RS = 0.0         # a chave usada é do nível gratuito (confirmado por Beatriz em 16/12/2026)
 SEP_PLANILHA = ";"                               # o Excel em português abre CSV separado por ponto e vírgula
 
 ESQUEMA = {
@@ -381,7 +382,7 @@ def main(acao):
         padrao = [TARIFA_USD_1M["entrada"], TARIFA_USD_1M["saida"], CAMBIO_BRL_USD]
         nomes = ("VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD")
         precos = [float(_config(k)) if _config(k) else p for k, p in zip(nomes, padrao)]
-        c = custo(extracao, t, *precos, cobrado=_config("VITALIZA_CUSTO_COBRADO_RS"))
+        c = custo(extracao, t, *precos, cobrado=_config("VITALIZA_CUSTO_COBRADO_RS") or CUSTO_COBRADO_RS)
         c.to_csv(SAIDA / "custo.csv", index=False)
         if rotulos is not None:
             confusao, dist, acerto_at = matrizes(t, extracao, rotulos)
