@@ -60,8 +60,13 @@ def _configuracao(arquivo):
 
 def briefing(perfil, decisao, dias=None):
     risco = perfil.risco
-    faixa = ("indisponível" if risco is None else "alto" if risco >= D(".50")
-             else "médio" if risco >= D(".20") else "baixo")
+    if risco is None:
+        faixa = "indisponível"
+    elif perfil.politica and perfil.plano == "mensal":
+        # A elegibilidade preserva a comparação original antes do arredondamento do score.
+        faixa = "alto" if perfil.elegivel_oferta_paga else "abaixo do terço alto"
+    else:
+        faixa = "alto" if risco >= D(".50") else "médio" if risco >= D(".20") else "baixo"
     grupo = decisao.get("grupo")
     contexto = {
         "segmento": perfil.segmento, "descrição": DESCRICOES[perfil.segmento],
@@ -81,7 +86,8 @@ def briefing(perfil, decisao, dias=None):
 
 def _texto_valido(texto, acao):
     numeros = lambda s: {re.sub(r"\s", "", m) for m in VALORES.findall(s)}
-    if not texto or re.search(r"https?://|www\.", texto, re.IGNORECASE):
+    if not texto or re.search(r"https?://|www\.|\b(?:score|churn|faixa de risco|risco de saída)\b",
+                              texto, re.IGNORECASE):
         return False
     if numeros(texto) - numeros(MENSAGENS[acao]) - ({"3"} if acao == "cupom" else set()):
         return False
@@ -110,8 +116,10 @@ class Redator:
     somente_demo = False
     origem = "GenAI · rascunho para conferência"
 
-    def __init__(self, chave="", modelo="", precos=None, limite=0, abrir=urllib.request.urlopen):
+    def __init__(self, chave="", modelo="", precos=None, limite=0, abrir=urllib.request.urlopen,
+                 precos_producao=None):
         self.chave, self.modelo, self.precos = chave, modelo, precos
+        self.precos_producao = precos_producao
         self.limite, self.abrir = limite, abrir
         self.chamadas = 0
         self.lock = threading.Lock()
@@ -127,15 +135,19 @@ class Redator:
         if provedor not in {"gemini", "openai"}:
             raise ValueError("Selecione gemini ou openai como provedor de GenAI.")
         limite = int(numero(config["VITALIZA_MAX_CHAMADAS"] or "20", maximo=D("1000")))
+        valores = [config[k] for k in (
+            "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD"
+        )]
         if provedor == "gemini":
             chave = config["GEMINI_API_KEY"]
             if not chave:
                 return cls()
-            return RedatorGemini(chave, MODELO_GEMINI, Precos(D("0"), D("0"), D("1")), limite)
+            if any(valores) and not all(valores):
+                raise ValueError("Preencha as duas tarifas da API e o câmbio para projetar o custo do Gemini.")
+            projecao = Precos(*(numero(v, minimo=D(".000001")) for v in valores)) if all(valores) else None
+            return RedatorGemini(chave, MODELO_GEMINI, Precos(D("0"), D("0"), D("1")), limite,
+                                 precos_producao=projecao)
         chave, modelo = config["OPENAI_API_KEY"], config["VITALIZA_OPENAI_MODEL"]
-        valores = [config[k] for k in (
-            "VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD"
-        )]
         if not chave or not modelo or not all(valores):
             return cls()
         precos = Precos(*(numero(v, minimo=D(".000001")) for v in valores))
@@ -170,6 +182,8 @@ class Redator:
             if any(type(tokens) is not int or tokens < 0 for tokens in (entrada, saida)):
                 raise ValueError("Contagem de tokens inválida.")
             uso = {"entrada": entrada, "saida": saida, "custo_brl": self.precos.valor(entrada, saida)}
+            if self.precos_producao:
+                uso["custo_projetado_brl"] = self.precos_producao.valor(entrada, saida)
             if not _texto_valido(texto, acao):
                 return {**base, "uso": uso, "briefing": contexto,
                         "aviso": "Rascunho fora da referência. Foi usada a mensagem de referência."}

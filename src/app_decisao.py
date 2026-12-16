@@ -93,7 +93,7 @@ def decidir(perfil, cenario, ltv, efeitos):
                                "situacao": "Informe a taxa de resgate para estimar o custo."})
             continue
         custo = base + oferta * (cenario.resgate or ZERO)
-        reserva = custo
+        reserva = base + oferta
         opcao = {
             "acao": acao, "nome": nome, "uplift": prova.uplift, "custo": custo, "reserva": reserva,
             "central": prova.uplift * ltv[perfil.plano] - custo,

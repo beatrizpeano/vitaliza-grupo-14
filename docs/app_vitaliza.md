@@ -21,6 +21,8 @@ $env:VITALIZA_SCORES_FILE = 'dados/processados/app_scores_corte_2026-09-30.json'
 python src/app_vitaliza.py --decisao 'dados/processados/decisao_corte_2026-09-30.parquet' --chave 'dados/processados/app_chave_corte_2026-09-30.parquet'
 ```
 
+Com a política do PR #15, o cenário base reprocessado tem 14.753 perfis, 1.600 mensais no controle, 4.507 mensais tratados, 274 participantes no teste anual que recebem plano de treino e zero contatos no piloto de canais. A interface consulta o lote gravado pelo motor. O XGBoost executa em `src/modelo_saida.py` para produzir os scores antes de abrir o app.
+
 O app encontra a política em `saidas/modelo/politica.json` ou recebe outro caminho via `--politica`. Sem `--decisao` e `--chave`, o JSON de scores ativa apenas a simulação individual. No modo de consulta, os dois arquivos são obrigatórios e o app verifica que correspondem aos perfis. Use artefatos gerados a partir da mesma exportação.
 
 A consulta mantém ação, canal, grupo de controle ou braço de piloto, custo esperado e reserva gravados pelo motor. Os controles de cenário ficam ocultos. O plano de treino do teste anual mostra o efeito desconhecido. O servidor usa a chave somente para relacionar códigos a decisões. Os identificadores ficam fora da tela, das respostas HTTP, do Git e das chamadas à GenAI. Nenhum contato é enviado.
@@ -39,7 +41,9 @@ Na consulta ao lote, use **Gerar rascunho simulado** em um perfil que tenha aç�
 
 No projeto do Vitaliza no Google AI Studio, confira se o faturamento está desativado. Acrescente `GEMINI_API_KEY` ao `.env` local e configure `VITALIZA_GENAI_PROVEDOR=gemini`, `VITALIZA_HABILITAR_GENAI=1` e `VITALIZA_GENAI_SIMULADA=0`. Inicie o app sem `VITALIZA_SCORES_FILE`, `--decisao` ou `--chave`. O provedor usa o Gemini 3.1 Flash-Lite. Com dados do lote, o app volta ao modo simulado para que apenas os perfis fictícios sejam enviados ao Gemini.
 
-Marque a opção de GenAI no cenário e use **Gerar rascunho com GenAI** no perfil fictício **DEMO-01** com o canal WhatsApp. Registre o texto, o modelo e os tokens exibidos, incluindo o raciocínio na contagem de saída. O custo exibido é R$ 0 para o cenário da cota gratuita e deve ser conferido no projeto do Google AI Studio. Para a projeção paga, use os tokens medidos com as [tarifas vigentes do Gemini](https://ai.google.dev/gemini-api/docs/pricing) e o câmbio do cenário.
+Marque a opção de GenAI no cenário e use **Gerar rascunho com GenAI** no perfil fictício **DEMO-01** com o canal WhatsApp. Registre o texto, o modelo e os tokens exibidos, incluindo o raciocínio na contagem de saída. O custo exibido é R$ 0 para o cenário da cota gratuita e deve ser conferido no projeto do Google AI Studio. Para projetar o custo pago na tela, configure `VITALIZA_USD_INPUT_1M=0.25`, `VITALIZA_USD_OUTPUT_1M=1.50` e `VITALIZA_BRL_USD=5.50`. As tarifas de texto do plano padrão foram consultadas em 15/12/2026 e o câmbio de R$ 5,50/US$ é uma hipótese de cenário. Com os tokens medidos na chamada do DEMO-01, a conta é (182 × 0,25 + 32 × 1,50) ÷ 1.000.000 × 5,50 = **R$ 0,00051425 por rascunho** (cerca de R$ 0,51 por mil). Essa projeção exclui infraestrutura e depende dos tokens de cada chamada. [Preços do Gemini](https://ai.google.dev/gemini-api/docs/pricing)
+
+Para a banca, abra uma segunda execução com `python src/app_vitaliza.py --demo-modelo --port 8766` sem `VITALIZA_SCORES_FILE` ou Parquets. Esse modo usa a política oficial com os perfis fictícios DEMO-M01 e DEMO-M02, inspirados nos dois perfis mensais do notebook 04. O cenário não envia registros do lote. O score fictício é exibido e entra no contexto enviado ao Gemini. Selecione DEMO-M01, Push e e-mail e resgate de 10% para exercitar o cupom. Registre a captura e os tokens devolvidos pela API nessa nova execução. Mantenha a tela do lote real separada e identifique a origem fictícia do score no slide.
 
 ## Ativar a API da OpenAI, se necessário
 

@@ -112,7 +112,11 @@ function resultado(d) {
         });
         el("briefing-itens").replaceChildren(...itens);
         el("mensagem-origem").textContent = [m.origem, m.aviso, m.uso ?
-            m.uso.entrada + " tokens de entrada · " + m.uso.saida + " de saída · " + moeda(m.uso.custo_brl) : ""]
+            m.uso.entrada + " tokens de entrada · " + m.uso.saida + " de saída · " + moeda(m.uso.custo_brl) : "",
+            m.uso?.custo_projetado_brl != null
+                ? "Projeção paga por rascunho: " + new Intl.NumberFormat("pt-BR", {
+                    style: "currency", currency: "BRL", maximumFractionDigits: 7
+                }).format(m.uso.custo_projetado_brl) : ""]
             .filter(Boolean).join(" · ");
     }
     el("gerar").hidden = !catalogo.genai || !dados.genai;

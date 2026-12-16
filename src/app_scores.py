@@ -13,6 +13,15 @@ DEMO = (
 )
 
 
+def perfis_demo_modelo(politica):
+    """Cenários fictícios inspirados nos casos integrados do notebook 04."""
+    limiar = numero(politica["limiar"]["mensal"], maximo=D("1"))
+    exemplos = (("DEMO-M01", "Adormecidos", D(".65")), ("DEMO-M02", "Em casa", D(".17")))
+    return tuple(Perfil(codigo, segmento, "mensal", risco, limiar, "Score fictício · política oficial",
+                        politica["nome"], False, True, risco >= limiar)
+                 for codigo, segmento, risco in exemplos)
+
+
 def perfis_locais(arquivo):
     if not arquivo:
         return DEMO

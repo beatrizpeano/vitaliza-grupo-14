@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from app_decisao import CANAL, Cenario, D, carregar_evidencias, decidir, numero
 from app_genai import ENTRADA_CENARIO, MAX_SAIDA, Redator, RedatorSimulado, briefing
-from app_scores import DEMO, perfis_locais
+from app_scores import DEMO, perfis_demo_modelo, perfis_locais
 
 RAIZ = Path(__file__).resolve().parents[1]
 WEB = Path(__file__).resolve().with_name("vitaliza_web")
@@ -24,7 +24,7 @@ ESTATICOS = {
 
 class Aplicacao:
     def __init__(self, perfis, diretorio_evidencia, redator, arquivo_politica=None,
-                 arquivo_decisao=None, arquivo_chave=None):
+                 arquivo_decisao=None, arquivo_chave=None, demo_modelo=False):
         self.perfis = {p.codigo: p for p in perfis}
         self.motor = None
         if any(p.politica for p in self.perfis.values()):
@@ -39,7 +39,9 @@ class Aplicacao:
             self.ltv, self.efeitos = carregar_evidencias(diretorio_evidencia)
         self.orcamento = self.motor.orcamento if self.motor else D("40000")
         self.volume_maximo = max(1800, len(self.perfis))
-        if redator.somente_demo and any(perfil not in DEMO for perfil in self.perfis.values()):
+        self.demo_modelo = bool(demo_modelo and self.motor and not self.motor.operacional
+                                and tuple(self.perfis.values()) == perfis_demo_modelo(self.motor.politica))
+        if redator.somente_demo and not self.demo_modelo and any(p not in DEMO for p in self.perfis.values()):
             redator = RedatorSimulado()
         self.redator = redator
 
@@ -104,6 +106,8 @@ class Aplicacao:
         if gerar and decisao["acao"]:
             dias = self.motor.dias_renovacao.get(perfil.codigo) if self.motor else None
             contexto = briefing(perfil, decisao, dias)
+            if self.demo_modelo:
+                contexto["score fictício"] = float(perfil.risco)
         return self.redator.mensagem(decisao["acao"], perfil.segmento, gerar, contexto)
 
 
@@ -186,10 +190,21 @@ def main():
     parser.add_argument("--politica", type=Path, help="Arquivo de política produzido pelo notebook 04")
     parser.add_argument("--decisao", type=Path, help="Parquet de decisões produzidas pelo motor")
     parser.add_argument("--chave", type=Path, help="Parquet local que relaciona os códigos do app")
+    parser.add_argument("--demo-modelo", action="store_true",
+                        help="Demonstração com perfis fictícios e a política oficial")
     args = parser.parse_args()
     try:
-        app = Aplicacao(perfis_locais(os.getenv("VITALIZA_SCORES_FILE")),
-                        RAIZ / "saidas" / "uplift", Redator.ambiente(), args.politica, args.decisao, args.chave)
+        arquivo_scores = os.getenv("VITALIZA_SCORES_FILE")
+        politica = args.politica or RAIZ / "saidas" / "modelo" / "politica.json"
+        if args.demo_modelo:
+            if arquivo_scores or args.decisao or args.chave:
+                raise ValueError("Use --demo-modelo sem arquivos do lote ou VITALIZA_SCORES_FILE.")
+            from motor_decisao import ler_politica
+            perfis = perfis_demo_modelo(ler_politica(politica))
+        else:
+            perfis = perfis_locais(arquivo_scores)
+        app = Aplicacao(perfis, RAIZ / "saidas" / "uplift", Redator.ambiente(),
+                        politica, args.decisao, args.chave, demo_modelo=args.demo_modelo)
     except (OSError, ValueError, ImportError, KeyError, TypeError) as exc:
         parser.exit(2, f"Não foi possível carregar os dados do app. {exc}\n")
     with servidor(app, args.port) as httpd:

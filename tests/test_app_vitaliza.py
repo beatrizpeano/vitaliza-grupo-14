@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from app_decisao import D, Cenario, carregar_evidencias, decidir
-from app_genai import MODELO_GEMINI, URL_GEMINI, Precos, Redator, RedatorGemini
-from app_scores import DEMO, perfis_locais
+from app_genai import MODELO_GEMINI, URL_GEMINI, Precos, Redator, RedatorGemini, briefing
+from app_scores import DEMO, perfis_demo_modelo, perfis_locais
 from app_vitaliza import Aplicacao, servidor
 
 EVIDENCIA = ROOT / "saidas" / "uplift"
@@ -45,6 +45,13 @@ class MotorTest(unittest.TestCase):
     def test_cupom_depende_do_cenario_de_resgate(self):
         self.assertEqual(self.decisao(resgate=D(".10"))["acao"], "cupom")
         self.assertEqual(self.decisao(resgate=D(".50"))["acao"], "desafio")
+
+    def test_cupom_reserva_oferta_integral(self):
+        resultado = self.decisao(resgate=D(".10"), orcamento=D("10"))
+        cupom = next(opcao for opcao in resultado["opcoes"] if opcao["acao"] == "cupom")
+        self.assertLess(cupom["custo"], D("10"))
+        self.assertEqual(cupom["reserva"], D("36.31"))
+        self.assertEqual(resultado["acao"], "desafio")
 
     def test_plano_inconclusivo_score_ausente_e_score_baixo(self):
         for caso in (1, 2, 3):
@@ -159,7 +166,7 @@ class LoteOperacionalTest(unittest.TestCase):
              "renovacao_desligada": False, "elegivel_acao": i < 8, "elegivel_oferta_paga": i < 5}
             for i in range(10)
         ])
-        self.decisao = alocar(lote, premissas(politica, "central", .25), frac_controle=.25,
+        self.decisao = alocar(lote, premissas(politica, "central", .25), n_controle=2,
                               teto={"cs": 1, "whatsapp": 1})
         self.arquivo_decisao = pasta / "decisao.parquet"
         self.arquivo_chave = pasta / "chave.parquet"
@@ -315,6 +322,29 @@ class RedatorTest(unittest.TestCase):
         self.assertEqual(resultado["uso"]["custo_brl"], D(".0004"))
         self.assertIn("Limite", gen.mensagem("desafio", "Em casa", True)["aviso"])
         self.assertEqual(gen.chamadas, 1)
+
+    def test_gemini_demo_da_politica_projeta_custo_e_preserva_cupom(self):
+        politica = ROOT / "saidas" / "modelo" / "politica.json"
+        perfis = perfis_demo_modelo(json.loads(politica.read_text(encoding="utf-8")))
+        config = {"GEMINI_API_KEY": "chave-de-teste", "VITALIZA_HABILITAR_GENAI": "1",
+                  "VITALIZA_GENAI_PROVEDOR": "gemini", "VITALIZA_USD_INPUT_1M": ".25",
+                  "VITALIZA_USD_OUTPUT_1M": "1.50", "VITALIZA_BRL_USD": "5.50"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, config, clear=True):
+            gen = Redator.ambiente(Path(tmp) / ".env")
+        app = Aplicacao(perfis, EVIDENCIA, gen, politica, demo_modelo=True)
+        with patch.object(gen, "_solicitar", return_value=(
+                "Confira 30% de desconto por três meses no plano mensal.", 182, 32)) as chamada:
+            r = app.avaliar({"perfil": "DEMO-M01", "canal": "push_email",
+                             "genai": True, "resgate": 10}, gerar=True)
+        self.assertEqual(r["decisao"]["acao"], "cupom")
+        self.assertEqual(r["mensagem"]["uso"]["custo_brl"], D("0"))
+        self.assertEqual(r["mensagem"]["uso"]["custo_projetado_brl"], D(".00051425"))
+        contexto = json.loads(chamada.call_args.args[1])["briefing"]
+        self.assertEqual(contexto["score fictício"], .65)
+        self.assertEqual(contexto["faixa de risco"], "alto")
+        self.assertNotIn("DEMO-", json.dumps(contexto))
+        perfil = replace(perfis[0], risco=D(".179342"), elegivel_oferta_paga=False)
+        self.assertEqual(briefing(perfil, {"acao": "desafio"})["faixa de risco"], "abaixo do terço alto")
 
     def test_gemini_usa_perfil_ficticio_e_mede_tokens(self):
         def fake(req, timeout):
