@@ -11,10 +11,11 @@ Entradas (notebook 04 e campanha de agosto):
 Regras:
 - ação só para quem o lote marca em elegivel_acao (mensal com a renovação ligada); cupom só para elegivel_oferta_paga;
 - quem desligou a renovação não recebe ação: na campanha, todos saíram, com ou sem cupom;
-- "não acordar" (exclusão preventiva, política prudencial sujeita a revisão): anual que já desligou a renovação não
-  recebe contato. Em recortes exploratórios da campanha de agosto, entre anuais perto da renovação, o contato com
-  conteúdo ou cupom esteve associado a mais saída (Adormecidos com conteúdo, de 70,8% para 86,5%; Esporádicos com
-  cupom, de 57,9% para 78,0%). Não é estimativa causal para os 2.082, nem vale para o plano de treino, que não foi testado;
+- "não acordar": anual que já desligou a renovação não recebe contato, porque já decidiu sair. Na campanha de agosto,
+  entre os anuais que renovavam na janela e já tinham desligado a renovação em 09/08, saíram 96,1% sem contato (122/127)
+  e 98,4% com contato (367/373, p = 0,16): não há saída a evitar com mensagem. O cuidado de não acordar quem paga sem
+  usar vale para os Adormecidos anuais com a renovação ligada (13,2% sem contato, 32,6% com, p = 0,03; exploratório,
+  amostra pequena, separação da Luisa no PR #20);
 - anual com a renovação ligada: efeito inconclusivo; os de maior risco entram num teste sorteado de oferta sem custo
   (plano de treino). Em 30/09 são 15: validação operacional, sem poder para medir efeito;
 - valor esperado = efeito × LTV − custo esperado (canal + IA + oferta × resgate); vale a ação de maior valor positivo;
@@ -50,6 +51,8 @@ TARIFA_IA_USD_1M = {"entrada": 0.25, "saida": 1.50}
 CAMBIO_BRL_USD = 5.74
 CUSTO_IA = sum(TOKENS_MENSAGEM[k] * TARIFA_IA_USD_1M[k] for k in TOKENS_MENSAGEM) / 1e6 * CAMBIO_BRL_USD  # R$ 0,00054
 LIMIAR_TESTE_ANUAL = 0.40    # anuais com a renovação ligada a partir desse score entram no teste (15 em 30/09)
+MOTIVO_NAO_ACORDAR = ("não acordar: anual que já desligou a renovação, já decidiu sair; na campanha de agosto, "
+                      "96% saíram sem contato e 98% com contato")
 SAIDA_CONTROLE = 0.1168      # campanha de agosto: saída no controle dos mensais com renovação ligada (11,7%)
 TRANSFERENCIA = 0.75         # parte do efeito medido que se espera repetir fora da campanha (premissa do grupo)
 CONTROLE_MENSAL = 1600       # elegíveis no controle; ver tamanho_amostra
@@ -99,8 +102,7 @@ def decidir_cliente(cliente, p, canal="push_email", saldo=None):
     nada = {"acao": "nao_contatar", "canal": "nenhum", "efeito": 0.0, "custo_esperado": 0.0, "reserva": 0.0, "valor": 0.0}
     if not cliente["elegivel_acao"]:
         if cliente["plano"] == "anual" and cliente.get("renovacao_desligada"):
-            return {**nada, "motivo": "exclusão preventiva: anual que já desligou a renovação; "
-                                      "em recortes exploratórios, o contato esteve associado a mais saída"}
+            return {**nada, "motivo": MOTIVO_NAO_ACORDAR}
         if cliente["plano"] == "anual":
             return {**nada, "motivo": "anual: efeito da campanha inconclusivo"}
         return {**nada, "motivo": "renovação já desligada: na amostra da campanha, todos saíram, com ou sem cupom"}
@@ -170,11 +172,9 @@ def alocar(lote, p, orcamento=ORCAMENTO, n_controle=CONTROLE_MENSAL, teto=PILOTO
         d.loc[ctl, ["grupo", "acao", "canal", "motivo"]] = ["controle", "nao_contatar", "nenhum", "controle sorteado (sem contato)"]
         d.loc[ctl, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
-    # 2. anual que já desligou a renovação: "não acordar", exclusão preventiva sem contato
+    # 2. anual que já desligou a renovação: "não acordar", já decidiu sair, sem contato
     nao_acordar = d.index[d["plano"].eq("anual") & d["renovacao_desligada"]]
-    d.loc[nao_acordar, ["grupo", "acao", "canal", "motivo"]] = [
-        "nao_acordar", "nao_contatar", "nenhum",
-        "exclusão preventiva: anual que já desligou a renovação; em recortes exploratórios, o contato esteve associado a mais saída"]
+    d.loc[nao_acordar, ["grupo", "acao", "canal", "motivo"]] = ["nao_acordar", "nao_contatar", "nenhum", MOTIVO_NAO_ACORDAR]
     d.loc[nao_acordar, ["efeito", "custo_esperado", "reserva", "valor"]] = 0.0
 
     # 3. teste sorteado no anual de maior risco que ainda não desligou a renovação: metade recebe o plano de treino
