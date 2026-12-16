@@ -1,0 +1,37 @@
+fonte,campo,rotulo_mao,classificado,textos
+ia,motivo,cancelamento,cancelamento,5
+ia,motivo,cancelamento,cobranca,6
+ia,motivo,cobranca,cobranca,17
+ia,motivo,conta,conta,14
+ia,motivo,conta,tecnico,1
+ia,motivo,conteudo,conteudo,11
+ia,motivo,preco_plano,preco_plano,13
+ia,motivo,tecnico,tecnico,33
+ia,intencao_cancelar,nao,nao,89
+ia,intencao_cancelar,sim,sim,11
+ia,tom,negativo,negativo,66
+ia,tom,negativo,neutro,12
+ia,tom,neutro,neutro,22
+atendente,motivo,cancelamento,cancelamento,11
+atendente,motivo,cobranca,cancelamento,3
+atendente,motivo,cobranca,cobranca,10
+atendente,motivo,cobranca,conta,2
+atendente,motivo,cobranca,conteudo,1
+atendente,motivo,cobranca,tecnico,1
+atendente,motivo,conta,cobranca,2
+atendente,motivo,conta,conta,12
+atendente,motivo,conta,conteudo,1
+atendente,motivo,conteudo,cancelamento,1
+atendente,motivo,conteudo,cobranca,1
+atendente,motivo,conteudo,conteudo,9
+atendente,motivo,preco_plano,cancelamento,1
+atendente,motivo,preco_plano,conta,1
+atendente,motivo,preco_plano,conteudo,1
+atendente,motivo,preco_plano,sem_equivalente (duvida_geral),8
+atendente,motivo,preco_plano,tecnico,2
+atendente,motivo,tecnico,cancelamento,1
+atendente,motivo,tecnico,cobranca,5
+atendente,motivo,tecnico,conta,3
+atendente,motivo,tecnico,conteudo,1
+atendente,motivo,tecnico,sem_equivalente (duvida_geral),4
+atendente,motivo,tecnico,tecnico,19

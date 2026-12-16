@@ -81,6 +81,42 @@ class ExtracaoTest(unittest.TestCase):
         self.assertEqual(len(e), 3)
         self.assertEqual(len(falsa.chamadas), 1)
 
+    def test_dado_pessoal_nao_chega_ao_pedido_externo(self):
+        t = tickets()
+        t.loc[0, "texto_cliente"] = ("Cobraram duas vezes?? fala com maria.silva@exemplo.com, 11 98765-4321, "
+                                    "cpf 123.456.789-09, pedido 99887766, veja https://exemplo.com/x")
+        t["id_texto"] = t["texto_cliente"].map(ex.id_texto)
+        falsa = Falsa()
+        RESPOSTAS[ex.normalizar(ex.mascarar(ex.normalizar(t.loc[0, "texto_cliente"])))] = RESPOSTAS["cobraram duas vezes??"]
+        ex.extrair(t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=falsa)
+        enviado = json.dumps(falsa.chamadas)
+        for dado in ["maria.silva@exemplo.com", "98765-4321", "123.456.789-09", "99887766", "https://exemplo.com"]:
+            self.assertNotIn(dado, enviado)
+        for marcador in ["[email]", "[telefone]", "[documento]", "[numero]", "[link]"]:
+            self.assertIn(marcador, enviado)
+        self.assertNotIn(t.loc[0, "id_texto"], enviado)              # o hash do texto não vai para a API
+
+    def test_varredura_conta_dados_pessoais(self):
+        t = tickets()
+        t.loc[0, "texto_cliente"] = "meu email é a@b.com"
+        v = ex.varredura_privacidade(t).set_index("tipo")["textos"]
+        self.assertEqual(v["email"], 1)
+        self.assertEqual(v["telefone"], 0)
+
+    def test_matrizes_comparam_ia_e_atendente_com_os_mesmos_rotulos(self):
+        e = ex.extrair(self.t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=Falsa())
+        ids = ex.textos_distintos(self.t).set_index("texto")["id_texto"]
+        rotulos = pd.DataFrame([
+            {"id_texto": ids["cobraram duas vezes??"], "motivo": "cobranca", "intencao_cancelar": "nao", "tom": "negativo"},
+            {"id_texto": ids["gps parou de funcionar"], "motivo": "tecnico", "intencao_cancelar": "nao", "tom": "negativo"},
+        ])
+        confusao, dist, acerto_at = ex.matrizes(self.t, e, rotulos)
+        self.assertEqual(set(confusao["fonte"]), {"ia", "atendente"})
+        ia = confusao[(confusao["fonte"] == "ia") & (confusao["campo"] == "motivo")]
+        self.assertEqual(int(ia["textos"].sum()), 2)
+        self.assertIn("IA (301 textos)", set(dist["fonte"]))
+        self.assertTrue(0 <= acerto_at["todos"] <= acerto_at["fora_duvida_geral"] <= 1)
+
     def test_resposta_fora_do_esquema_e_recusada(self):
         with self.assertRaises(ValueError):
             ex.validar_resposta([{"id": "a", "motivo": "preco", "intencao_cancelar": "nao", "tom": "neutro"}], ["a"])
@@ -124,9 +160,9 @@ class ExtracaoTest(unittest.TestCase):
     def test_custo_e_concordancia(self):
         e = ex.extrair(self.t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=Falsa())
         c = ex.custo(e, self.t, preco_entrada=0.10, preco_saida=0.40, cambio=5.0).iloc[0]
-        self.assertAlmostEqual(c["custo_total_rs"], (300 * 0.10 + 60 * 0.40) / 1e6 * 5)
+        self.assertAlmostEqual(c["custo_projetado_rs"], (300 * 0.10 + 60 * 0.40) / 1e6 * 5)
         self.assertEqual(c["assinantes_com_chamado"], 3)
-        self.assertTrue(pd.isna(ex.custo(e, self.t).iloc[0]["custo_total_rs"]))
+        self.assertTrue(pd.isna(ex.custo(e, self.t).iloc[0]["custo_projetado_rs"]))
         k = ex.concordancia_atendente(self.t, e).iloc[0]
         self.assertEqual(k["chamados"], 4)                          # duvida_geral fica fora
         self.assertAlmostEqual(k["concordancia"], 0.75)             # t1: atendente disse cancelamento, texto é cobrança

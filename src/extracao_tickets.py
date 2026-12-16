@@ -75,6 +75,32 @@ INSTRUCAO = (
 )
 
 
+# Dados pessoais mascarados antes de qualquer envio externo. Em 16/12/2026, nenhum dos 4.422 textos tinha e-mail,
+# telefone, CPF, link ou dígito (saidas/extracao/privacidade.csv); a máscara é a barreira para dados futuros.
+MASCARAS = [
+    ("email", r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]"),
+    ("link", r"(?:https?://|www\.)\S+", "[link]"),
+    ("cpf", r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", "[documento]"),
+    ("telefone", r"(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b", "[telefone]"),
+    ("numero", r"\d{4,}", "[numero]"),
+]
+
+
+def mascarar(texto):
+    """Troca e-mail, link, CPF, telefone e números longos por marcadores. Nomes próprios não são detectados."""
+    for _, padrao, marcador in MASCARAS:
+        texto = re.sub(padrao, marcador, texto, flags=re.IGNORECASE)
+    return texto
+
+
+def varredura_privacidade(t):
+    """Quantos textos têm cada tipo de dado pessoal, antes da máscara."""
+    x = t["texto_cliente"].astype(str)
+    linhas = [{"tipo": nome, "textos": int(x.str.contains(padrao, regex=True, case=False).sum())} for nome, padrao, _ in MASCARAS]
+    linhas.append({"tipo": "qualquer dígito", "textos": int(x.str.contains(r"\d", regex=True).sum())})
+    return pd.DataFrame(linhas).assign(total_textos=len(x))
+
+
 def normalizar(texto):
     return re.sub(r"\s+", " ", str(texto).strip().lower())
 
@@ -141,8 +167,12 @@ def validar_resposta(itens, ids):
 
 
 def classificar(lote, chave, abrir=urllib.request.urlopen):
-    """Uma chamada para um lote de textos (DataFrame com id_texto e texto). Devolve campos e tokens."""
-    entrada = json.dumps([{"id": i, "texto": x} for i, x in zip(lote["id_texto"], lote["texto"])], ensure_ascii=False)
+    """Uma chamada para um lote de textos (DataFrame com id_texto e texto). Devolve campos e tokens.
+
+    Vai para a API só a posição no lote e o texto mascarado; o id_texto (hash do texto) fica deste lado.
+    """
+    posicoes = [str(k + 1) for k in range(len(lote))]
+    entrada = json.dumps([{"id": p, "texto": mascarar(x)} for p, x in zip(posicoes, lote["texto"])], ensure_ascii=False)
     payload = {"systemInstruction": {"parts": [{"text": INSTRUCAO}]},
                "contents": [{"role": "user", "parts": [{"text": entrada}]}],
                "generationConfig": {"responseMimeType": "application/json", "responseSchema": _esquema_resposta(),
@@ -155,18 +185,20 @@ def classificar(lote, chave, abrir=urllib.request.urlopen):
     uso = data.get("usageMetadata", {})
     tokens = {"entrada": uso.get("promptTokenCount", 0),
               "saida": uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)}
-    return validar_resposta(json.loads(texto), list(lote["id_texto"])), tokens
+    campos = validar_resposta(json.loads(texto), posicoes)
+    campos["id_texto"] = campos["id_texto"].map(dict(zip(posicoes, lote["id_texto"])))
+    return campos, tokens
 
 
 def _com_espera(funcao, tentativas=5, espera=30.0):
-    """Repete a chamada quando a API responde 429 (limite de pedidos por minuto), esperando cada vez mais."""
+    """Repete a chamada quando a API responde 429 (limite por minuto) ou 5xx (instabilidade), esperando cada vez mais."""
     for k in range(tentativas):
         try:
             return funcao()
         except urllib.error.HTTPError as erro:
-            if erro.code != 429 or k == tentativas - 1:
+            if erro.code not in (429, 500, 502, 503, 504) or k == tentativas - 1:
                 raise
-            print(f"limite da API (429): nova tentativa em {espera * (k + 1):.0f} s")
+            print(f"API respondeu {erro.code}: nova tentativa em {espera * (k + 1):.0f} s")
             time.sleep(espera * (k + 1))
 
 
@@ -214,15 +246,44 @@ def acerto(rotulos, extracao):
     return pd.DataFrame(linhas), m
 
 
-def custo(extracao, t, preco_entrada=None, preco_saida=None, cambio=None, ativos=14753):
-    """Tokens e custo: por texto distinto, por chamado e por assinante. Sem preço informado, o custo fica vazio."""
+def custo(extracao, t, preco_entrada=None, preco_saida=None, cambio=None, ativos=14753, cobrado=None):
+    """Tokens e custo: por texto distinto, por chamado e por assinante. Sem preço informado, o custo fica vazio.
+
+    custo_projetado_rs = tokens medidos × tarifa paga × câmbio (o que custaria em produção);
+    custo_cobrado_rs = o que a conta do Google cobrou de fato (VITALIZA_CUSTO_COBRADO_RS; zero no nível gratuito).
+    """
     tok_in, tok_out = extracao["tokens_entrada"].sum(), extracao["tokens_saida"].sum()
     reais = (tok_in * preco_entrada + tok_out * preco_saida) / 1e6 * cambio if None not in (preco_entrada, preco_saida, cambio) else np.nan
     return pd.DataFrame([{"chamadas": int(extracao["chamada"].nunique()), "textos_distintos": len(extracao),
                           "chamados": len(t), "assinantes_com_chamado": int(t["user_id"].nunique()),
-                          "tokens_entrada": tok_in, "tokens_saida": tok_out, "custo_total_rs": reais,
+                          "tokens_entrada": tok_in, "tokens_saida": tok_out, "custo_projetado_rs": reais,
+                          "custo_cobrado_rs": np.nan if cobrado is None else float(cobrado),
                           "custo_por_assinante_com_chamado_rs": reais / t["user_id"].nunique(),
                           "custo_por_ativo_rs": reais / ativos}])
+
+
+def matrizes(t, extracao, rotulos):
+    """Contra os mesmos rótulos à mão: matriz de confusão da IA (três campos) e do atendente (motivo),
+    e distribuição das classes de cada fonte. Formato longo: fonte, campo, rotulo_mao, classificado, textos."""
+    d = textos_distintos(t)[["id_texto", "categoria"]]
+    r = rotulos[["id_texto", *CAMPOS]].apply(lambda c: c.astype(str).str.strip())
+    m = r.merge(extracao[["id_texto", *CAMPOS]], on="id_texto", suffixes=("_mao", "_ia")).merge(d, on="id_texto")
+    m["motivo_atendente"] = m["categoria"].map(ATENDENTE).fillna("sem_equivalente (" + m["categoria"] + ")")
+    blocos = [m.groupby([f"{c}_mao", f"{c}_ia"]).size().rename("textos").reset_index()
+               .set_axis(["rotulo_mao", "classificado", "textos"], axis=1).assign(fonte="ia", campo=c) for c in CAMPOS]
+    blocos.append(m.groupby(["motivo_mao", "motivo_atendente"]).size().rename("textos").reset_index()
+                  .set_axis(["rotulo_mao", "classificado", "textos"], axis=1).assign(fonte="atendente", campo="motivo"))
+    confusao = pd.concat(blocos)[["fonte", "campo", "rotulo_mao", "classificado", "textos"]]
+    dist = pd.concat([
+        m["motivo_mao"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="mão (amostra)"),
+        m["motivo_ia"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="IA (amostra)"),
+        m["motivo_atendente"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="atendente (amostra)"),
+        extracao["motivo"].value_counts().rename("textos").rename_axis("classe").reset_index().assign(fonte="IA (301 textos)"),
+    ])[["fonte", "classe", "textos"]]
+    certo = m["motivo_mao"] == m["motivo_atendente"]
+    com_equivalente = ~m["motivo_atendente"].str.startswith("sem_equivalente")
+    acerto_atendente = {"todos": float(certo.mean()), "fora_duvida_geral": float(certo[com_equivalente].mean())}
+    return confusao, dist, acerto_atendente
 
 
 def concordancia_atendente(t, extracao, rotulos=None):
@@ -280,10 +341,14 @@ def comparar_modelos(t, extracao):
             X_tr, y_tr, eval_set=[(X[validacao], y[validacao])], verbose=False)
         m = xgb.XGBClassifier(n_estimators=es.best_iteration + 1, **params).fit(X_tr, y_tr, verbose=False)
         s = m.predict_proba(X[teste])[:, 1]
-        dificil = ~Dn[teste]["renovacao_desligada"].to_numpy()
+        ligada = ~Dn[teste]["renovacao_desligada"].to_numpy()
+        # grupo difícil do notebook 04: renovação ligada e, no anual, renovação nos 60 dias
+        dificil = ligada & (Dn[teste]["plano"].ne("anual") | Dn[teste]["renova_60d"]).to_numpy()
         resultados.append({"modelo": nome, "variaveis": len(prep["colunas"]), "arvores": es.best_iteration + 1,
                            "auc_roc": roc_auc_score(y[teste], s), "auc_pr": average_precision_score(y[teste], s),
-                           "auc_roc_renovacao_ligada": roc_auc_score(y[teste][dificil], s[dificil])})
+                           "auc_roc_renovacao_ligada": roc_auc_score(y[teste][ligada], s[ligada]),
+                           "auc_roc_grupo_dificil": roc_auc_score(y[teste][dificil], s[dificil]),
+                           "auc_pr_grupo_dificil": average_precision_score(y[teste][dificil], s[dificil])})
     return pd.DataFrame(resultados)
 
 
@@ -316,8 +381,19 @@ def main(acao):
         padrao = [TARIFA_USD_1M["entrada"], TARIFA_USD_1M["saida"], CAMBIO_BRL_USD]
         nomes = ("VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD")
         precos = [float(_config(k)) if _config(k) else p for k, p in zip(nomes, padrao)]
-        c = custo(extracao, t, *precos)
+        c = custo(extracao, t, *precos, cobrado=_config("VITALIZA_CUSTO_COBRADO_RS"))
         c.to_csv(SAIDA / "custo.csv", index=False)
+        if rotulos is not None:
+            confusao, dist, acerto_at = matrizes(t, extracao, rotulos)
+            confusao.to_csv(SAIDA / "matriz_confusao.csv", index=False)
+            dist.to_csv(SAIDA / "distribuicao_classes.csv", index=False)
+            print(f"acerto do atendente no motivo, mesmos textos: {acerto_at['todos']:.0%} "
+                  f"({acerto_at['fora_duvida_geral']:.0%} fora de duvida_geral)")
+            pd.DataFrame([{"fonte": "ia", "acerto_motivo": tab.set_index("campo").loc["motivo", "acerto"]},
+                          {"fonte": "atendente", "acerto_motivo": acerto_at["todos"]},
+                          {"fonte": "atendente, fora de duvida_geral", "acerto_motivo": acerto_at["fora_duvida_geral"]}]
+                         ).round(4).to_csv(SAIDA / "acerto_ia_x_atendente.csv", index=False)
+        varredura_privacidade(t).to_csv(SAIDA / "privacidade.csv", index=False)
         k = concordancia_atendente(t, extracao, rotulos)
         k.round(4).to_csv(SAIDA / "concordancia_atendente.csv", index=False)
         print(c.T.to_string(), "\n", k.to_string(index=False))

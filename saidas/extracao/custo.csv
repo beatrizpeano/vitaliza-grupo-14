@@ -1,2 +1,2 @@
-chamadas,textos_distintos,chamados,assinantes_com_chamado,tokens_entrada,tokens_saida,custo_total_rs,custo_por_assinante_com_chamado_rs,custo_por_ativo_rs
-16,301,4422,3989,12709.0,13034.000000000002,0.13046015500000002,3.270497743795438e-05,8.84295770351793e-06
+chamadas,textos_distintos,chamados,assinantes_com_chamado,tokens_entrada,tokens_saida,custo_projetado_rs,custo_cobrado_rs,custo_por_assinante_com_chamado_rs,custo_por_ativo_rs
+16,301,4422,3989,10467.0,10812.0,0.108111465,,2.7102397844071197e-05,7.328100386362096e-06
