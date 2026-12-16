@@ -638,7 +638,7 @@
   }
  },
  "metricas_politica_teste": {
-  "oferta paga · terço alto (limiar da política)": {
+  "oferta paga · terço alto do teste (regra do limiar)": {
    "marcados": 1837.0,
    "VP": 340.0,
    "FP": 1497.0,
@@ -670,7 +670,7 @@
    "% das saídas": 0.2314499659632403,
    "ficaram": 1497.0,
    "o que a política faz": "desafio, ou cupom se o resgate for baixo",
-   "leitura": "alcançado"
+   "leitura": "elegível a ação e a oferta paga"
   },
   "mensal · renovação ligada · outros dois terços": {
    "assinantes": 3674.0,
@@ -678,7 +678,7 @@
    "% das saídas": 0.18515997277059223,
    "ficaram": 3402.0,
    "o que a política faz": "só desafio",
-   "leitura": "score abaixo do limiar"
+   "leitura": "fora do terço alto do teste"
   },
   "mensal · renovação desligada": {
    "assinantes": 235.0,
@@ -686,15 +686,15 @@
    "% das saídas": 0.15793056501021102,
    "ficaram": 3.0,
    "o que a política faz": "nada",
-   "leitura": "a campanha não teve efeito nesse grupo"
+   "leitura": "na amostra da campanha, todos saíram, com ou sem cupom"
   },
   "anual · renovação desligada": {
    "assinantes": 2109.0,
    "saídas": 526.0,
    "% das saídas": 0.3580667120490129,
    "ficaram": 1583.0,
-   "o que a política faz": "nada (anual sem oferta paga)",
-   "leitura": "efeito no anual inconclusivo"
+   "o que a política faz": "nada (grupo não acordar)",
+   "leitura": "quase todos que renovavam na campanha saíram, com ou sem contato"
   },
   "anual · renovação ligada": {
    "assinantes": 6177.0,
