@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c2822">
+  <title>Vitaliza — Decisão de retenção</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="mast"><a class="brand" href="/" aria-label="Vitaliza, início"><span>v</span> Vitaliza</a>
+      <span class="status" id="origem">Carregando perfis</span>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Decisão de retenção</h1>
+      <p>Simule ações de retenção usando o risco de saída, a evidência da campanha e o orçamento disponível.</p>
+    </section>
+    <section class="indicadores" aria-label="Indicadores do perfil">
+      <div><span>Perfil</span><strong id="segmento">—</strong><small id="plano">—</small></div>
+      <div><span>Risco de saída</span><strong id="risco">—</strong><small id="horizonte">Horizonte de 60 dias</small></div>
+      <div><span id="rotulo-limiar">Limiar de elegibilidade</span><strong id="limiar">—</strong><small id="fonte-score">—</small></div>
+    </section>
+    <div class="colunas">
+      <section class="card">
+        <h2>Cenário</h2>
+        <form id="cenario">
+          <label id="busca-perfil" hidden>Buscar código do perfil <input id="filtro-perfil" type="search" placeholder="CASO-00001"></label>
+          <label>Perfil de análise <select id="perfil" name="perfil" required></select></label>
+          <div id="controles-cenario">
+          <label>Canal <select name="canal"><option value="whatsapp">WhatsApp</option><option value="cs">Atendimento de CS</option></select></label>
+          <div class="linha">
+            <label id="campo-usados">Contatos já usados <input name="usados" type="number" min="0" max="1500" value="0" required></label>
+            <label>Orçamento restante (R$) <input name="orcamento" type="number" min="0" max="40000" step=".01" value="40000" required></label>
+          </div>
+          <label>Resgate estimado do cupom (%) <input name="resgate" type="number" min="0" max="100" step=".1" placeholder="Ex. 10" aria-describedby="ajuda-resgate"></label>
+          <p id="ajuda-resgate" class="nota ajuda">Informe uma hipótese para comparar o cupom. A taxa real é desconhecida.</p>
+          <details>
+            <summary>Infraestrutura e GenAI</summary>
+            <div class="linha">
+              <label>Infraestrutura mensal (R$) <input name="infra" type="number" min="0" max="40000" step=".01" value="0" required></label>
+              <label>Mensagens no mês <input name="volume" type="number" min="1" max="1800" value="1500" required></label>
+            </div>
+            <label class="check"><input type="checkbox" name="genai"> <span id="rotulo-genai">Incluir custo da GenAI na simulação</span></label>
+            <small id="genai-status"></small>
+          </details>
+          </div>
+          <button type="submit" id="avaliar" disabled>Avaliar decisão</button>
+        </form>
+      </section>
+      <section class="card resultado" aria-labelledby="titulo-resultado">
+        <div class="resultado-topo"><h2 id="titulo-resultado">Decisão simulada</h2><span id="resultado-status" class="etiqueta" role="status">Carregando</span></div>
+        <h3 id="acao">A avaliar</h3>
+        <p id="motivo">Selecione um perfil para avaliar a ação.</p>
+        <div class="valores">
+          <div><span>Custo esperado</span><strong id="custo">—</strong><small id="reserva"></small></div>
+          <div><span id="rotulo-valor">Saldo líquido central</span><strong id="central">—</strong></div>
+          <div id="campo-conservador"><span>Saldo líquido conservador</span><strong id="conservador">—</strong></div>
+        </div>
+        <p id="detalhe-lote" class="nota" hidden></p>
+        <p id="custos" class="nota"></p>
+        <section id="area-comparacao" class="comparacao" hidden>
+          <h3>Comparação econômica</h3>
+          <p class="nota" id="fonte-efeito">Efeito medido em push e e-mail. A simulação aplica esse efeito ao canal selecionado como hipótese. O saldo conservador usa o limite inferior ajustado do efeito.</p>
+          <ul id="comparacao"></ul>
+        </section>
+        <section class="previsualizacao" id="area-mensagem" hidden>
+          <h3>Prévia da mensagem</h3>
+          <p id="mensagem" class="rascunho"></p>
+          <p id="mensagem-origem" class="nota"></p>
+          <details id="briefing" hidden><summary>Ver contexto usado no rascunho</summary><ul id="briefing-itens"></ul></details>
+          <button type="button" class="secundario" id="gerar" hidden>Gerar rascunho com GenAI</button>
+          <p id="gerar-ajuda" class="nota" hidden>Inclua o custo da GenAI na simulação e avalie novamente para gerar.</p>
+        </section>
+      </section>
+    </div>
+    <p id="erro" class="erro" role="alert" hidden></p>
+    <footer>Case Vitaliza · Grupo 14 <span>Uso local para demonstração. Nenhum contato é enviado.</span></footer>
+  </main>
+</body>
+</html>
