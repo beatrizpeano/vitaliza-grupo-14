@@ -68,6 +68,30 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 
 **Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido, e o piloto de canais ficou para depois do teste da ação. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
 
+## Mapas de calor: pixels e IA
+
+[`src/extracao_imagens.py`](../src/extracao_imagens.py) completa o objetivo 5 do enunciado com a parte de imagem: os mapas de calor das rotas ao ar livre (`heatmaps_90d/`, um PNG de 192 × 192 por assinante, 12.426 em 31/07 e 13.047 em 30/09). O enunciado pede ler a imagem "contando pixels por cor" ou "com um modelo que interpreta imagem" e comparar os dois caminhos.
+
+**Pixels (todas as imagens, custo zero).** A rota é amarela, laranja ou vermelha; o fundo estilizado (bege, ruas brancas, avenidas amarelo-claro, parques verdes, água azul) tem vermelho menos azul de no máximo 60, e a rota passa de 70 (conferido em 400 mapas e visualmente). De cada mapa saem cinco medidas: cobertura da rota (`rota_pct`), calor médio e no percentil 90 (de 0 no amarelo a cerca de 0,73 no laranja forte: quanto a pessoa repete o mesmo trecho), trechos (manchas conectadas de 5 pixels ou mais) e espalhamento (diagonal da área com rota sobre a diagonal do mapa). Só 5 mapas de 31/07 e 6 de 30/09 não têm rota visível.
+
+**IA (amostra de 100 mapas de 31/07).** O Gemini (`gemini-3.1-flash-lite`, o mesmo do app) lê cada mapa em três campos fechados: `variedade_rotas` (uma, poucas, muitas), `repeticao` (baixa, média, alta) e `ambiente` (parque, ruas, misto). A amostra é estratificada pelos tercis de trechos e calor (semente 42). A imagem vai ampliada para 384 × 384 e sem o nome do arquivo (o `user_id`); o id é a posição no lote. 30 dos 100 mapas são rotulados à mão para medir o acerto.
+
+**Valor para a previsão.** O modelo oficial treina em jan–mar, quando não há imagem, então as variáveis de mapa não podem entrar nele. A medida possível é na coorte de 31/07 (a única data com imagem e saída em 60 dias conhecida): validação cruzada estratificada em 5 dobras, com os parâmetros do XGBoost do notebook 04, com e sem as variáveis de pixel. Quem não tem mapa (1.606 dos 14.032) recebe zero e uma marca `mapa_tem`.
+
+**Resultado** (`saidas/imagens/`):
+
+| Medida | Valor |
+|---|---|
+| Modelo na coorte de 31/07, sem → com as variáveis de pixel (média de 5 dobras) | AUC 0,9264 → 0,9278; AUC-PR 0,7420 → 0,7446; grupo difícil 0,6766 → 0,6835 |
+| Ganho por dobra | AUC melhora em 4 de 5 dobras (+0,0015 em média, desvio entre dobras de 0,008); grupo difícil, +0,007 |
+| Concordância da IA com os pixels (100 mapas) | variedade 53%, repetição 49% (o acaso, com três classes, fica perto de 33%) |
+| Acerto da IA contra a rotulagem à mão (30 mapas) | *a preencher depois da rotulagem* |
+| Tokens e custo da IA | 111,7 mil tokens de entrada e 4,8 mil de saída em 10 chamadas (cerca de 1.100 por mapa); projetado R$ 0,002 por mapa, ou R$ 51 para todos os 25.473; cobrado R$ 0 (nível gratuito) |
+
+- **Pixels.** Ganho pequeno e consistente: as medidas de rota acrescentam um pouco ao modelo, sobretudo em quem ainda não avisou que vai sair, mas a diferença é menor que a variação entre dobras. Para usar no modelo oficial, seria preciso guardar os mapas nas datas de treino.
+- **IA x pixels.** A concordância é baixa por dois motivos: os pixels contam como um só trecho uma rede de rotas que se cruzam (a IA vê "muitas" em 30% dos mapas; os pixels, 4 ou mais trechos em só 8%), e a repetição da IA lê a cor de forma mais grossa do que os tercis do calor médio. A rotulagem à mão decide qual dos dois caminhos erra.
+- **Custo.** A imagem custa cerca de 15 vezes mais tokens que um chamado de suporte, e o caminho dos pixels sai de graça e cobre todos os mapas.
+
 ## Entregas
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
