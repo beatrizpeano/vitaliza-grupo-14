@@ -19,7 +19,7 @@ Os números saem de `python src/personas_evolucao.py`, que grava
 | 10/12 | **2 · depois da devolutiva:** 5 personas, com os **Esporádicos** novos | Uso medido só no período pago; Recém-chegados por regra (menos de 3 meses); k-means com 4 grupos só com comportamento | A devolutiva mostrou que os novos pareciam usar pouco (0,78 treino por semana) e o desenho ficou instável (67,7% e 60,5% de estabilidade) | `decisoes.md` (10/12); [ADR 0005](adr/0005-segmentacao-regra-e-kmeans.md) |
 | 12/12 | 2, com risco e efeito | Saída em 60 dias e AUC por persona; efeito da campanha de agosto por persona (exploratório) | Modelo de saída (#5) e campanha (#7) | `resumo_modelo.json`; `saidas/uplift/` |
 | 13–16/12 | 2, com ação e mensagem | O que o motor faz com cada persona; hipóteses de intervenção (playbook); sinais de texto e imagem | Motor (#12, #15), business case (#14), chamados (#16) e mapas (#19) | `saidas/decisao/`; business case; `saidas/extracao/`; `saidas/imagens/` |
-| 16/12 | 2, com o grupo **"não acordar"** | Anuais que já desligaram a renovação ficam sem contato | Já decidiram sair: na campanha, quase todos saíram, com ou sem contato (seção 4; motivo corrigido a partir da revisão da Luisa) | PRs #21 e #22; `saidas/segmentacao/nao_acordar_campanha.csv` |
+| 16/12 | 2, com o grupo **"não acordar"** | Anuais que já desligaram a renovação ficam sem contato | Exclusão prudencial: na campanha, quase todos saíram, com ou sem contato, e o contato não teve benefício demonstrado (seção 4; motivo corrigido nas revisões da Luisa e da Milena) | PRs #21 e #22; `saidas/segmentacao/nao_acordar_campanha.csv` |
 
 ## 2 · Antes e depois da devolutiva
 
@@ -52,7 +52,7 @@ As colunas vêm de datas e bases diferentes, e a tabela diz qual é qual:
 | Em casa | 3.808 (25,8%) | 6,2% (de 3.653) | 0,082 | R$ 28,52 | 11,4 meses | alto valor · baixo risco |
 | *Regulares (Ao ar livre + Em casa)* | *8.166 (55,4%)* | *6,3% (de 7.527)* | — | *R$ 28,35* | — | *alto valor · baixo risco* |
 
-A linha dos regulares junta as duas personas sem misturar denominadores. A saída é ponderada pelos assinantes de cada uma na coorte de julho. A receita é ponderada pelos ativos de setembro.
+A linha dos regulares junta as duas personas sem misturar denominadores. A saída é ponderada pelos assinantes de cada uma na coorte de julho. A receita é ponderada pelos ativos de setembro. **É uma alternativa de apresentação, não uma sexta persona:** não se soma às linhas de Ao ar livre e Em casa, que ela substitui no slide.
 
 **Sugestão para o slide (3 ou 4 personas).** Recém-chegados, Esporádicos e Adormecidos, com a linha agregada dos regulares como referência de baixo risco, e o grupo "não acordar" marcado à parte (seção 4). A documentação mantém as cinco personas técnicas. O título pode dizer a conclusão: *o risco está nos novos e em quem treina pouco, e só os novos combinam alto risco com alto valor.*
 
@@ -62,7 +62,7 @@ O roteiro pede que o Slide 2 marque o grupo "não acordar" (sleeping dogs) e dig
 
 **Quem é:** os **2.082 anuais que já desligaram a renovação** em 30/09: 984 Adormecidos, 823 Esporádicos, 108 Ao ar livre, 96 Em casa e 71 Recém-chegados. Quase todos inativos (score médio de 0,25), e 532 renovam nos 60 dias seguintes.
 
-**Por que fica fora: já decidiram sair.** Na campanha de agosto, separando os anuais que renovavam na janela pela situação da renovação em 09/08 (separação da Luisa na revisão deste PR; `saidas/segmentacao/nao_acordar_campanha.csv`):
+**Por que fica fora: exclusão prudencial.** Na campanha de agosto, separando os anuais que renovavam na janela pela situação da renovação em 09/08 (separação da Luisa na revisão deste PR; `saidas/segmentacao/nao_acordar_campanha.csv`):
 
 | Anuais que renovavam na janela | Saída sem contato | Saída com contato | p (Fisher) |
 |---|---:|---:|---:|
@@ -73,13 +73,13 @@ O roteiro pede que o Slide 2 marque o grupo "não acordar" (sleeping dogs) e dig
 | **Renovação ligada, Adormecidos** | 5/38 (13,2%) | 29/89 (32,6%) | 0,03 |
 | Ao ar livre (ligada ou desligada), com desafio | 13/79 (16,5%) | 4/83 (4,8%) | 0,02 |
 
-Quem já desligou a renovação sai quase todo, com ou sem contato: não há saída a evitar com mensagem, e o contato só teria custo. A versão anterior desta seção dizia que o contato esteve "associado a mais saída" desses anuais (Adormecidos com conteúdo, de 70,8% para 86,5%; Esporádicos com cupom, de 57,9% para 78,0%). Essa diferença vinha em boa parte da composição dos braços: entre os Adormecidos, 68% do controle já tinha desligado a renovação, contra 78% do braço de conteúdo; entre os Esporádicos, 60% contra 74% no cupom.
+Entre os anuais que renovavam na janela e já tinham desligado a renovação em 09/08, quase todos saíram, com ou sem contato: o contato **não teve benefício demonstrado nesta amostra**. Isso não prova efeito nulo (p = 0,16, com poucos que ficaram), e ter desligado a renovação não prova que a decisão seja irreversível. A exclusão é prudencial: o contato teria custo sem retorno demonstrado. A versão anterior desta seção dizia que o contato esteve "associado a mais saída" desses anuais (Adormecidos com conteúdo, de 70,8% para 86,5%; Esporádicos com cupom, de 57,9% para 78,0%). Essa diferença vinha em boa parte da composição dos braços: entre os Adormecidos, 68% do controle já tinha desligado a renovação, contra 78% do braço de conteúdo; entre os Esporádicos, 60% contra 74% no cupom.
 
 **Onde está o cuidado de "não acordar".** O sinal compatível com o "sleeping dog" do enunciado (lembrar a assinatura a quem paga sem usar pode antecipar a saída) aparece nos **Adormecidos anuais com a renovação ainda ligada**. É exploratório: 38 pessoas no controle, sem correção para múltiplos testes, e a mesma família de testes tem recortes favoráveis, como o Ao ar livre com desafio. Nos mensais, quem já tinha desligado a renovação saiu 100% na amostra da campanha, com ou sem cupom (Anexo A, decisão 6).
 
-**O que o motor faz:** os 2.082 vão para o grupo `nao_acordar`, sem contato e sem custo (PR #21; motivo corrigido no PR #22). O teste do anual fica só para quem ainda não desligou a renovação: 15 anuais em 30/09, 14 deles Adormecidos (7 com plano de treino, 8 no controle). É justamente o grupo do sinal acima: o teste contata só 7 pessoas, como validação operacional. Mantê-lo ou não contatar nenhum anual até haver um teste com tamanho é decisão do grupo.
+**O que o motor faz:** os 2.082 vão para o grupo `nao_acordar`, sem contato e sem custo (PR #21; motivo corrigido no PR #22). O teste do anual fica só para quem ainda não desligou a renovação: 15 anuais em 30/09, 14 deles Adormecidos (7 com plano de treino, 8 no controle). É justamente o grupo do sinal acima, e nenhum efeito do plano de treino foi validado. Por isso o teste fica como **demonstração operacional** do fluxo, **sem disparo real** até haver um protocolo do anual pré-especificado e aprovado (PR #22).
 
-**Sugestão de texto para o slide:** "Os 2.082 anuais que já desligaram a renovação ficam fora porque já decidiram sair: na campanha de agosto, 96% dos que renovavam na janela saíram sem contato e 98% com contato. O cuidado de não acordar vale para os Adormecidos anuais com a renovação ligada, em que o contato esteve associado a mais saída, em amostra pequena."
+**Sugestão de texto para o slide:** "Os 2.082 anuais que já desligaram a renovação ficam fora por prudência: na campanha de agosto, entre os que renovavam na janela e já tinham desligado, 96% saíram sem contato e 98% com contato, sem benefício demonstrado do contato. O cuidado de não acordar quem paga sem usar vale também para os Adormecidos anuais com a renovação ligada, em que o contato esteve associado a mais saída, em amostra pequena."
 
 ## 5 · Cartões atualizados
 
@@ -97,7 +97,7 @@ Quem já desligou a renovação sai quase todo, com ou sem contato: não há sa�
 
 **O que os cartões dizem para a recomendação**
 - **Recém-chegados** são a prioridade proposta, como hipótese de onboarding: alto valor, risco acima da base, o grupo que o modelo menos antecipa (AUC 0,85) e o que mais abre chamado, quase sempre sobre a conta. Daí a hipótese de que onboarding e acesso vêm antes de oferta. Nenhum efeito causal maior nesse grupo foi demonstrado: a campanha não teve leitura significativa por persona, e a hipótese deve ser testada no piloto.
-- **Esporádicos** são acionáveis, mas quase metade já desligou a renovação, e esses são quase todos anuais (823 dos 831). Na campanha, os Esporádicos anuais com a renovação desligada saíram 94% sem contato e 98% com contato (seção 4): para eles a mensagem não muda nada. A ação vai para quem ainda não avisou.
+- **Esporádicos** são acionáveis, mas quase metade já desligou a renovação, e esses são quase todos anuais (823 dos 831). Na campanha, os Esporádicos anuais com a renovação desligada saíram 94% sem contato e 98% com contato (seção 4): para eles, o contato não teve benefício demonstrado. A ação vai para quem ainda não avisou.
 - **Adormecidos** são quase todos anuais, e 984 deles já desligaram a renovação: são a maior parte do grupo "não acordar", junto com 823 Esporádicos. O mapa confirma o abandono: só 40% têm rota no período, e a rota é mais fraca.
 - **Regulares** (Ao ar livre e Em casa) são a base de receita e de baixo risco: recebem o desafio padrão, e a modalidade orienta o conteúdo.
 
