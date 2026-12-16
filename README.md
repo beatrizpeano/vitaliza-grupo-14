@@ -88,6 +88,8 @@ python -m unittest discover -s tests
 
 `python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)). `python src/motor_decisao.py` lê esse lote e grava os cenários em `saidas/decisao/` e a decisão por assinante em `dados/processados/`, fora do git.
 
+Veja o [guia do app](docs/app_vitaliza.md) para simular uma ação, consultar o lote de decisões do motor e configurar a GenAI.
+
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
 
 ## Conferência dos resultados
