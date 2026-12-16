@@ -37,7 +37,13 @@ SAIDA = RAIZ / "saidas" / "decisao"
 CANAIS = {"push_email": 0.01, "whatsapp": 0.40, "cs": 18.00}
 TETO = {"whatsapp": 1500, "cs": 300}
 ORCAMENTO = 40000.0          # por mês, já com descontos e IA
-CUSTO_IA = 0.05              # por mensagem gerada; premissa até o app medir os tokens
+# Custo de IA por mensagem, medido: chamada real do app ao gemini-3.1-flash-lite (PR #9) com 182 tokens de entrada e
+# 32 de saída; tarifa do nível padrão, US$ 0,25 e US$ 1,50 por milhão (ai.google.dev/gemini-api/docs/pricing,
+# consultada em 16/12/2026); câmbio de R$ 5,74 (11/12/2026). Substitui a premissa de R$ 0,05.
+TOKENS_MENSAGEM = {"entrada": 182, "saida": 32}
+TARIFA_IA_USD_1M = {"entrada": 0.25, "saida": 1.50}
+CAMBIO_BRL_USD = 5.74
+CUSTO_IA = sum(TOKENS_MENSAGEM[k] * TARIFA_IA_USD_1M[k] for k in TOKENS_MENSAGEM) / 1e6 * CAMBIO_BRL_USD  # R$ 0,00054
 LIMIAR_TESTE_ANUAL = 0.40    # anuais a partir desse score entram no teste de oferta sem custo (548 em 30/09)
 SAIDA_CONTROLE = 0.1168      # campanha de agosto: saída no controle dos mensais com renovação ligada (11,7%)
 TRANSFERENCIA = 0.75         # parte do efeito medido que se espera repetir fora da campanha (premissa do grupo)
