@@ -80,7 +80,8 @@ def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=
         e = efeitos[(efeitos["segmento"] == s)].set_index("grupo")
         linha = {
             "persona": s, "assinantes": int(a["assinantes"]), "pct_base": a["pct_base"],
-            "saida_60d_teste_pct": round(100 * risco, 1), "auc_teste": round(teste[s]["auc_roc"], 3),
+            "saida_60d_teste_pct": round(100 * risco, 1), "assinantes_coorte_teste": int(teste[s]["assinantes"]),
+            "auc_teste": round(teste[s]["auc_roc"], 3),
             "score_medio_30_09": round(aplic[s]["score_medio"], 3),
             "receita_por_assinante": a["receita_por_assinante"], "tempo_casa_meses": a["tempo_casa_meses"],
             "plano_anual_pct": a["plano_anual_pct"], "renovacao_desligada_pct": a["renovacao_desligada_pct"],
@@ -100,6 +101,23 @@ def slide2(atual, resumo, motor, efeitos, chamados=None, mapas=None, valor_base=
     out = pd.DataFrame(linhas)
     out["ordem"] = out["persona"].map({p: k for k, p in enumerate(ORDEM)})
     return out.sort_values("ordem").drop(columns="ordem").reset_index(drop=True)
+
+
+def agregar(tab, resumo, nomes=("Ao ar livre", "Em casa"), rotulo="Regulares (Ao ar livre + Em casa)",
+            valor_base=None, risco_base=None):
+    """Uma linha que junta personas sem misturar denominadores: tamanho e receita pelos ativos de 30/09;
+    saída em 60 dias ponderada pelos assinantes de cada persona na coorte de teste (31/07)."""
+    t = tab.set_index("persona").loc[list(nomes)]
+    n_teste = pd.Series({p: resumo["por_segmento_teste"][p]["assinantes"] for p in nomes})
+    saida = sum(resumo["por_segmento_teste"][p]["saída"] * n_teste[p] for p in nomes) / n_teste.sum()
+    receita = (t["receita_por_assinante"] * t["assinantes"]).sum() / t["assinantes"].sum()
+    risco_base = resumo["teste"]["XGBoost"]["saida_observada"] if risco_base is None else risco_base
+    linha = {"persona": rotulo, "assinantes": int(t["assinantes"].sum()), "pct_base": round(t["pct_base"].sum(), 2),
+             "saida_60d_teste_pct": round(100 * saida, 1), "assinantes_coorte_teste": int(n_teste.sum()),
+             "receita_por_assinante": round(receita, 2)}
+    if valor_base is not None:
+        linha["quadrante"] = quadrante(receita, saida, valor_base, risco_base)
+    return linha
 
 
 def nao_acordar(lote):
@@ -152,6 +170,8 @@ def main():
     segmentos = pd.read_parquet(PROC / "segmentos_corte_2026-09-30.parquet")["segmento"]
     lote = pd.read_parquet(PROC / "scores_corte_2026-09-30.parquet")
     tab = slide2(atual, resumo, motor, efeitos, sinais_chamados(segmentos), sinais_mapas(segmentos), dormir=nao_acordar(lote))
+    valor_base = atual["receita_liquida_mes"].sum() / atual["assinantes"].sum()
+    tab = pd.concat([tab, pd.DataFrame([agregar(tab, resumo, valor_base=valor_base)])], ignore_index=True)
     ev = evolucao(atual)
     SEG.mkdir(parents=True, exist_ok=True)
     ev.to_csv(SEG / "personas_evolucao.csv", index=False)

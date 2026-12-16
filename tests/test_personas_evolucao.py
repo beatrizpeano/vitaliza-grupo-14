@@ -18,8 +18,8 @@ def atual():
 
 
 RESUMO = {"teste": {"XGBoost": {"saida_observada": 0.10}},
-          "por_segmento_teste": {"Recém-chegados": {"saída": 0.12, "auc_roc": 0.85},
-                                 "Ao ar livre": {"saída": 0.06, "auc_roc": 0.87}},
+          "por_segmento_teste": {"Recém-chegados": {"saída": 0.12, "auc_roc": 0.85, "assinantes": 80},
+                                 "Ao ar livre": {"saída": 0.06, "auc_roc": 0.87, "assinantes": 280}},
           "aplicacao_30_09": {"Recém-chegados": {"score_medio": 0.15, "elegivel_acao": 60, "elegivel_oferta_paga": 30},
                               "Ao ar livre": {"score_medio": 0.09, "elegivel_acao": 150, "elegivel_oferta_paga": 20}}}
 
@@ -39,6 +39,16 @@ class PersonasTest(unittest.TestCase):
         self.assertEqual(t.loc["Ao ar livre", "quadrante"], "baixo valor · baixo risco")
         self.assertEqual(t.loc["Recém-chegados", "campanha_mensal_cupom_pp"], 5.7)
         self.assertTrue(pd.isna(t.loc["Ao ar livre", "campanha_mensal_desafio_pp"]))
+
+    def test_agregado_pondera_a_saida_pela_coorte_de_teste(self):
+        tab = pd.DataFrame({"persona": ["A", "B"], "assinantes": [100, 300], "pct_base": [25.0, 75.0],
+                            "receita_por_assinante": [30.0, 26.0]})
+        resumo = {"teste": {"XGBoost": {"saida_observada": 0.10}},
+                  "por_segmento_teste": {"A": {"saída": 0.20, "assinantes": 300}, "B": {"saída": 0.05, "assinantes": 100}}}
+        linha = pe.agregar(tab, resumo, nomes=("A", "B"), rotulo="A + B", valor_base=27)
+        self.assertAlmostEqual(linha["saida_60d_teste_pct"], round(100 * (0.20 * 300 + 0.05 * 100) / 400, 1))  # pesos de julho
+        self.assertAlmostEqual(linha["receita_por_assinante"], (30 * 100 + 26 * 300) / 400)               # pesos de setembro
+        self.assertEqual(linha["assinantes"], 400)
 
     def test_nao_acordar_conta_anuais_com_renovacao_desligada(self):
         lote = pd.DataFrame({"segmento": ["Adormecidos", "Adormecidos", "Ao ar livre", "Ao ar livre"],
