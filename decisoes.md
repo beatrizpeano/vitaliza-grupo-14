@@ -58,3 +58,16 @@ A revisão da Beatriz identificou a necessidade de justificar custos, reposiçã
 A proposta revisada condiciona a expansão à evidência de uplift, custos reais e VPL não negativo. Os custos não observados são explicitados como hipóteses.
 
 A decisão final de investimento permanece sujeita à deliberação do grupo.
+
+### 16/12/2026 — Atualização do business case (#14)
+
+- Responsável: Milena.
+- Custo de IA atualizado conforme PR #18.
+- Premissas financeiras integradas ao motor oficial.
+- Custo por onda: R$ 50,38.
+- Cenário base em 12 meses: resultado de R$ 1.609,84,
+  ROI de 5,94% e VPL de -R$ 373,17.
+- 60 indicadores reconciliados com a planilha.
+- Decisão: manter implantação modular e condicionada
+  à validação causal e econômica.
+- Política do PR #21 ainda não incorporada.

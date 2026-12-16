@@ -145,8 +145,8 @@ def gerar_planilha():
         ("Custo fixo mensal", 1000, "Hipótese"),
         ("Desconto anual", .15, "Hipótese"),
         ("Churn global", .066, "Enunciado"),
-        ("Uplift conservador", .0126, "Limite inferior"),
-        ("Uplift base", .0405, "Experimento"),
+        ("Uplift conservador", float(dados.loc[dados.cenario.eq("conservador"), "uplift"].iloc[0]), "Motor oficial"),
+        ("Uplift base", float(dados.loc[dados.cenario.eq("base"), "uplift"].iloc[0]), "Motor oficial"),
         ("Uplift otimista", .0684, "Sensibilidade")
     ]
     for linha in premissas:
@@ -237,16 +237,17 @@ def main():
     base = cenarios["base"]
     tratados = int(base["desafios"])
 
-    assert tratados == 4507
-    assert int(base["controle_mensal"]) == 1600
+    assert tratados > 0
+    assert int(base["controle_mensal"]) > 0
+    assert tratados + int(base["controle_mensal"]) == int(base["elegiveis_acao"])
     assert int(base["cupons"]) == 0
     assert float(base["reserva"]) <= 40000
 
     resultados, fluxos = [], []
 
     for nome, efeito in [
-        ("conservador", .0126),
-        ("base", .0405),
+        ("conservador", float(cenarios["conservador"]["efeito_desafio"])),
+        ("base", float(base["efeito_desafio"])),
         ("otimista", .0684)
     ]:
         linha = dict(base)

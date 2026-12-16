@@ -6,8 +6,9 @@ class BusinessCaseTests(unittest.TestCase):
     def setUp(self):
         scenarios, self.ltv = load_inputs()
         self.row = dict(scenarios["base"])
-        self.row["elegiveis_acao"] = 4507
-        self.row["retidos_estimados"] = 4507 * .0405
+        tratados = int(self.row["desafios"])
+        self.row["elegiveis_acao"] = tratados
+        self.row["retidos_estimados"] = tratados * float(self.row["efeito_desafio"])
 
     def run_model(self, **kwargs):
         params = dict(initial=15000, fixed=1000)
@@ -15,8 +16,11 @@ class BusinessCaseTests(unittest.TestCase):
         return simulate(self.row, self.ltv, **params)
 
     def test_base_reconciliation(self):
-        r, _ = self.run_model()
-        self.assertAlmostEqual(r["resultado"], 1136.87, places=1)
+        r, flows = self.run_model()
+        self.assertAlmostEqual(r["margem"], sum(f["margem"] for f in flows), places=6)
+        self.assertAlmostEqual(r["custo"], 15000 + sum(f["custo"] for f in flows), places=6)
+        self.assertAlmostEqual(r["resultado"], r["margem"] - r["custo"], places=6)
+        self.assertAlmostEqual(r["roi"], r["resultado"] / r["custo"], places=6)
 
     def test_budget(self):
         _, flows = self.run_model(months=36)

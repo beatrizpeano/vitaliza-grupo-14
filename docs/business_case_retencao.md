@@ -13,23 +13,22 @@ causal do uplift, dos custos reais e da viabilidade econômica.
 
 | Cenário | Prazo | Resultado líquido | ROI | VPL |
 |---|---:|---:|---:|---:|
-| Conservador | 6 meses | R$ -20.028,70 | -93,77% | R$ -19.862,03 |
-| Conservador | 12 meses | R$ -18.641,54 | -67,61% | R$ -18.622,70 |
-| Conservador | 24 meses | R$ -15.492,59 | -38,73% | R$ -16.087,63 |
-| Conservador | 36 meses | R$ -12.201,80 | -23,27% | R$ -13.781,91 |
-| Base | 6 meses | R$ -17.083,97 | -79,99% | R$ -17.116,06 |
-| Base | 12 meses | R$ 1.136,87 | 4,12% | R$ -811,92 |
-| Base | 24 meses | R$ 38.782,70 | 96,95% | R$ 29.539,04 |
-| Base | 36 meses | R$ 76.884,46 | 146,63% | R$ 56.256,84 |
-| Otimista | 6 meses | R$ -14.139,24 | -66,20% | R$ -14.370,09 |
-| Otimista | 12 meses | R$ 20.915,28 | 75,85% | R$ 16.998,87 |
-| Otimista | 24 meses | R$ 93.057,98 | 232,62% | R$ 75.165,72 |
-| Otimista | 36 meses | R$ 165.970,72 | 316,53% | R$ 126.295,59 |
-
+| Conservador | 6 meses | R$ -19.733,09 | -93,69% | R$ -19.581,18 |
+| Conservador | 12 meses | R$ -18.168,57 | -67,04% | R$ -18.183,96 |
+| Conservador | 24 meses | R$ -14.664,90 | -37,43% | R$ -15.364,36 |
+| Conservador | 36 meses | R$ -11.019,38 | -21,50% | R$ -12.811,22 |
+| Base | 6 meses | R$ -16.788,36 | -79,71% | R$ -16.835,21 |
+| Base | 12 meses | R$ 1.609,84 | 5,94% | R$ -373,17 |
+| Base | 24 meses | R$ 39.610,39 | 101,11% | R$ 30.262,32 |
+| Base | 36 meses | R$ 78.066,88 | 152,32% | R$ 57.227,54 |
+| Otimista | 6 meses | R$ -13.843,63 | -65,72% | R$ -14.089,24 |
+| Otimista | 12 meses | R$ 21.388,25 | 78,92% | R$ 17.437,61 |
+| Otimista | 24 meses | R$ 93.885,68 | 239,65% | R$ 75.889,00 |
+| Otimista | 36 meses | R$ 167.153,14 | 326,14% | R$ 127.266,29 |
 
 No cenário base, o payback nominal ocorre no mês 12.
 O custo fixo mensal máximo para equilíbrio nominal
-é de aproximadamente R$ 1.094,74.
+é de aproximadamente R$ 1.134,15.
 
 ## 3. Premissas e fontes
 
@@ -47,8 +46,8 @@ O custo fixo mensal máximo para equilíbrio nominal
 | Taxa de desconto | 15% a.a. | Hipótese analítica |
 | Teto CRM | R$ 40 mil/mês | Enunciado, seção 03 |
 | Verba do Conselho | R$ 600 mil | Roteiro do professor, sujeito a confirmação |
-| Custo por onda completa | R$ 286,86 | Motor oficial |
-| Custo unitário de IA | R$ 0,05 | Premissa do motor, a validar |
+| Custo por onda completa | R$ 50,38 | Motor oficial |
+| Custo unitário de IA | R$ 0,00054 | Projeção paga: 182 tokens de entrada, 32 de saída e câmbio de R$ 5,74 (PR #18) |
 
 Os custos de implantação exigem orçamento bottom-up.
 A reposição deve ser validada em cortes sucessivos,
@@ -137,10 +136,10 @@ KPIs: churn, uplift por intenção de tratar, intervalo de confiança, custo por
 
 | Risco | Impacto | Contingência |
 |---|---|---|
-| Uplift conservador | Perda de R$ 18.642 em 12 meses | Não expandir |
+| Uplift conservador | Perda de R$ 18.168,57 em 12 meses | Não expandir |
 | Custo fixo adicional de R$ 500/mês | Redução de R$ 6 mil no resultado anual | Reduzir custo |
 | Contaminação do controle | Compromete inferência causal | Bloquear contatos |
-| Custo real de IA superior à premissa | Pressão sobre margem | Medir tokens e revisar orçamento |
+| Consumo de tokens superior à amostra medida | Pressão sobre margem | Medir tokens e revisar orçamento |
 
 ## 9. Reprodutibilidade e auditoria
 
@@ -152,10 +151,8 @@ Executar na raiz:
 
 Planilha: docs/Vitaliza_ROI.xlsx.
 
-Os 60 indicadores financeiros foram reconciliados
-com a versão anterior e com a planilha recalculada.
+A versão anterior foi reconciliada em 60 indicadores. Os resultados atuais incorporam o custo atualizado do PR #18.
 Os testes não comprovam a validade econômica das hipóteses.
-A validação da API real permanece sob responsabilidade
-da integração tecnológica.
+A chamada real ao Gemini foi demonstrada no PR #9. A projeção paga não inclui infraestrutura, novas tentativas ou extrações adicionais.
 
 O histórico das versões anteriores permanece no Git.
