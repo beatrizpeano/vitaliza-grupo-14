@@ -58,7 +58,7 @@ com deduplicação e histórico de contatos.
 - 6.107 mensais elegíveis.
 - 4.507 tratados com desafio e 1.600 controles.
 - 7 anuais no teste de plano de treino e 8 no controle, só entre anuais com a renovação ligada: validação operacional, sem poder para medir efeito.
-- 2.082 anuais com a renovação desligada no grupo "não acordar": exclusão preventiva, sem contato e sem custo (PR #21).
+- 2.082 anuais com a renovação desligada no grupo "não acordar": já decidiram sair (na campanha de agosto, 96% saíram sem contato e 98% com contato), sem contato e sem custo (PRs #21 e #22).
 - Nenhum cupom no cenário operacional base.
 - Piloto de canais adiado.
 - Poder estatístico estimado: 91,89% no cenário central
@@ -140,7 +140,7 @@ KPIs: churn, uplift por intenção de tratar, intervalo de confiança, custo por
 | Uplift conservador | Perda de R$ 18.162,94 em 12 meses | Não expandir |
 | Custo fixo adicional de R$ 500/mês | Redução de R$ 6 mil no resultado anual | Reduzir custo |
 | Contaminação do controle | Compromete inferência causal | Bloquear contatos |
-| Contato com quem já desligou a renovação (grupo "não acordar") | Associação exploratória com mais saída entre anuais inativos na campanha de agosto | Manter os 2.082 fora dos disparos; revisar a regra com um teste próprio |
+| Contato que antecipa a saída de quem paga sem usar ("sleeping dogs") | Exploratório: entre os Adormecidos anuais com a renovação ligada, a saída foi de 13,2% sem contato para 32,6% com contato (amostra pequena) | Manter os 2.082 que já desligaram a renovação fora dos disparos (já decidiram sair, a mensagem só custaria); medir o efeito nos Adormecidos anuais com a renovação ligada antes de ampliar o contato |
 | Consumo de tokens superior à amostra medida | Pressão sobre margem | Medir tokens e revisar orçamento |
 
 ## 9. Reprodutibilidade e auditoria
