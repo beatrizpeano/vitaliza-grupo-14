@@ -76,6 +76,13 @@ class MotorTest(unittest.TestCase):
         self.assertEqual(set(risco["grupo"]), {"teste_anual", "controle_anual"})
         self.assertLessEqual(abs(risco["grupo"].eq("teste_anual").sum() - len(risco) / 2), 1)
 
+    def test_motivo_fora_do_lote_para_anual_com_renovacao_desligada(self):
+        cli = {"plano": "anual", "renovacao_desligada": True, "elegivel_acao": False, "elegivel_oferta_paga": False}
+        r = md.recomendar({**cli, "user_id": "fora"}, self.base, saldo=100)
+        self.assertEqual(r["acao"], "nao_contatar")
+        self.assertTrue(r["motivo"].startswith("exclusão preventiva"))
+        self.assertTrue(md.decidir_cliente({**cli, "renovacao_desligada": False}, self.base)["motivo"].startswith("anual:"))
+
     def test_nao_acordar_anual_com_renovacao_desligada(self):
         lt = self.lote.copy()
         anuais = lt.index[lt["plano"].eq("anual")]

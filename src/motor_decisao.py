@@ -98,9 +98,12 @@ def decidir_cliente(cliente, p, canal="push_email", saldo=None):
     """
     nada = {"acao": "nao_contatar", "canal": "nenhum", "efeito": 0.0, "custo_esperado": 0.0, "reserva": 0.0, "valor": 0.0}
     if not cliente["elegivel_acao"]:
+        if cliente["plano"] == "anual" and cliente.get("renovacao_desligada"):
+            return {**nada, "motivo": "exclusão preventiva: anual que já desligou a renovação; "
+                                      "em recortes exploratórios, o contato esteve associado a mais saída"}
         if cliente["plano"] == "anual":
             return {**nada, "motivo": "anual: efeito da campanha inconclusivo"}
-        return {**nada, "motivo": "renovação já desligada: na campanha, ninguém nesse grupo ficou"}
+        return {**nada, "motivo": "renovação já desligada: na amostra da campanha, todos saíram, com ou sem cupom"}
     acoes = ["desafio"] + (["cupom"] if cliente["elegivel_oferta_paga"] else [])
     opcoes = [o for o in (_opcao(a, canal, p) for a in acoes) if o["valor"] > 0]
     if not opcoes:
