@@ -105,6 +105,9 @@ class ImagensTest(unittest.TestCase):
         self.assertAlmostEqual(t.loc["variedade_rotas", "acerto_ia"], 2 / 3)
         self.assertEqual(t.loc["variedade_rotas", "acerto_pixels"], 1.0)     # 1, 5 e 2 trechos
         self.assertTrue(pd.isna(t.loc["ambiente", "acerto_pixels"]))
+        inf, sup = ei.ic_wilson(23, 30)
+        self.assertAlmostEqual(inf, 0.590, places=2)
+        self.assertAlmostEqual(sup, 0.882, places=2)
 
     def test_custo_por_mapa(self):
         e = pd.DataFrame({"chamada": [1, 1], "tokens_entrada": [1000.0, 1000.0], "tokens_saida": [40.0, 40.0]})

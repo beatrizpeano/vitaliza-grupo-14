@@ -1,4 +1,4 @@
-campo,mapas,acerto_ia,acerto_pixels
-variedade_rotas,30,0.7667,0.6667
-repeticao,30,0.7,0.5
-ambiente,30,0.7,
+campo,mapas,acerto_ia,acerto_pixels,ic95_ia_inf,ic95_ia_sup,ic95_pixels_inf,ic95_pixels_sup
+variedade_rotas,30,0.7667,0.6667,0.5907,0.8821,0.4878,0.8077
+repeticao,30,0.7,0.5,0.5212,0.8334,0.3315,0.6685
+ambiente,30,0.7,,0.5212,0.8334,,

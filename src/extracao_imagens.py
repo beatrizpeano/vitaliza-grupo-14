@@ -247,6 +247,17 @@ def acerto(rotulos, extracao):
                          for c in CAMPOS])
 
 
+def ic_wilson(acertos, n, z=1.959964):
+    """Intervalo de 95% de Wilson para uma proporção (adequado a amostras pequenas como a de 30 mapas)."""
+    if n == 0:
+        return np.nan, np.nan
+    p = acertos / n
+    d = 1 + z * z / n
+    c = p + z * z / (2 * n)
+    m = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return (c - m) / d, (c + m) / d
+
+
 def acerto_ia_x_pixels(rotulos, extracao, amostra, px):
     """Contra os mesmos rótulos à mão: acerto da IA e dos pixels (traduzidos para o esquema) em variedade e repetição."""
     ref = px[px["data"].eq(DATAS[0])]
@@ -258,7 +269,12 @@ def acerto_ia_x_pixels(rotulos, extracao, amostra, px):
                "acerto_pixels": float((m[f"{c}_mao"] == cat[c]).mean())} for c in ["variedade_rotas", "repeticao"]]
     linhas.append({"campo": "ambiente", "mapas": len(m), "acerto_ia": float((m["ambiente_mao"] == m["ambiente_ia"]).mean()),
                    "acerto_pixels": np.nan})
-    return pd.DataFrame(linhas)
+    out = pd.DataFrame(linhas)
+    for fonte in ["ia", "pixels"]:
+        ic = [ic_wilson(round(a * n), n) if pd.notna(a) else (np.nan, np.nan)
+              for a, n in zip(out[f"acerto_{fonte}"], out["mapas"])]
+        out[f"ic95_{fonte}_inf"], out[f"ic95_{fonte}_sup"] = zip(*ic)
+    return out
 
 
 def concordancia_pixels(amostra, extracao, px):
