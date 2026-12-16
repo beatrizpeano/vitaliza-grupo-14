@@ -17,7 +17,7 @@ Estas regras valeram para todo o trabalho e estão no [AGENTS.md](../../AGENTS.m
 
 **Ferramentas:** Beatriz e Luisa usaram o Claude Code (Anthropic); Vitor usou o ChatGPT e o Codex (OpenAI); Milena usou o ChatGPT (OpenAI).
 
-**Rastreabilidade:** os commits feitos com o Claude Code têm a linha `Co-Authored-By: Claude` (31 na `main` em 13/12/2026). As linhas do `decisoes.md` feitas com IA dizem "Claude, plano aprovado por Beatriz". Os usos com ChatGPT e Codex são identificados pelos PRs e commits citados em cada seção.
+**Rastreabilidade:** os commits feitos com o Claude Code têm a linha `Co-Authored-By: Claude` (33 na `main` em 16/12/2026). As linhas do `decisoes.md` feitas com IA dizem "Claude, plano aprovado por Beatriz". Os usos com ChatGPT e Codex são identificados pelos PRs e commits citados em cada seção.
 
 ---
 
@@ -38,12 +38,21 @@ Os usos de dezembro têm o texto literal, tirado das revisões e comentários pu
 | B8 | 12/12/2026 | Revisar a versão final do PR #5 | "O texto diz que 'o enunciado não dá o custo de push e e-mail', mas a seção 03 dá: push com 'custo desprezível' e e-mail a R$ 0,01 por envio." | **Manteve**: a Luisa corrigiu no PR #11 | Conferido no enunciado. A reserva dos contatos caiu de R$ 2.443 para R$ 61 |
 | B9 | 13/12/2026 | Escrever o motor de decisão (PR #12) | Primeira versão: "Uma só fonte de regras para o lote inteiro (alocar) e para um cliente (decidir_cliente, usado pelo app)." | **Mudou** depois da revisão: o app passou a usar `recomendar`, que segue a decisão gravada no lote | O Vitor apontou a divergência de orçamento e a Luisa encontrou 885 divergências no lote: 611 do controle mensal e 274 do tratamento anual (Anexo A, decisão 8) |
 | B10 | 13/12/2026 | Revisar o app (PR #9) | "Hoje o pedido à API leva só o segmento e o texto de referência. [...] vale montar o prompt com o que o motor e o lote já dão, sem dados pessoais." | Publicado como comentário; **em andamento** no PR #9 | Proposta de mudança no prompt da GenAI; a decisão é do Vitor e do grupo |
+| B11 | 14/12/2026 | Revisar o business case (PR #14) | "**As campanhas se pagam. O que não se paga, com a nossa base, é a estrutura do Caminho B** (R$ 330 mil iniciais mais R$ 38 mil por mês de infraestrutura e engenheiro)." | **Manteve:** a Milena mudou a recomendação para implantação enxuta e faseada, sem liberar os R$ 600 mil | A conta foi refeita com o próprio `simulate` do PR: sem os custos fixos do Caminho B, o resultado em 36 meses passa de −R$ 1,56 milhão para +R$ 140 mil |
+| B12 | 14/12/2026 | Revisar o business case (PR #14) | "concordo com A × B na mesma base [...] e com não misturar os 14.753 com os 27.901 do case v2. Estamos confirmando com o professor qual base usar." | **Descartou** | A IA tratou os 27.901 como uma versão alternativa da base. Beatriz corrigiu: não existe "versão 2" dos dados, e a base do grupo é a de referência. A aula (registro de 14/12) confirmou que os cerca de 28 mil vinham de um filtro errado (Anexo A, decisão confirmada em aula) |
+| B13 | 15/12/2026 | Aumentar o controle do motor (PR #15), a partir do achado da Milena no #14 | "o teste pede cerca de 1.550 por braço para 80% de poder, com teste bilateral a 5%." | **Manteve e ampliou** com as duas sugestões da Milena: poder com braços desiguais e o nome "margem incremental estimada" | O controle passou de 611 para 1.600 e o piloto de canais foi adiado. O poder é de 92% no efeito esperado e de 17% no conservador, um limite que entrou na metodologia |
+| B14 | 15–16/12/2026 | Extrair campos dos chamados com o Gemini (PR #16) | Esquema fechado (motivo, intenção de cancelar, tom), amostra de 100 textos para rotular à mão e comparação do modelo com e sem as variáveis (`src/extracao_tickets.py`) | **Mudou** depois da revisão do Vitor: o texto passou a ser mascarado antes do envio, e só a posição no lote vai como id; a extração foi refeita | Acerto de 93% no motivo, contra 61% do atendente. A AUC não muda (0,9272 → 0,9271), então o modelo ficou sem as variáveis. O prompt não foi ajustado depois da conferência |
+| B15 | 16/12/2026 | Medir o custo de IA do motor (PR #18) | "(182 × 0,25 + 32 × 1,50) ÷ 1.000.000 × 5,74 = **R$ 0,00054 por mensagem**" | **Validação pendente:** o PR aguarda revisão | Substitui a premissa de R$ 0,05. A tarifa foi conferida na página de preços do Gemini, e a chamada de cupom do Vitor (200 e 38 tokens) dá R$ 0,00059, o que sustenta a ordem de grandeza |
+| B16 | 16/12/2026 | Revisar as referências do modelo (PR #17) | "O “terço alto” do teste não é o limiar 0,179." | **Validação pendente:** publicado como revisão; aguarda a Luisa | No teste, a política marca 1.837 de 5.511 mensais, exatamente um terço da coorte de julho. O 0,179 é o início do terço alto em 30/09 |
 
 **Erros da IA que o grupo pegou**
 
 - **B5:** a afirmação "no anual a reversão é zero" estava errada, e o Vitor a corrigiu na revisão.
 - **Revisão de uma versão antiga:** uma revisão do PR #7 redigida com a IA foi publicada 28 segundos depois de um commit novo da Milena e comentava a versão anterior. Beatriz conferiu a versão nova antes de aprovar.
 - **Texto do motor:** na primeira versão do ajuste do motor, a IA descreveu os braços do piloto como "do mesmo tamanho", mas eles são de 300, 1.500 e 1.800. O texto foi corrigido antes do commit.
+- **"Case v2" (B12):** a IA tratou a base de cerca de 28 mil como uma versão alternativa dos dados e propôs perguntar ao professor qual usar. Beatriz corrigiu, e a aula confirmou o erro de filtro.
+- **Privacidade na extração (B14):** a primeira versão mandava o texto e o hash dele à API, sem máscara. O Vitor apontou o problema na revisão. Nenhum texto tinha dado pessoal (varredura em `saidas/extracao/privacidade.csv`), mas a barreira só entrou depois.
+- **Comentário publicado sem conferência do texto:** em 14/12, um comentário no #14 foi publicado sem que Beatriz visse o texto antes. O texto foi mostrado logo depois, e o conteúdo estava de acordo.
 
 ---
 
@@ -92,11 +101,13 @@ Os 11 commits da Luisa na `main` têm a linha `Co-Authored-By: Claude`. Os trech
 
 ## Milena · ChatGPT (OpenAI)
 
-Minha contribuição concentrou-se em três frentes de desenvolvimento de autoria própria:
+Minha contribuição concentrou-se em quatro frentes de desenvolvimento de autoria própria:
 
 - [PR #3 — Receita](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/3): validação independente e reconciliação da receita.
 - [PR #7 — Uplift](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/7): análise experimental, significância estatística, LTV e viabilidade econômica das intervenções.
 - [PR #10 — Motor de decisão](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/10): otimização orçamentária, reserva integral do cupom, nove testes do motor e 36 cenários financeiros com dados sintéticos.
+
+- [PR #14 — Business case](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/14): projeção financeira incremental, VPL, payback, 81 sensibilidades e 11 testes.
 
 Complementarmente, participei da revisão metodológica do PR #5 e da revisão da evolução do motor no PR #12, de autoria da Beatriz.
 
@@ -122,12 +133,18 @@ Uso de IA como apoio à programação, auditoria metodológica, inferência caus
 | M16 | 12/12/2026 | Integração e calibração (#5) | Revisão publicada: "Modelo treinado e pipeline de pré-processamento para execução pela aplicação." | **Manteve** exportação e avaliou calibração | Solicitação de scores para 14.753 clientes; calibração de Platt avaliada pela Luisa, mantida como diagnóstico |
 | M17 | 14/12/2026 | Revisão do motor consolidado (#12) | Separar custo experimental, recuperar sensibilidade de LTV e distinguir margem vitalícia de receita | **Solicitado; pendente de avaliação** | Piloto representa R$ 5.982 de R$ 6.328,20 no cenário base; não anualizar automaticamente o efeito de 52 dias nem assumir eficácia de novos canais |
 
+| M18 | 14/12/2026 | Business case (#14) | Separar margem vitalícia de fluxo mensal, modelar sobrevivência e maturação de 60 dias | **Implementado; aguardando revisão** | 12 projeções de 6 a 36 meses; nenhum dos três cenários principais atinge payback em 36 meses |
+| M19 | 14/12/2026 | Sensibilidade e validação (#14) | Variar transferência do efeito, churn, renovação da base e custo de IA; testar reconciliação, orçamento e payback | **Implementado; aguardando revisão** | 81 combinações e 11 testes unittest executados no Mac com sucesso; premissas econômicas não validadas |
+| M20 | 14/12/2026 | Recomendação de investimento (#14) | Implantação modular condicionada à evidência incremental | **Proposta em revisão** | Cenário base em 12 meses: margem R$ 38.389 e resultado líquido negativo de R$ 761.674, condicionado às premissas de custo e escala |
+| M21 | 14/12/2026 | Revisão do app (#9) | Exigir chamada real à API, inferência reproduzível, personalização comportamental e reserva integral | **Alterações solicitadas** | Rubrica de integração preditivo-generativa vale 40% da trilha de tecnologia; revisão 6333809930 |
+
 **Rastreabilidade das entregas autorais**
 
 - PR #3 — commit b45337f9aeccddf9862ea8ad6077bf51ec5c6333.
 - PR #7 — commit fccaef8000b24f6f43b42286b6b47e93b0523d0c; scripts reexecutados e resultados consistentes nas duas janelas, conforme descrição do PR.
 - PR #10 — commit 906882f8c7b8674deed2184640f88c295c20df80; motor, testes e simulador.
-- Revisões complementares: PR #5 e PR #12.
+- PR #14 — commit fd7ad4348f37b29227bfa5eea5f8ffe05d8eab15; aberto, aguardando revisão.
+- Revisões complementares: PR #5, #8, #9 e #12.
 
 **Erros e limitações da IA identificados**
 
@@ -135,3 +152,67 @@ Uso de IA como apoio à programação, auditoria metodológica, inferência caus
 - A primeira análise financeira incluía ROI incompleto; retirado após revisão, pois custo de contato isolado não representa custo total.
 - A IA apresentou métricas de modelagem sem evidência de execução; descartadas como evidência. Prevalecem resultados reproduzíveis do repositório.
 - Os testes sintéticos não validam a população real. Taxa de resgate, transferibilidade entre canais e recorrência do efeito são hipóteses a validar.
+
+### Complemento de autoria — 14/12/2026: revisão crítica, V2–V4 e preparação do Conselho
+
+Todos os registros abaixo referem-se ao uso do ChatGPT como apoio. Implementação e publicação foram realizadas pela Milena no ambiente local, com revisão dos colegas. Propostas ainda não aprovadas coletivamente são identificadas como tais.
+
+| Registro | Finalidade | Proposta da IA | Decisão / evidência |
+|---|---|---|---|
+| M22 | Responder à revisão da Beatriz | Substituir recomendação de implantação integral por validação enxuta condicionada | **Mudou**: V2 compara estrutura integral e enxuta; base integral perde R$754 mil em 12 meses. Commit d9fb47d. |
+| M23 | Rastreabilidade econômica | Ler parâmetros dos CSVs do motor e LTV, em vez de duplicar constantes | **Implementou** na V2; separou piloto de canais não recorrente de custos recorrentes. |
+| M24 | Governança de capital | Separar teto CRM R$40 mil do envelope de investimento R$600 mil | **Manteve com ressalva**: V1 testa teto global; V2–V4 não automatizam esse teto, e envelope aguarda alinhamento. |
+| M25 | Recorrência e maturação | Repor elegíveis em ondas bimestrais, evitar dupla contagem, reconhecer margem após 60 dias | **Implementou**; reposição de 25% e calendário são hipóteses, não observações. |
+| M26 | Cenários comparáveis | Variar apenas reversão, mantendo demais parâmetros constantes | **Implementou** V3, commit 461ec7e; 1,26%, 4,05% e 6,84%; último é sensibilidade hipotética. |
+| M27 | Corrigir diagnóstico | Confrontar roteiro do Conselho com enunciado oficial | **Corrigiu** base para 14.753 e CAC R$118; commit bf66d0d. Valores CFO e envelope não foram automaticamente descartados. |
+| M28 | Dimensionamento causal | Aumentar controle e adiar teste de canais caros | **Implementou como proposta V4**, ba6eb31: 1.600 controles, 4.507 tratados mensais, sem cupom; 274 tratados e 274 controles anuais. |
+| M29 | Escolha da intervenção | Priorizar desafio, evitar cupom quando resgate incerto compromete margem | **Manteve na V4 proposta**; não implica que cupom nunca seja rentável. |
+| M30 | Viabilidade do piloto | Avaliar VPL, ROI, payback e custo fixo máximo | **Implementou**: V4 base ROI 4,1%, VPL -R$812 em 12 meses; VPL R$29.539 em 24 meses; custo fixo máximo nominal aproximadamente R$1.095/mês em 12 meses. R$15 mil iniciais e R$1 mil/mês são hipóteses. |
+| M31 | Impacto estratégico | Traduzir retenções incrementais em churn global ilustrativo | **Analisou**: primeira onda base ~137 retenções, churn mensal equivalente ~6,10% sob hipótese de coorte estável; não é previsão observada. |
+| M32 | Eficiência de aquisição | Estimar LTV/CAC por plano | **Analisou**: mensal 2,09x, anual 5,26x, ponderado 3,91x; LTV de margem histórico, não coorte de aquisição. |
+| M33 | Comparação A/B | Questionar alcance da intervenção reativa diante de cancelamentos nas lojas | **Manteve como objeção estratégica**: 67% dos encerramentos históricos via lojas; não prova superioridade causal de B. |
+| M34 | Personalização | Criar playbook de hipóteses, mensagens e métricas por persona | **Documentou** cinco perfis; efeito por persona ainda não demonstrado. |
+| M35 | Matriz risco × valor | Cruzar churn histórico e ARPU líquido com decisões V4 | **Publicou** matriz_personas_v4.csv; 14.753 reconciliados; ARPU é proxy, não LTV individual. |
+| M36 | Poder estatístico | Recalcular para braços desiguais | **Publicou** poder_piloto_v4.csv: 93,49% aproximado para efeito 3,0375 pp, alfa 5%; não garante detectar cenário conservador. |
+| M37 | Integração | Exportar lote individual para app e agregados para auditoria | **Publicou** c23e337; segmentos_v4.csv e alocacao_v4.csv. Lote individual permanece local; integração ainda pendente. |
+| M38 | Testes e reprodução | Ampliar testes financeiros e reconciliar fluxos | **Implementou** 28 testes reportados na execução V4; auditoria_v4.csv confirma 12/12 projeções com erro inferior a R$0,01. |
+| M39 | Evidência financeira | Gerar planilha com fórmulas abertas | **Publicou** docs/Vitaliza_ROI_V4.xlsx; recálculo independente ainda pendente. |
+| M40 | Riscos e gatilhos | Quantificar perdas e condicionar expansão a evidência causal e VPL | **Documentou** perda conservadora R$18,6 mil em 12 meses; +R$500/mês reduz resultado em R$6 mil/ano; proteger controle no CRM. |
+| M41 | Narrativa executiva | Organizar seis slides em diagnóstico, personas, alternativas, recomendação, retorno e riscos | **Preparou proposta de narrativa**; deck final e evidências visuais ainda pendentes. |
+| M42 | Auditoria de rubricas | Confrontar entregas com guia e roteiro do professor | **Identificou lacunas**: API real, extração GenAI e ablação, três clientes, evidências de notebook, cinco versus 3–4 personas. Não tratou pendências como concluídas. |
+| M43 | Revisão tecnológica | Avaliar integração, briefing, reserva de cupom e fallback do app | **Revisou** PR #9; aprovação posterior registrada, API real ainda pendente de esclarecimento e validação. |
+| M44 | Controle de qualidade da IA | Descartar afirmações não reproduzidas e separar evidência de hipótese | **Manteve** CSVs e testes como fonte; corrigiu estimativa inicial de poder que ignorava braços desiguais. Não atribuir à IA execução local ou aprovação coletiva. |
+
+**Fontes e rastreabilidade:** PR #14 (V2 d9fb47d, V3 461ec7e, correção bf66d0d, V4 ba6eb31, exportação c23e337), arquivos docs/business_case_retencao.md, docs/Vitaliza_ROI_V4.xlsx e saidas/business_case/; revisão do PR #9 e comentários do PR #14. Solicito incorporar este complemento em substituição ao anterior M22–M29. Os registros M1–M21 permanecem como histórico, inclusive a revisão inicial do app posteriormente aprovada.
+
+
+### Complemento final — 14/12/2026 (ChatGPT)
+
+| Registro | Finalidade | Proposta da IA (síntese) | Decisão / evidência |
+|---|---|---|---|
+| M45 | Validar planilha | Recalcular fórmulas com LibreOffice e comparar 60 indicadores aos CSVs | Mantido: procedimento executado localmente e workbook atualizado no commit 53ca26d; não houve auditoria externa. |
+| M46 | Evidência individual | Selecionar casos acima/abaixo do corte e controle | Mantido: quatro IDs do dataset sintético em saidas/business_case/casos_demonstracao_v4.csv, commit 1eb504b. Corte de 0,179342 refere-se a ofertas pagas, não a todo contato. |
+| M47 | Integração | Testar app do PR #9 com lote V4 em branch temporária | Executado localmente; usuária confirmou quatro decisões validadas, controle preservado e mensagem simulada exibida. Merge temporário abortado; nenhum PR alterado. API real e inferência online não comprovadas. |
+| M48 | Board Deck | Estruturar seis slides executivos e anexos com fontes e cenários V4 | Material preliminar produzido com apoio de IA e disponibilizado para revisão coletiva. V4, custos hipotéticos e recomendação ainda dependem de alinhamento. |
+| M49 | Auditoria acadêmica | Conferir roteiro Fabio e guia do módulo | Mantido: identificadas pendências de referências de notebook, histórico de personas e threshold, evidência da API real e confirmação das premissas divergentes do case. Não inventar evidências. |
+
+Bia, favor incorporar M45–M49 junto ao complemento M22–M44 já registrado acima. São registros de uso de IA, não aprovação do próprio PR nem alteração da política coletiva.
+
+
+### Complemento final — 15/12/2026 (ChatGPT)
+
+| Registro | Finalidade | Proposta da IA (síntese) | Decisão / evidência |
+|---|---|---|---|
+| M50 | Revisão do motor #15 | Validar poder nos dois braços e distinguir margem de receita | Ajustes incorporados pela Beatriz; revisão aprovada. |
+| M51 | Política única | Substituir piloto de canais por teste de desafio com controle ampliado | #15 incorporado à main: 4.507 tratados mensais, 1.600 controles, 274 tratados e 274 controles anuais; sem cupom no cenário base. |
+| M52 | Poder estatístico | Usar cálculo oficial do motor em lugar da aproximação V4 | 91,89% no cenário base e 17,39% no conservador; substitui estimativa M36. |
+| M53 | Consolidação financeira | Unificar scripts e consumir a política oficial | Implementado em src/business_case.py, PR #14, commit 460c9b4; elimina motor paralelo. |
+| M54 | Reconciliação | Comparar 60 indicadores de margem, custo, resultado, ROI e VPL | Execução local confirmou equivalência com V4. |
+| M55 | Planilha final | Consolidar fórmulas em docs/Vitaliza_ROI.xlsx e recalcular com LibreOffice | 60 indicadores conferidos contra CSVs; substitui workbook V4. |
+| M56 | Dependências e testes | Fixar openpyxl 3.1.5, consolidar testes e verificar dependências | 49 testes passaram no ambiente local; pip check e diff check sem erros. |
+| M57 | Documentação e recomendação | Consolidar premissas, cenários, riscos e decisão de investimento | Base 12 meses: resultado R$1.137, ROI 4,1%, VPL -R$812; recomendação de piloto enxuto condicionado, não liberação integral de R$600 mil. |
+| M58 | Publicação | Remover versões redundantes e publicar entrega consolidada | PR #14, commit 460c9b4576f9d3aecfc59bfa4f5bf4b7f5786835; revisão solicitada à Beatriz. |
+| M59 | Revisão do modelo #17 | Distinguir elegibilidade, cobertura potencial, threshold, controle, teste anual e limites causais | Alterações solicitadas na revisão 6362558840; notebook não reexecutado nesta revisão. |
+| M60 | Revisão do app #9 | Validar motor #15, integração real preditivo-generativa, reserva integral e custo de produção | Alterações solicitadas na revisão 6362566869; chamada Gemini reportada pelo Vitor, não reexecutada pela Milena. |
+
+Solicito incorporar M18–M60 ao Anexo B, mantendo M1–M17 e identificando versões anteriores como histórico. M48 refere-se à preparação preliminar da narrativa; não constitui comprovação de um deck final entregue. As decisões finais de política e os resultados financeiros consolidados prevalecem sobre as versões anteriores.

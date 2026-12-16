@@ -9,7 +9,10 @@ As decisões de limpeza linha a linha estão no [`decisoes.md`](../../decisoes.m
 Decisões que mudaram:
 - a **1** mudou depois da devolutiva da entrega parcial;
 - a **6** inverteu a proposta que o grupo levou à clínica de orientação de 24/11, depois que a campanha de agosto foi separada pela situação da renovação;
-- a **7** é uma afirmação do grupo corrigida na revisão.
+- a **7** é uma afirmação do grupo corrigida na revisão;
+- a **8** mudou duas vezes depois da primeira versão: o controle cresceu e o piloto de canais foi adiado (#15), e o custo de IA passou a ser medido (#18).
+
+**Decisão confirmada em aula.** O roteiro do deck usava uma base de cerca de 28 mil assinantes (churn de 10,2%, LTV de R$ 287). O grupo decidiu em 08/12 usar os próprios números, calculados a partir do data room: 14.753 pagantes em 30/09/2026 e churn de 6,6% ao mês em 2026. Em aula (registro compartilhado com o grupo em 14/12), o Estúdio Inteli reconheceu que os cerca de 28 mil vinham de um filtro errado, confirmou a base oficial de 14.753 e disse que ajustaria os dados à base dos grupos. Uma revisão feita com IA ainda tratava os 27.901 como "case v2" e foi corrigida (Anexo B, B12).
 
 ## Resumo
 
@@ -22,7 +25,7 @@ Decisões que mudaram:
 | 5 | 12/12/2026 | Modelo de saída em 60 dias, com separação no tempo | Revisões do PR #5 |
 | 6 | 24/11 → 12/12/2026 | Oferta paga só para mensais com a renovação ligada | Clínica de 24/11 e revisão do PR #5 |
 | 7 | 12/12/2026 | Efeito da campanha no anual: inconclusivo, não zero | Revisão do PR #7 |
-| 8 | 13/12/2026 | Motor de decisão único para o lote e para o app, com piloto de canal | Revisões dos PRs #10 e #12 |
+| 8 | 13 → 16/12/2026 | Motor de decisão único para o lote e para o app; controle de 1.600 e piloto de canais adiado | Revisões dos PRs #10, #12 e #14 |
 
 ---
 
@@ -121,7 +124,9 @@ Decisões que mudaram:
 - **Consequência:** o anual ficou sem oferta paga. O motor criou um teste sorteado de oferta sem custo (plano de treino) para os 548 anuais com score ≥ 0,40, metade com contato e metade sem.
 - **Fontes:** PR #7 (revisões do Vitor e comentário da Beatriz de 12/12/2026); `docs/metodologia.md` ("Campanha de agosto"); `decisoes.md` (teste do anual, 13/12/2026).
 
-## 8 · Motor de decisão único para o lote e para o app, com piloto de canal (13/12/2026)
+## 8 · Motor de decisão único para o lote e para o app (13 → 16/12/2026)
+
+**Mudou duas vezes depois da primeira versão: controle e piloto (15/12) e custo de IA (16/12).**
 
 - **Problema:** havia três regras de decisão diferentes: a do app (PR #9), a do motor da Milena (PR #10) e a política do notebook 04. O motor do #10 dava ação a todo mensal com score ≥ 0, inclusive a quem já tinha desligado a renovação, e não tinha grupo de controle nem os tetos de canal.
 - **Alternativas:**
@@ -137,4 +142,10 @@ Decisões que mudaram:
   - o piloto de canal tem três braços com o mesmo score médio, de 0,20;
   - no cenário base, o piloto custa R$ 5.982. O valor líquido é de R$ 48.621 com o piloto e de R$ 54.603 sem ele;
   - o teste de CS foi mantido em 300 pessoas, como escolha do grupo, e a Luisa ressalvou que a leitura dele é exploratória.
-- **Fontes:** `decisoes.md` (linhas de 13/12/2026); PRs #10 e #12; `docs/metodologia.md` ("Motor de decisão"); `saidas/decisao/`.
+- **O que mudou depois (15/12, PR #15):** na revisão do business case (#14), a Milena mostrou que o controle de 10% (611 mensais) não tinha poder para medir o efeito esperado: com 11,7% de saída no controle e queda de 3,04 p.p. (4,05 × 75% de transferência), o teste pede cerca de 1.550 por braço. A V4 do business case gravava uma segunda política, com 1.600 controles e sem piloto de canais; Beatriz pediu que a mudança fosse feita no próprio motor, para haver uma política só. O grupo aceitou o desenho da Milena:
+  - controle de 1.600 elegíveis sorteados; poder de 92% no efeito esperado e de 17% no conservador;
+  - piloto de WhatsApp e CS adiado (custava R$ 5.982 por onda, sem efeito medido nesses canais);
+  - desafio como ação padrão, sem cupom no cenário base;
+  - o business case passou a ler as saídas do motor e recomenda implantação enxuta e faseada, sem liberar os R$ 600 mil.
+- **E depois (16/12, PR #18):** o custo de IA deixou de ser a premissa de R$ 0,05 por mensagem e passou a ser o medido na chamada real do app ao Gemini, R$ 0,00054 (182 e 32 tokens, tarifa paga, câmbio de R$ 5,74). O custo esperado do cenário base caiu de R$ 287 para R$ 50 por onda. *Aguarda revisão no PR #18.*
+- **Fontes:** `decisoes.md` (linhas de 13/12, 15/12 e 16/12/2026); PRs #10, #12, #14, #15 e #18; `docs/metodologia.md` ("Motor de decisão"); `saidas/decisao/`.
