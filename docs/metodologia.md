@@ -85,12 +85,12 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 | Modelo na coorte de 31/07, sem → com as variáveis de pixel (média de 5 dobras) | AUC 0,9264 → 0,9278; AUC-PR 0,7420 → 0,7446; grupo difícil 0,6766 → 0,6835 |
 | Ganho por dobra | AUC melhora em 4 de 5 dobras (+0,0015 em média, desvio entre dobras de 0,008); grupo difícil, +0,007 |
 | Concordância da IA com os pixels (100 mapas) | variedade 53%, repetição 49% (o acaso, com três classes, fica perto de 33%) |
-| Acerto da IA contra a rotulagem à mão (30 mapas) | *a preencher depois da rotulagem* |
+| Acerto contra a rotulagem à mão (30 mapas), IA e pixels | variedade: IA 77%, pixels 67%; repetição: IA 70%, pixels 50%; ambiente (só a IA): 70% |
 | Tokens e custo da IA | 111,7 mil tokens de entrada e 4,8 mil de saída em 10 chamadas (cerca de 1.100 por mapa); projetado R$ 0,002 por mapa, ou R$ 51 para todos os 25.473; cobrado R$ 0 (nível gratuito) |
 
 - **Pixels.** Ganho pequeno e consistente: as medidas de rota acrescentam um pouco ao modelo, sobretudo em quem ainda não avisou que vai sair, mas a diferença é menor que a variação entre dobras. Para usar no modelo oficial, seria preciso guardar os mapas nas datas de treino.
-- **IA x pixels.** A concordância é baixa por dois motivos: os pixels contam como um só trecho uma rede de rotas que se cruzam (a IA vê "muitas" em 30% dos mapas; os pixels, 4 ou mais trechos em só 8%), e a repetição da IA lê a cor de forma mais grossa do que os tercis do calor médio. A rotulagem à mão decide qual dos dois caminhos erra.
-- **Custo.** A imagem custa cerca de 15 vezes mais tokens que um chamado de suporte, e o caminho dos pixels sai de graça e cobre todos os mapas.
+- **IA x pixels.** A concordância entre os dois é baixa, e a rotulagem à mão mostra que quem erra mais são os pixels. Na variedade, eles contam como um só trecho uma rede de rotas que se cruzam: dos 10 mapas rotulados como "muitas", os pixels acertam 3 e a IA, 7. Na repetição, os tercis do calor médio põem em "baixa" mapas que a rotulagem viu como médios ou altos (10 de 25). A IA erra mais entre vizinhos (alta e média, misto e parque). Com 30 mapas e uma só rotuladora (Beatriz), a diferença é indicativa, não conclusiva.
+- **Custo e escolha.** A imagem custa cerca de 15 vezes mais tokens que um chamado de suporte. O caminho dos pixels sai de graça e cobre todos os mapas, e é ele que dá o ganho pequeno no modelo. A IA lê melhor o que o mapa mostra (variedade, repetição, ambiente) e, a R$ 51 para todos os mapas, é viável para descrever o cliente no briefing da mensagem; para a previsão, o ganho não foi testado com as variáveis da IA, porque elas existem só para 100 mapas.
 
 ## Entregas
 

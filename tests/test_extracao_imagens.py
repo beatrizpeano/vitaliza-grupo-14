@@ -93,6 +93,19 @@ class ImagensTest(unittest.TestCase):
         self.assertEqual(tab.loc["variedade_rotas", "mapas"], 1)
         self.assertEqual(tab.loc["repeticao", "acerto"], 0.0)
 
+    def test_acerto_ia_e_pixels_contra_os_mesmos_rotulos(self):
+        px = pd.DataFrame({"user_id": ["u1", "u2", "u3"], "data": ei.DATAS[0], "trechos": [1, 5, 2],
+                           "calor_medio": [0.1, 0.5, 0.7]})
+        amostra = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "user_id": ["u1", "u2", "u3"]})
+        e = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["uma", "poucas", "poucas"],
+                          "repeticao": ["baixa", "media", "alta"], "ambiente": ["ruas", "misto", "parque"]})
+        r = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["uma", "muitas", "poucas"],
+                          "repeticao": ["baixa", "media", "alta"], "ambiente": ["ruas", "misto", "misto"]})
+        t = ei.acerto_ia_x_pixels(r, e, amostra, px).set_index("campo")
+        self.assertAlmostEqual(t.loc["variedade_rotas", "acerto_ia"], 2 / 3)
+        self.assertEqual(t.loc["variedade_rotas", "acerto_pixels"], 1.0)     # 1, 5 e 2 trechos
+        self.assertTrue(pd.isna(t.loc["ambiente", "acerto_pixels"]))
+
     def test_custo_por_mapa(self):
         e = pd.DataFrame({"chamada": [1, 1], "tokens_entrada": [1000.0, 1000.0], "tokens_saida": [40.0, 40.0]})
         c = ei.custo(e, 10, 0.25, 1.50, 5.74).iloc[0]

@@ -247,6 +247,20 @@ def acerto(rotulos, extracao):
                          for c in CAMPOS])
 
 
+def acerto_ia_x_pixels(rotulos, extracao, amostra, px):
+    """Contra os mesmos rótulos à mão: acerto da IA e dos pixels (traduzidos para o esquema) em variedade e repetição."""
+    ref = px[px["data"].eq(DATAS[0])]
+    r = rotulos.assign(**{c: rotulos[c].astype(str).str.strip() for c in CAMPOS})
+    m = (r.merge(extracao[["codigo", *CAMPOS]], on="codigo", suffixes=("_mao", "_ia"))
+          .merge(amostra[["codigo", "user_id"]], on="codigo").merge(ref, on="user_id"))
+    cat = categorias_pixel(m, ref)
+    linhas = [{"campo": c, "mapas": len(m), "acerto_ia": float((m[f"{c}_mao"] == m[f"{c}_ia"]).mean()),
+               "acerto_pixels": float((m[f"{c}_mao"] == cat[c]).mean())} for c in ["variedade_rotas", "repeticao"]]
+    linhas.append({"campo": "ambiente", "mapas": len(m), "acerto_ia": float((m["ambiente_mao"] == m["ambiente_ia"]).mean()),
+                   "acerto_pixels": np.nan})
+    return pd.DataFrame(linhas)
+
+
 def concordancia_pixels(amostra, extracao, px):
     ref = px[px["data"].eq(DATAS[0])]
     m = amostra.merge(extracao, on="codigo").merge(ref, on="user_id")
@@ -343,6 +357,9 @@ def main(acao):
             if tab["mapas"].max() > 0:                       # só grava quando houver mapas rotulados
                 tab.round(4).to_csv(SAIDA / "acerto.csv", index=False)
                 print(tab.to_string(index=False))
+                duas = acerto_ia_x_pixels(r, e, a, px)
+                duas.round(4).to_csv(SAIDA / "acerto_ia_x_pixels.csv", index=False)
+                print(duas.to_string(index=False))
             else:
                 print("rotulagem à mão ainda vazia: acerto não calculado")
         k = concordancia_pixels(a, e, px)
