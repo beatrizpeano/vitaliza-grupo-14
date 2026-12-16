@@ -10,6 +10,8 @@ Uso, na raiz do projeto (com a .venv ativada), em ordem:
     python src/extracao_tickets.py extrair    # chama o Gemini (GEMINI_API_KEY no .env) para cada texto distinto
     python src/extracao_tickets.py avaliar    # acerto contra os rótulos, custo e concordância com o atendente
     python src/extracao_tickets.py comparar   # modelo de saída com e sem as variáveis extraídas
+    python src/extracao_tickets.py segunda    # 30 textos da amostra para uma segunda rotulagem cega
+    python src/extracao_tickets.py concordancia  # concordância e kappa entre as duas rotulagens
 
 Lê dados/brutos/tickets_suporte.csv sem alterar. Textos e rótulos ficam em dados/processados/extracao/
 (fora do git); em saidas/extracao/ ficam só agregados.
@@ -287,6 +289,28 @@ def matrizes(t, extracao, rotulos):
     return confusao, dist, acerto_atendente
 
 
+def segunda_amostra(rotulos, n=30, semente=7):
+    """n textos da amostra já rotulada, para uma segunda rotulagem cega: só id e texto, sem rótulos nem IA."""
+    feitos = rotulos.dropna(subset=CAMPOS)
+    feitos = feitos[feitos[CAMPOS].astype(str).apply(lambda s: s.str.strip().ne("")).all(axis=1)]
+    escolha = feitos.sample(n=min(n, len(feitos)), random_state=semente)
+    return escolha[["id_texto", "texto"]].assign(**{c: "" for c in CAMPOS}, rotulado_por="").reset_index(drop=True)
+
+
+def concordancia_rotuladores(primeira, segunda):
+    """Concordância bruta e kappa de Cohen por campo, nos textos rotulados pelas duas pessoas."""
+    from sklearn.metrics import cohen_kappa_score
+    limpa = lambda r: r.assign(**{c: r[c].astype(str).str.strip() for c in CAMPOS})
+    m = limpa(primeira).merge(limpa(segunda), on="id_texto", suffixes=("_1", "_2"))
+    m = m[m[[f"{c}_2" for c in CAMPOS]].apply(lambda s: s.ne("") & s.ne("nan")).all(axis=1)]
+    linhas = []
+    for c in CAMPOS:
+        a, b = m[f"{c}_1"], m[f"{c}_2"]
+        linhas.append({"campo": c, "textos": len(m), "concordancia": float((a == b).mean()) if len(m) else float("nan"),
+                       "kappa": float(cohen_kappa_score(a, b)) if len(m) and (a.nunique() > 1 or b.nunique() > 1) else float("nan")})
+    return pd.DataFrame(linhas)
+
+
 def concordancia_atendente(t, extracao, rotulos=None):
     """Quanto a categoria do atendente bate com o motivo extraído (e com o rótulo à mão, quando houver)."""
     m = t.merge(extracao[["id_texto", "motivo"]], on="id_texto")
@@ -360,6 +384,7 @@ def main(acao):
     print(f"chamados: {len(t):,} | assinantes: {t['user_id'].nunique():,} | textos distintos: {t['id_texto'].nunique()}"
           .replace(",", "."))
     planilha, cache = PROC / "rotulagem_tickets.csv", PROC / "extracao_tickets.csv"
+    segunda = PROC / "rotulagem_segunda.csv"
     if acao == "amostra":
         if planilha.is_file():
             sys.exit(f"{planilha.name} já existe; apague-a para sortear de novo (os rótulos seriam perdidos)")
@@ -398,13 +423,23 @@ def main(acao):
         k = concordancia_atendente(t, extracao, rotulos)
         k.round(4).to_csv(SAIDA / "concordancia_atendente.csv", index=False)
         print(c.T.to_string(), "\n", k.to_string(index=False))
+    elif acao == "segunda":
+        if segunda.is_file():
+            sys.exit(f"{segunda.name} já existe; apague-a para sortear de novo (os rótulos seriam perdidos)")
+        segunda_amostra(ler_rotulos(planilha)).to_csv(segunda, index=False, sep=SEP_PLANILHA, encoding="utf-8-sig")
+        print(f"segunda rotulagem: {segunda.relative_to(RAIZ)} (30 textos, sem os rótulos da primeira nem a resposta da IA)")
+    elif acao == "concordancia":
+        k = concordancia_rotuladores(ler_rotulos(planilha), ler_rotulos(segunda))
+        SAIDA.mkdir(parents=True, exist_ok=True)
+        k.round(4).to_csv(SAIDA / "concordancia_rotuladores.csv", index=False)
+        print(k.round(3).to_string(index=False))
     elif acao == "comparar":
         tab = comparar_modelos(t, pd.read_csv(cache))
         SAIDA.mkdir(parents=True, exist_ok=True)
         tab.round(4).to_csv(SAIDA / "comparacao_modelos.csv", index=False)
         print(tab.round(4).to_string(index=False))
     else:
-        sys.exit("ação: amostra, extrair, avaliar ou comparar")
+        sys.exit("ação: amostra, extrair, avaliar, comparar, segunda ou concordancia")
 
 
 if __name__ == "__main__":

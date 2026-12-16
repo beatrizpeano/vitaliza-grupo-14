@@ -157,6 +157,26 @@ class ExtracaoTest(unittest.TestCase):
         self.assertEqual(v.loc["u3", "ia_cobranca_90d"], 1)         # 23h do dia do corte entra
         self.assertEqual(v.loc["u1", "ia_tom_negativo_90d"], 1)
 
+    def test_segunda_rotulagem_sem_rotulos_nem_ia(self):
+        r = pd.DataFrame({"id_texto": [f"t{k}" for k in range(5)], "texto": [f"texto {k}" for k in range(5)],
+                          "motivo": ["conta", "conta", "", "tecnico", "cobranca"], "intencao_cancelar": ["nao"] * 5,
+                          "tom": ["neutro"] * 5})
+        s = ex.segunda_amostra(r, n=3)
+        self.assertEqual(len(s), 3)
+        self.assertNotIn("t2", set(s["id_texto"]))                          # só textos com os três rótulos
+        self.assertTrue(s[ex.CAMPOS].eq("").all().all())                    # sem os rótulos da primeira rotulagem
+
+    def test_concordancia_e_kappa_entre_rotuladores(self):
+        um = pd.DataFrame({"id_texto": ["a", "b", "c", "d"], "motivo": ["conta", "cobranca", "conta", "tecnico"],
+                           "intencao_cancelar": ["nao", "sim", "nao", "nao"], "tom": ["neutro"] * 4})
+        dois = um.copy()
+        dois.loc[3, "motivo"] = "conta"
+        k = ex.concordancia_rotuladores(um, dois).set_index("campo")
+        self.assertEqual(k.loc["motivo", "textos"], 4)
+        self.assertAlmostEqual(k.loc["motivo", "concordancia"], 0.75)
+        self.assertAlmostEqual(k.loc["intencao_cancelar", "kappa"], 1.0)
+        self.assertTrue(pd.isna(k.loc["tom", "kappa"]))                     # uma classe só: kappa indefinido
+
     def test_custo_e_concordancia(self):
         e = ex.extrair(self.t, "x", Path(tempfile.mkdtemp()) / "c.csv", abrir=Falsa())
         c = ex.custo(e, self.t, preco_entrada=0.10, preco_saida=0.40, cambio=5.0).iloc[0]
