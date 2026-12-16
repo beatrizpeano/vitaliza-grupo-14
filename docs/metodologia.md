@@ -56,13 +56,13 @@ O notebook 03 também compara a saída dos Adormecidos por plano com um agrupame
 
 | Cenário | Efeito | Resgate do cupom | Contatos | Cupons | Custo esperado | Reserva | Retidos estimados | Valor líquido |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Conservador | limite inferior (Bonferroni) | 25% | 4.781 | 0 | R$ 287 | R$ 287 | 57 | R$ 13.724 |
-| Base | medido | 25% | 4.781 | 0 | R$ 287 | R$ 287 | 183 | R$ 44.774 |
-| Otimista | medido | 10% | 4.781 | 1.105 | R$ 4.255 | R$ 39.967 | 204 | R$ 46.170 |
+| Conservador | limite inferior (Bonferroni) | 25% | 4.781 | 0 | R$ 50 | R$ 50 | 57 | R$ 13.961 |
+| Base | medido | 25% | 4.781 | 0 | R$ 50 | R$ 50 | 183 | R$ 45.011 |
+| Otimista | medido | 10% | 4.781 | 1.112 | R$ 4.044 | R$ 39.982 | 205 | R$ 46.415 |
 
-Contatos: 4.507 mensais (desafio ou cupom) e 274 anuais no teste de plano de treino. No controle ficam 1.600 mensais e 274 anuais. Com o controle maior, a onda contata menos pessoas (4.781 contra 5.770 na primeira versão) e o valor líquido estimado do cenário base cai de R$ 48.621 para R$ 44.774; em troca, o uplift passa a ser mensurável. Os valores são por onda e usam o efeito medido sem desconto de transferência.
+Contatos: 4.507 mensais (desafio ou cupom) e 274 anuais no teste de plano de treino. No controle ficam 1.600 mensais e 274 anuais. Com o controle maior, a onda contata menos pessoas (4.781 contra 5.770 na primeira versão) e o valor líquido estimado do cenário base cai de R$ 48.621 para R$ 45.011; em troca, o uplift passa a ser mensurável. Os valores são por onda e usam o efeito medido sem desconto de transferência.
 
-Valor líquido = margem incremental estimada (retidos estimados × LTV de margem do mensal, R$ 247; não é receita nem caixa) − custo esperado. O custo de IA é R$ 0,05 por mensagem até o app medir os tokens.
+Valor líquido = margem incremental estimada (retidos estimados × LTV de margem do mensal, R$ 247; não é receita nem caixa) − custo esperado. O custo de IA é o medido na chamada real do app ao Gemini (PR #9): 182 tokens de entrada e 32 de saída, a US$ 0,25 e US$ 1,50 por milhão (tarifa do nível padrão do `gemini-3.1-flash-lite`, consultada em 16/12/2026) e câmbio de R$ 5,74 (11/12/2026), ou **R$ 0,00054 por mensagem**. A premissa anterior era R$ 0,05, cerca de 90 vezes mais. Por onda, o custo esperado do cenário base cai de R$ 287 para R$ 50: quase tudo é o envio de e-mail (R$ 0,01 por contato). A medida vem de uma única mensagem de desafio, e mensagens de cupom podem usar mais tokens.
 
 **KPIs da campanha:** queda da saída em 60 dias no tratamento contra o controle (uplift, por intenção de tratar), por ação; retenção dos elegíveis; custo por retido; retorno por real e payback contra o LTV.
 
