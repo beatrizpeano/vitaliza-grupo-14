@@ -36,6 +36,10 @@ MODELO_GEMINI = "gemini-3.1-flash-lite"          # o mesmo do app (PR #9)
 URL_GEMINI = f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO_GEMINI}:generateContent"
 POR_CHAMADA = 20                                 # textos por chamada à API
 JANELA_DIAS = 90                                 # mesma janela das features (src/features.py)
+# Tarifa do gemini-3.1-flash-lite, nível padrão, em US$ por milhão de tokens (ai.google.dev/gemini-api/docs/pricing,
+# consultada em 16/12/2026; a saída inclui os tokens de raciocínio) e câmbio de 11/12/2026 (R$ 5,74). O .env pode trocar.
+TARIFA_USD_1M = {"entrada": 0.25, "saida": 1.50}
+CAMBIO_BRL_USD = 5.74
 SEP_PLANILHA = ";"                               # o Excel em português abre CSV separado por ponto e vírgula
 
 ESQUEMA = {
@@ -309,8 +313,9 @@ def main(acao):
             tab, _ = acerto(rotulos, extracao)
             tab.round(4).to_csv(SAIDA / "acerto.csv", index=False)
             print(tab.to_string(index=False))
-        precos = [_config(k) for k in ("VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD")]
-        precos = [float(p) if p else None for p in precos]
+        padrao = [TARIFA_USD_1M["entrada"], TARIFA_USD_1M["saida"], CAMBIO_BRL_USD]
+        nomes = ("VITALIZA_USD_INPUT_1M", "VITALIZA_USD_OUTPUT_1M", "VITALIZA_BRL_USD")
+        precos = [float(_config(k)) if _config(k) else p for k, p in zip(nomes, padrao)]
         c = custo(extracao, t, *precos)
         c.to_csv(SAIDA / "custo.csv", index=False)
         k = concordancia_atendente(t, extracao, rotulos)
