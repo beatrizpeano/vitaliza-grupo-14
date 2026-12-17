@@ -65,7 +65,7 @@ Tamanho e churn dos segmentos vêm do notebook 03 (segmentação). O notebook 04
 
 **Por que a precisão da oferta paga é baixa (18,5%) e isso não é um problema.** A oferta paga não é escolhida pelo acerto do score:
 ela vai para quem a campanha de agosto mostrou que muda de ideia (mensais com a renovação ligada), e o score só decide quem fica com
-o cupom quando o orçamento não cobre todos. Os 81,5% marcados que ficariam de qualquer jeito são o custo dessa escolha. É por isso que o
+o cupom quando o orçamento não cobre todos. Os 81,5% marcados que não saíram na janela do teste são o custo dessa escolha. Isso não identifica quem ficaria sem nenhuma ação: a janela do teste inclui a campanha de agosto, e a precisão de um score não mede efeito causal individual. É por isso que o
 desafio, sem custo de oferta, é a ação padrão com 25% de resgate, e o cupom só compensa se menos de 14% o usarem (§10 · [15];
 `resgate_empate_cupom_desafio`).
 
@@ -122,8 +122,9 @@ As 1.469 saídas do teste, pelo que a política prevê para cada grupo (§11 · 
   renovava na janela. Outra ação ou outro momento pode ter outro efeito.
 - **O teste do anual** só inclui quem ainda não desligou a renovação e tem score ≥ 0,40: 15 em 30/09, 7 com plano de treino e 8 no
   controle. É demonstração do fluxo, sem poder para medir efeito e sem disparo real até haver um protocolo aprovado.
-- **Falsos positivos da oferta paga:** 1.497 dos 1.837 do terço alto ficariam de qualquer jeito. Com cupom, é o custo de oferta para
-  quem não precisava; por isso o desafio é o padrão.
+- **Falsos positivos da oferta paga:** 1.497 dos 1.837 do terço alto não saíram na janela do teste. Não dá para dizer quantos
+  ficariam sem nenhuma ação, porque a janela inclui a campanha de agosto. Com cupom, cada um deles é custo de oferta sem saída a evitar
+  observada; por isso o desafio é o padrão.
 - **Falsos negativos do terço alto:** 272 saídas ficaram fora do terço alto e só seriam elegíveis ao desafio. No grupo difícil (quem ainda não
   avisou), a AUC cai para 0,677: o modelo antecipa pouco quem sai sem desligar a renovação (§5 · [8]).
 
