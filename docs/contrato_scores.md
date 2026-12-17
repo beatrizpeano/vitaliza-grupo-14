@@ -26,6 +26,7 @@ aplica a política e confere o contrato (`validar_lote`). O resultado é idênti
 | `scores_corte_2026-09-30.meta.json` | `dados/processados/` | não | metadados do lote |
 | `app_scores_corte_2026-09-30.json` | `dados/processados/` | não | app: códigos `CASO-00001`… no lugar do `user_id` |
 | `app_chave_corte_2026-09-30.parquet` | `dados/processados/` | não | chave código → `user_id`, só para quem opera o envio |
+| `app_variaveis_corte_2026-09-30.parquet` | `dados/processados/` | não | app: a matriz do modelo (colunas do `preprocessamento.json`) por código, sem `user_id`; o app roda o XGBoost salvo sobre ela a cada consulta |
 
 Os arquivos individuais ficam fora do git porque `dados/` está no `.gitignore` ([ADR 0001](adr/0001-dados-em-camadas.md)).
 

@@ -14,7 +14,8 @@ Linha de comando (com a `.venv` ativada, na pasta do projeto), depois de executa
     python src/modelo_saida.py
 
 Grava o lote individual em `dados/processados/` (fora do git): a tabela com `user_id`, para o motor de
-decisão, e a visão com códigos pseudonimizados, para o app.
+decisão, e a visão com códigos pseudonimizados, para o app, com as variáveis já pré-processadas de cada código
+(o app roda o XGBoost salvo sobre elas a cada consulta).
 """
 import json
 import subprocess
@@ -175,8 +176,19 @@ def gerar_lote(corte="2026-09-30", pasta=MODELO, segmentos=None, df=None):
     return lote, meta
 
 
-def gravar(lote, meta, pasta=PROC):
-    """Grava o lote (com user_id), os metadados, a visão do app (códigos) e a chave código → user_id."""
+def variaveis_app(X, chave):
+    """Matriz do modelo indexada pelo código do app (sem user_id), na ordem da chave."""
+    X = X.set_axis(X.index.astype(str))
+    assert chave["user_id"].isin(X.index).all(), "código do app sem variáveis do modelo"
+    v = X.loc[chave["user_id"]]          # ausentes ficam ausentes: o XGBoost trata o valor faltante
+    return v.set_axis(chave["codigo"].to_numpy()).rename_axis("codigo")
+
+
+def gravar(lote, meta, pasta=PROC, variaveis=None):
+    """Grava o lote (com user_id), os metadados, a visão do app (códigos) e a chave código → user_id.
+
+    Com `variaveis` (a matriz do modelo no corte, indexada por user_id), grava também as variáveis por código.
+    """
     pasta = Path(pasta)
     app, chave = visao_app(lote, meta)
     pasta.mkdir(parents=True, exist_ok=True)
@@ -185,13 +197,20 @@ def gravar(lote, meta, pasta=PROC):
     (pasta / f"scores_{nome}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     (pasta / f"app_scores_{nome}.json").write_text(json.dumps(app, ensure_ascii=False), encoding="utf-8")
     chave.to_parquet(pasta / f"app_chave_{nome}.parquet", index=False)
-    return [f"scores_{nome}.parquet", f"scores_{nome}.meta.json", f"app_scores_{nome}.json", f"app_chave_{nome}.parquet"]
+    arquivos = [f"scores_{nome}.parquet", f"scores_{nome}.meta.json", f"app_scores_{nome}.json", f"app_chave_{nome}.parquet"]
+    if variaveis is not None:
+        variaveis_app(variaveis, chave).to_parquet(pasta / f"app_variaveis_{nome}.parquet")
+        arquivos.append(f"app_variaveis_{nome}.parquet")
+    return arquivos
 
 
 def main():
-    lote, meta = gerar_lote()
+    corte = "2026-09-30"
+    df = coorte(corte)
+    lote, meta = gerar_lote(corte, df=df)
     validar_lote(lote, n_esperado=14753)
-    arquivos = gravar(lote, meta)
+    _, prep, _ = carregar()
+    arquivos = gravar(lote, meta, variaveis=aplicar_preprocessamento(df, prep))
     print(f"{len(lote)} ativos em {meta['corte']} | commit {meta['commit']}")
     print(lote.groupby(["plano", "motivo"]).size().to_string())
     print(f"gravado em {PROC.relative_to(RAIZ)}:", ", ".join(arquivos))
