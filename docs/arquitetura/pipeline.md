@@ -60,8 +60,8 @@ flowchart TD
     c_mot -- "não" --> corr_m["Explicar a diferença<br/>no PR e em decisoes.md"] --> motor
     c_mot -- "sim" --> o_dec[/"saidas/decisao/"/]
     o_dec --> bc["src/business_case.py"] --> o_bc[/"saidas/business_case/<br/>Vitaliza_ROI.xlsx"/]
-    o_dec --> app["<b>App web</b><br/>src/app_vitaliza.py"]
-    app -. "mensagem" .-> gemini(["API do Gemini"])
+    motor -- "decisão por cliente<br/>(dados/processados/)" --> app["<b>App web</b><br/>src/app_vitaliza.py<br/>gera rascunhos; não envia contatos"]
+    app -. "mensagem de perfil fictício<br/>(lote real: GenAI simulada)" .-> gemini(["API do Gemini"])
     copia --> ext["src/extracao_tickets.py<br/>src/extracao_imagens.py"]
     ext -. "texto mascarado e imagens" .-> gemini
     ext --> c_ext{"Acerto conferido contra<br/>rotulagem à mão?"}
@@ -96,9 +96,9 @@ flowchart TD
 | 5 | `python src/modelo_saida.py` | passos 1 a 4b | lote de scores de 30/09 em `dados/processados/` |
 | 6 | `python src/motor_decisao.py` | passo 5 | `saidas/decisao/`, decisão por cliente em `dados/processados/` |
 | 7 | `python src/business_case.py` | passo 6 | `saidas/business_case/`, `docs/Vitaliza_ROI.xlsx` |
-| 8 | `python src/extracao_tickets.py avaliar` e `python src/extracao_imagens.py avaliar` (a extração pede a chave do Gemini no `.env`) | passos 0 a 3 | `saidas/extracao/`, `saidas/imagens/` |
+| 8 | `python src/extracao_imagens.py pixels`, depois `python src/extracao_tickets.py avaliar` e `python src/extracao_imagens.py avaliar` | passos 0 a 3 e os arquivos locais da extração (rotulagem e respostas guardadas do Gemini); refazer a extração pede a chave no `.env` | `saidas/extracao/`, `saidas/imagens/` |
 | 9 | `python src/personas_evolucao.py` | passos 4b, 6 e 8 | `saidas/segmentacao/personas_*.csv` |
-| 10 | `python src/app_vitaliza.py` (ver o [guia do app](../app_vitaliza.md)) | passos 5 e 6 | app em http://127.0.0.1:8765 |
+| 10 | `python src/app_vitaliza.py`, com o lote ou `--demo-modelo` (ver o [guia do app](../app_vitaliza.md)) | passos 5 e 6 (lê o lote de scores e a decisão por cliente em `dados/processados/`) | app em http://127.0.0.1:8765; rascunhos de mensagem, sem envio |
 | 11 | `python -m unittest discover -s tests` | — | conferência de receita, features, modelo, motor, app e extração |
 | 12 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
 | 13 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |

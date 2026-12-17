@@ -2,7 +2,7 @@
 
 MBA em Inteligência Artificial e Dados para Negócios — Inteli.
 
-**Objetivo:** entender quem são os assinantes pagos da Vitaliza, prever quem vai sair nos 60 dias seguintes ao corte e decidir quem contatar, com qual ação e qual mensagem, dentro do orçamento. A entrega final tem dois artefatos: o **Plano de Intervenção de Risco** (deck de Negócios) e o **aplicativo web preditivo-generativo** (Tecnologia), que roda o modelo de saída e chama a API do Gemini para redigir a mensagem.
+**Objetivo:** entender quem são os assinantes pagos da Vitaliza, prever quem vai sair nos 60 dias seguintes ao corte e decidir quem contatar, com qual ação e qual mensagem, dentro do orçamento. A entrega final tem dois artefatos: o **Plano de Intervenção de Risco** (deck de Negócios) e o **aplicativo web preditivo-generativo** (Tecnologia), que mostra o risco e a ação de cada cliente e redige a mensagem com GenAI: o XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
 
 Data de corte: **30/09/2026**. Base: 14.753 assinantes pagantes ativos. O modelo de saída usa coortes de fim de mês com separação no tempo (treino jan–mar, validação 31/05, teste 31/07).
 
@@ -15,7 +15,7 @@ Data de corte: **30/09/2026**. Base: 14.753 assinantes pagantes ativos. O modelo
 | 3 | [Segmentação](notebooks/03_segmentacao.ipynb) | Separação dos Recém-chegados por tempo de assinatura, K-means dos demais, caracterização e testes de sensibilidade. |
 | 4 | [Modelo de saída](notebooks/04_modelo_saida.ipynb) | Chance de sair em 60 dias, com separação no tempo (treino jan–mar, validação mai, teste jul): quatro modelos comparados, efeito da campanha de agosto por situação da renovação e por score, política de intervenção, score dos ativos em 30/09 e quatro clientes reais para o Slide 4. |
 | 5 | [Motor de decisão](src/motor_decisao.py) | Quem contatar, com qual ação e canal, com grupo de controle sorteado, grupo "não acordar" e orçamento de R$ 40 mil; cenários em `saidas/decisao/`. |
-| 6 | [Aplicativo web](docs/app_vitaliza.md) | Consulta o lote do motor, simula um cliente e gera a mensagem com o Gemini (ou em modo simulado). |
+| 6 | [Aplicativo web](docs/app_vitaliza.md) | Consulta o lote do motor e simula um cliente. A mensagem usa o Gemini com perfis fictícios e a GenAI simulada com o lote real; nada é enviado. |
 | 7 | [Business case](docs/business_case_retencao.md) e [planilha de ROI](docs/Vitaliza_ROI.xlsx) | Custos, retorno, VPL e sensibilidade da retenção, a partir do motor oficial. |
 | 8 | [Evolução das personas](docs/evolucao_personas.md) | Do Artefato 1 à versão final, com a tabela Valor × Risco do Slide 2. |
 | 9 | [Metodologia](docs/metodologia.md) | Método, resultados e limites de cada etapa, incluindo a extração com IA dos chamados e dos mapas de calor. |
@@ -100,20 +100,39 @@ python src/uplift_financeiro.py
 python src/modelo_saida.py
 python src/motor_decisao.py
 python src/business_case.py
-python src/personas_evolucao.py
-python -m unittest discover -s tests
 ```
 
 `python src/modelo_saida.py` grava o lote de scores de 30/09 em `dados/processados/`, fora do git (ver [docs/contrato_scores.md](docs/contrato_scores.md)). `python src/motor_decisao.py` lê esse lote e grava os cenários em `saidas/decisao/` e a decisão por assinante em `dados/processados/`, fora do git. `python src/business_case.py` lê os cenários do motor e gera `saidas/business_case/` e a planilha `docs/Vitaliza_ROI.xlsx`.
 
-7. A extração com IA usa a chave do Gemini no `.env` local (`GEMINI_API_KEY`, nunca versionada) e guarda as respostas em `dados/processados/`, fora do git; a avaliação roda de novo sem chamar a API. Os passos estão no início de cada script:
+7. Extração com IA dos chamados e dos mapas. **Reproduzir os resultados versionados** (`saidas/extracao/`, `saidas/imagens/`) pede os arquivos locais de cada extração, fora do git: a rotulagem à mão (`rotulagem_*.csv`), a segunda rotulagem e as respostas já guardadas do Gemini (`extracao_*.csv`), em `dados/processados/extracao/` e `dados/processados/imagens/`. Com eles, `avaliar` roda de novo sem chamar a API. **Refazer a extração** pede também a chave do Gemini no `.env` local (`GEMINI_API_KEY`, nunca versionada) e uma nova rotulagem; os passos estão no início de cada script.
 
 ```bash
+python src/extracao_imagens.py pixels
 python src/extracao_tickets.py avaliar
 python src/extracao_imagens.py avaliar
 ```
 
-Para abrir o app: `python src/app_vitaliza.py` (http://127.0.0.1:8765). Veja o [guia do app](docs/app_vitaliza.md) para consultar o lote de decisões do motor, simular um cliente e configurar o Gemini.
+8. Personas (lê o motor, a campanha e, se existirem, os arquivos locais da extração) e testes:
+
+```bash
+python src/personas_evolucao.py
+python -m unittest discover -s tests
+```
+
+9. App, em dois modos ([guia do app](docs/app_vitaliza.md)):
+
+```powershell
+# consulta ao lote real (pseudonimizado), com GenAI simulada: nenhum dado de cliente vai à API
+$env:VITALIZA_SCORES_FILE = 'dados/processados/app_scores_corte_2026-09-30.json'
+$env:VITALIZA_GENAI_SIMULADA = '1'
+python src/app_vitaliza.py --decisao 'dados/processados/decisao_corte_2026-09-30.parquet' --chave 'dados/processados/app_chave_corte_2026-09-30.parquet'
+
+# em outro terminal, sem VITALIZA_SCORES_FILE: chamada real ao Gemini com perfis fictícios
+# (chave no .env; VITALIZA_GENAI_PROVEDOR=gemini, VITALIZA_HABILITAR_GENAI=1, VITALIZA_GENAI_SIMULADA=0)
+python src/app_vitaliza.py --demo-modelo --port 8766
+```
+
+O app abre em http://127.0.0.1:8765 (ou 8766). Ele gera rascunhos de mensagem; nenhum contato é enviado.
 
 Opcionalmente, execute `python src/inventario.py` para atualizar o inventário das bases.
 

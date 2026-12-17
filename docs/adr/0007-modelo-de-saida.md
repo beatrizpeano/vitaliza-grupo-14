@@ -65,6 +65,10 @@ recebe ação e oferta paga, e do mesmo arquivo de scores.
 - O motor de decisão (PRs #10 e #12, incorporados em 13/12) e o app (PR #9, incorporado em 16/12) leem o lote e a política deste PR, pelo contrato.
   Depois deste ADR, o motor acrescentou regras próprias, registradas no `decisoes.md` e na metodologia: controle sorteado de 1.600 mensais e piloto de canais adiado (PR #15),
   custo de IA medido (PR #18) e o grupo "não acordar" para os anuais com a renovação desligada (PRs #21 e #22).
+- **Política vigente em 30/09 (cenário base do motor),** que substitui os números históricos acima: 6.107 mensais elegíveis à ação, dos quais
+  4.507 recebem o desafio e 1.600 ficam no controle sorteado; 2.082 anuais com a renovação desligada no grupo "não acordar" (exclusão prudencial,
+  sem contato); 7 anuais no teste do plano de treino e 8 no controle, só como demonstração operacional, sem disparo real. O limiar 0,179 vale só para
+  a oferta paga (cupom), não para toda intervenção; no cenário base (resgate de 25%), o desafio vale mais que o cupom e todos os tratados recebem o desafio.
 - Duas execuções do zero dão o mesmo `resumo_modelo.json` e o mesmo modelo salvo ([ADR 0010](0010-ambiente-e-verificacao.md)).
   `tests/test_modelo_saida.py` confere o contrato.
 - O notebook copia `matriz` e `nomear` do notebook 03 ([ADR 0002](0002-notebooks-e-src.md)).
