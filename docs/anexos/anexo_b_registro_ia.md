@@ -1,6 +1,6 @@
 # Anexo B · Registro de uso de IA
 
-Grupo 14 · Case Vitaliza
+Grupo 13 · Case Vitaliza
 
 Cada entrada traz a ferramenta, para quê, um trecho do que a IA propôs e o que o grupo manteve, mudou ou descartou, com o motivo.
 Cada integrante registra os próprios usos; Beatriz consolida.

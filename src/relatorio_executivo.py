@@ -20,7 +20,7 @@ def numero(valor, casas=0):
 
 def pagina(titulo, subtitulo, numero_pagina):
     fig = plt.figure(figsize=(8.27, 11.69), facecolor="white")
-    fig.text(.085, .943, "VITALIZA    GRUPO 14", fontsize=10, weight="bold", color=AZUL)
+    fig.text(.085, .943, "VITALIZA    GRUPO 13", fontsize=10, weight="bold", color=AZUL)
     fig.text(.085, .897, titulo, fontsize=23, weight="bold", color=COR)
     fig.text(.085, .866, subtitulo, fontsize=10.5, color=COR)
     fig.text(.085, .046, "Case Vitaliza  •  Resumo executivo da análise de assinantes", fontsize=8, color=COR)

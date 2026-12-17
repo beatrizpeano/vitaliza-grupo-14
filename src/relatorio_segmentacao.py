@@ -363,14 +363,14 @@ def montar():
     st["Title"].font.color.rgb = RGBColor.from_string("184F95")
 
     rod = sec.footer.paragraphs[0]; rod.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r = rod.add_run("Vitaliza · Relatório de segmentação de assinantes · Grupo 14 · página "); r.font.size = Pt(8)
+    r = rod.add_run("Vitaliza · Relatório de segmentação de assinantes · Grupo 13 · página "); r.font.size = Pt(8)
     r.font.color.rgb = RGBColor.from_string(TINTA_2)
     campo_pagina(rod)
 
     # capa
     doc.add_paragraph("Vitaliza · Customer Segmentation Report", style="Title")
     paragrafo(doc, "Quem são os assinantes pagantes e como usam a Vitaliza", tam=13, cor=TINTA_2, depois=2)
-    paragrafo(doc, f"Grupo 14 · Primeira etapa · base de {n(BASE['ativos'])} pagantes ativos em 30/09/2026 · novembro de 2026", tam=9.5, cor=TINTA_2, depois=2)
+    paragrafo(doc, f"Grupo 13 · Primeira etapa · base de {n(BASE['ativos'])} pagantes ativos em 30/09/2026 · novembro de 2026", tam=9.5, cor=TINTA_2, depois=2)
     paragrafo(doc, "Milena Carvalho, Beatriz Peano, Luisa Hauck e Vitor Lima", tam=9.5, cor=TINTA_2, depois=14)
 
     # 1. resumo executivo

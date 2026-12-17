@@ -1,6 +1,6 @@
 # Anexo A · Diário de decisões
 
-Grupo 14 · Case Vitaliza · Data de corte da análise: 30/09/2026
+Grupo 13 · Case Vitaliza · Data de corte da análise: 30/09/2026
 
 Oito decisões que mudaram o resultado do trabalho, em ordem de data. Cada uma traz as alternativas, quem defendeu cada uma, a evidência que decidiu e onde conferir.
 Quando o registro não diz quem defendeu uma alternativa, a entrada diz isso, em vez de supor.

@@ -1,4 +1,4 @@
-# Projeto Vitaliza · grupo 14
+# Projeto Vitaliza · grupo 13
 
 MBA em Inteligência Artificial e Dados para Negócios — Inteli.
 
