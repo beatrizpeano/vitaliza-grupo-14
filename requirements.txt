@@ -10,3 +10,4 @@ xgboost==3.2.0
 # Ambiente de execucao dos notebooks
 jupyterlab==4.6.4
 ipykernel==7.3.0
+openpyxl==3.1.5
