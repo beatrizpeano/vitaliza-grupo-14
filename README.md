@@ -34,6 +34,7 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
 | [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
 | [src/extracao_imagens.py](src/extracao_imagens.py) | Mapas de calor das rotas: medidas por contagem de pixels, leitura de uma amostra com IA (Gemini) e modelo com e sem as variáveis na coorte de 31/07. |
+| [src/personas_evolucao.py](src/personas_evolucao.py) | Evolução das personas do Artefato 1 à versão final e tabela do Slide 2 (Valor × Risco); texto em [docs/evolucao_personas.md](docs/evolucao_personas.md). |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |

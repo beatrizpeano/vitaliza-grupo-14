@@ -2,4 +2,4 @@ codigo,segmento,plano,score_churn,limiar,acima_limiar,grupo,acao,canal,custo_esp
 CASO-00706,Em casa,mensal,0.6758162975311279,0.17934171855449677,True,tratamento,desafio,push_email,0.01053669,9.987493358426386,maior valor esperado entre as ações permitidas
 CASO-00703,Em casa,mensal,0.7455533742904663,0.17934171855449677,True,controle,nao_contatar,nenhum,0.0,0.0,controle sorteado (sem contato)
 CASO-07664,Em casa,mensal,0.019118402153253555,0.17934171855449677,False,tratamento,desafio,push_email,0.01053669,9.987493358426386,maior valor esperado entre as ações permitidas
-CASO-00032,Ao ar livre,anual,0.9928156137466431,,,teste_anual,plano_treino,push_email,0.01053669,,teste do anual: oferta sem custo
+CASO-00032,Ao ar livre,anual,0.9928156137466431,,,nao_acordar,nao_contatar,nenhum,0.0,0.0,"não acordar: anual que já desligou a renovação; exclusão prudencial. Na campanha de agosto, entre os anuais que renovavam na janela e já tinham desligado em 09/08, 96% saíram sem contato e 98% com contato: sem benefício demonstrado do contato nessa amostra"
