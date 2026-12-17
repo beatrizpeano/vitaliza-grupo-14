@@ -153,13 +153,13 @@ Decisões que mudaram:
 
 ### Complemento da decisão 8 — Homologação de 17/12
 
-- Política final (#21): 4.507 tratados mensais,
-  1.600 controles, 7/8 anuais e 2.082 não acordar.
+- Política final (#21 e #22): 4.507 tratados mensais,
+  1.600 controles, 7/8 anuais sem disparo real e 2.082 em exclusão prudencial.
 - Business case (#14): ROI de 5,96% em 12 meses,
   payback de 12 meses e VPL de -R$ 367,95.
 - Homologação: 104 testes aprovados e quatro
   notebooks executados.
-- O retreinamento em Python 3.12 apresentou
+- O retreinamento em Python 3.12, fora do ambiente oficial Python 3.10 (ADR 0010), apresentou
   diferenças nos scores. O grupo deve preservar
   o modelo oficial até esclarecer a divergência.
 - A inferência oficial, o motor e o business case
