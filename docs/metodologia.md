@@ -159,6 +159,17 @@ No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primei
 
 ## Entregas
 
+**Entrega final (até 18/12/2026, 23h59), na pasta pública do grupo no Google Drive, com o link enviado por cada integrante na Adalove:**
+
+- **Negócios · Plano de Intervenção de Risco:** o deck. Os números vêm do [business case](business_case_retencao.md), da [planilha de ROI](Vitaliza_ROI.xlsx), da [evolução das personas](evolucao_personas.md) (Slide 2) e do motor (`saidas/decisao/`).
+- **Tecnologia · aplicativo web preditivo-generativo:** [guia do app](app_vitaliza.md). O XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
+- **Anexos:** [A · Diário de decisões](anexos/anexo_a_diario_decisoes.md) e [B · Registro de uso de IA](anexos/anexo_b_registro_ia.md).
+- **Repositório:** este, com o histórico de PRs revisados por outro integrante.
+
+Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro não são usados: o trabalho usa o enunciado e os dados do grupo.
+
+**Entrega parcial (07/11/2026):**
+
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
 - [Relatório técnico](../saidas/relatorio_segmentacao_vitaliza.docx) com método, diagnósticos e perfis completos.
 
@@ -190,7 +201,7 @@ O grupo usa R$ 405.500,81 como receita líquida mensal equivalente em 30/09/2026
 - Conteúdo mensal: efeito inconclusivo.
 - Anual: apenas 1.225 dos 8.341 participantes podiam renovar na janela.
 - Cupom nos anuais elegíveis: -5,91 p.p., IC95% de -13,73 a +1,92 p.p.
-- Sleeping dogs: hipótese exploratória, não conclusão causal confirmada.
+- Sleeping dogs: hipótese exploratória, não conclusão causal confirmada. Separando os anuais pela situação da renovação em 09/08, quem já desligou sai quase todo, com ou sem contato; o sinal aparece só nos Adormecidos anuais com a renovação ligada (seção do motor de decisão, grupo "não acordar").
 
 ### Viabilidade financeira
 

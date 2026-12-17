@@ -20,7 +20,7 @@ Os componentes citados estão no [C4](../arquitetura/c4.md), e a ordem de execu�
 | [0004](0004-features-por-data-de-corte.md) | Features por data de corte, janela de 90 dias, só período pago, sem vazamento | `features.py`, notebook 02 | Aceito |
 | [0005](0005-segmentacao-regra-e-kmeans.md) | Segmentação em duas etapas: regra dos Recém-chegados e k-means com k = 4 | Notebook 03 | Aceito |
 | [0006](0006-receita-oficial-e-conferencia.md) | Receita oficial pelo contrato vigente, com conferência independente | `receita.py`, `receita_conferencia.py`, scripts | Aceito |
-| 0007 | Modelo de saída | Notebook 04 | Em revisão: o ADR entra com o PR #5, já no desenho final |
+| [0007](0007-modelo-de-saida.md) | Modelo de saída em 60 dias, com separação no tempo, e política de intervenção pela campanha | Notebook 04, `modelo_saida.py` | Aceito |
 | [0008](0008-relatorios-gerados-por-script.md) | Relatórios gerados por script a partir dos resumos em JSON | `relatorio_*.py`, `graficos.py` | Aceito |
 | [0009](0009-registro-de-decisoes-e-adrs.md) | `decisoes.md` para limpeza; ADRs para método e estrutura | `docs/`, `decisoes.md` | Proposto |
 | [0010](0010-ambiente-e-verificacao.md) | Ambiente com versões fixas e verificação por `assert`s e testes, sem CI | `.venv`, `tests/` | Aceito, com lacuna |
