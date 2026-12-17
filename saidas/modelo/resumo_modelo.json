@@ -637,6 +637,74 @@
    "recall": 0.2852233676975945
   }
  },
+ "metricas_politica_teste": {
+  "oferta paga · terço alto do teste (regra do limiar)": {
+   "marcados": 1837.0,
+   "VP": 340.0,
+   "FP": 1497.0,
+   "precisão": 0.18508437670114317,
+   "recall · mensais com renovação ligada": 0.5555555555555556,
+   "recall · todos os mensais": 0.4028436018957346
+  },
+  "ação · todos os mensais com renovação ligada": {
+   "marcados": 5511.0,
+   "VP": 612.0,
+   "FP": 4899.0,
+   "precisão": 0.1110506260206859,
+   "recall · mensais com renovação ligada": 1.0,
+   "recall · todos os mensais": 0.7251184834123223
+  },
+  "referência · mensal com score ≥ 0,50": {
+   "marcados": 325.0,
+   "VP": 263.0,
+   "FP": 62.0,
+   "precisão": 0.8092307692307692,
+   "recall · mensais com renovação ligada": 0.05065359477124183,
+   "recall · todos os mensais": 0.31161137440758296
+  }
+ },
+ "erros_politica_teste": {
+  "mensal · renovação ligada · terço alto": {
+   "assinantes": 1837.0,
+   "saídas": 340.0,
+   "% das saídas": 0.2314499659632403,
+   "ficaram": 1497.0,
+   "o que a política faz": "desafio, ou cupom se o resgate for baixo",
+   "leitura": "elegível a ação e a oferta paga"
+  },
+  "mensal · renovação ligada · outros dois terços": {
+   "assinantes": 3674.0,
+   "saídas": 272.0,
+   "% das saídas": 0.18515997277059223,
+   "ficaram": 3402.0,
+   "o que a política faz": "só desafio",
+   "leitura": "fora do terço alto do teste"
+  },
+  "mensal · renovação desligada": {
+   "assinantes": 235.0,
+   "saídas": 232.0,
+   "% das saídas": 0.15793056501021102,
+   "ficaram": 3.0,
+   "o que a política faz": "nada",
+   "leitura": "na amostra da campanha, todos saíram, com ou sem cupom"
+  },
+  "anual · renovação desligada": {
+   "assinantes": 2109.0,
+   "saídas": 526.0,
+   "% das saídas": 0.3580667120490129,
+   "ficaram": 1583.0,
+   "o que a política faz": "nada (grupo não acordar)",
+   "leitura": "quase todos que renovavam na campanha saíram, com ou sem contato"
+  },
+  "anual · renovação ligada": {
+   "assinantes": 6177.0,
+   "saídas": 99.0,
+   "% das saídas": 0.0673927842069435,
+   "ficaram": 6078.0,
+   "o que a política faz": "nada (anual sem oferta paga)",
+   "leitura": "efeito no anual inconclusivo"
+  }
+ },
  "aplicacao_30_09": {
   "Ao ar livre": {
    "ativos": 4358.0,
