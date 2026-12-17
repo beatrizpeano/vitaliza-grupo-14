@@ -83,6 +83,51 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 
 **Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido, e o piloto de canais ficou para depois do teste da ação. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
 
+## Extração de texto com IA
+
+[`src/extracao_tickets.py`](../src/extracao_tickets.py) responde ao objetivo 5 do enunciado ("medir o valor de texto e imagem") com a primeira mensagem dos chamados de suporte (`tickets_suporte.csv`, `texto_cliente`): 4.422 chamados de 3.989 assinantes, mas só **301 textos distintos** depois de normalizar caixa e espaços, porque as mensagens se repetem com pequenas variações de digitação.
+
+**Esquema combinado antes.** Três campos, cada um com uma lista fechada de valores: `motivo` (cobrança, técnico, conta, conteúdo, preço e plano, cancelamento, outro), `intencao_cancelar` (sim, não) e `tom` (negativo, neutro). A definição de cada valor vai no prompt, e a resposta é JSON validado contra o esquema: um id a menos ou um valor fora da lista recusa a chamada.
+
+**Por que extrair, se o atendente já classifica.** A `categoria_atendente` é ruidosa: há chamados registrados como "cancelamento" que falam de cobrança duplicada, de GPS ou de aulas repetidas. A extração lê o que o cliente escreveu, e o script mede a concordância das duas classificações.
+
+**Conferência.** 100 dos 301 textos distintos, sorteados na proporção da categoria do atendente (semente 42), são rotulados à mão pelo grupo em `dados/processados/extracao/rotulagem_tickets.csv`, sem ver a categoria do atendente. O acerto é medido campo a campo. O custo vem dos tokens informados pela API, por texto distinto, por assinante com chamado e por ativo.
+
+**Valor para a previsão.** As variáveis entram no XGBoost do notebook 04 (mesmas coortes, parâmetros e separação no tempo), contadas nos chamados dos 90 dias até o fim do dia de cada corte: chamados por motivo extraído, se pediu para cancelar e quantos tiveram tom negativo. A comparação é a AUC no teste de julho com e sem essas variáveis, no total e entre os de renovação ligada.
+
+**Privacidade.** Antes de qualquer envio, o texto passa por uma máscara que troca e-mail, link, CPF, telefone e números de 4 ou mais dígitos por marcadores. Para a API vão só a posição no lote e o texto mascarado: o `id_texto` fica deste lado. Um teste confere que esses dados, inseridos num texto de exemplo, não chegam ao pedido. Na base inteira, nenhum dos 4.422 textos tem esses dados nem qualquer dígito (`saidas/extracao/privacidade.csv`). Nomes próprios não são detectados pela máscara.
+
+**Resultado** (`saidas/extracao/`, extração de 16/12/2026 com `gemini-3.1-flash-lite`, já com a máscara):
+
+| Medida | Valor |
+|---|---|
+| Acerto da IA contra a rotulagem à mão (100 textos) | motivo 93% (kappa 0,91), intenção de cancelar 100% (kappa 1,00), tom 88% (kappa 0,71) |
+| Acerto de quem respondesse sempre a classe mais comum | motivo 33% (técnico), intenção de cancelar 89% (não), tom 78% (negativo) |
+| Acerto do atendente no motivo, nos mesmos textos | 61%, kappa 0,53 (69% fora de `duvida_geral`, que não tem equivalente no esquema) |
+| Acerto no motivo **cancelamento** (11 textos) | IA 5 de 11 (as outras 6 foram para cobrança); atendente 11 de 11; `intencao_cancelar` da IA marcou os 11 (`acerto_por_classe.csv`) |
+| Matriz de confusão e distribuição das classes | `matriz_confusao.csv` (IA nos três campos e atendente no motivo, contra os mesmos rótulos) e `distribuicao_classes.csv` |
+| Concordância do atendente com a IA, na base inteira | 63% (3.870 chamados fora de `duvida_geral`) |
+| Volume e tokens | 301 textos distintos em 16 chamadas; 10,5 mil tokens de entrada e 10,8 mil de saída (cerca de 71 por texto) |
+| Custo projetado em produção e custo cobrado | R$ 0,11 no total (R$ 0,00003 por assinante com chamado); cobrado R$ 0, no nível gratuito |
+| Modelo de saída no teste de julho, sem → com as variáveis | AUC 0,9272 → 0,9271; AUC-PR 0,7437 → 0,7433; grupo difícil do notebook 04, AUC 0,6769 → 0,6770 e AUC-PR 0,2204 → 0,2202 |
+
+- **O ponto fraco da IA é o cancelamento.** Os 93% escondem justamente o motivo que mais interessa ao CS: dos 11 textos rotulados como cancelamento, a IA acertou 5 e pôs 6 em cobrança, como "quero o reembolso, não uso mais"; o atendente acertou os 11. O campo `intencao_cancelar` pegou os 11. **Recomendação de uso:** para achar quem quer sair, usar `intencao_cancelar`, e não o `motivo`. O `motivo` da IA serve para separar cobrança, técnico, conta, conteúdo e preço, onde acertou de 93% a 100% por classe, contra 0% a 82% do atendente (apontado pela Luisa na revisão).
+- **Tom com referência.** Como 78 dos 100 textos são negativos, responder sempre "negativo" já daria 78%. Os 88% da IA ficam acima disso, com kappa de 0,71: concordância boa, não excelente.
+- **Acerto.** As divergências do motivo são sistemáticas: "quero o reembolso, não uso mais" foi rotulado à mão como cancelamento e classificado pela IA como cobrança, e "app pede login toda hora", como conta e técnico. No tom, a IA chama de neutras queixas que a rotulagem tratou como negativas. O prompt não foi ajustado depois da conferência, para que a amostra rotulada continue servindo de teste. Uma primeira rodada, sem a máscara, deu 91%, 100% e 87%; entre as duas, o motivo bateu em 95% dos textos e o tom em 99%, o que mostra que a resposta varia um pouco mesmo com temperatura zero.
+- **Valor para a previsão.** A extração classifica o chamado melhor do que o atendente, mas não melhora a previsão de saída, nem no grupo difícil (quem ainda não avisou que vai sair). Só 11,9% dos ativos de julho tiveram chamado nos 90 dias anteriores, e o modelo já tem a contagem de chamados por categoria, a renovação e o uso. A versão sem as variáveis reproduz o notebook 04: 58 variáveis, 406 árvores, AUC 0,9272 e 0,677 no grupo difícil. Recomendação: manter o modelo sem as variáveis extraídas.
+- **Custo projetado e custo cobrado.** O projetado usa a tarifa do nível padrão do `gemini-3.1-flash-lite` (US$ 0,25 por milhão de tokens de entrada e US$ 1,50 de saída, já com os de raciocínio; página de preços da API do Gemini, consultada em 16/12/2026) e câmbio de R$ 5,74 (11/12/2026): é o que custaria em produção. O cobrado é o que a conta do Google registrou de fato: **R$ 0**, porque a chave usada é do nível gratuito (o `.env` pode informar outro valor em `VITALIZA_CUSTO_COBRADO_RS`). O custo é baixo porque as mensagens se repetem: 4.422 chamados viram 301 textos.
+- **Conclusão.** Para prever quem sai, o texto dos chamados não paga a extração, porque o ganho é nulo. O uso possível é dar um motivo por cliente para o CS e para o briefing da mensagem, a custo baixo, mas o ganho nessa frente é hipótese a testar no piloto, não benefício medido.
+
+**Limites.** A primeira rotulagem foi individual (Beatriz), sem ver a categoria do atendente nem a resposta da IA. Uma segunda rotulagem independente, de 30 dos 100 textos, por outra integrante, mede a concordância entre rotuladores. A planilha ia sem os rótulos da primeira e sem a resposta da IA, mas a rotuladora já conhecia os resultados agregados (ela tinha revisado o PR, que citava, por exemplo, os 6 cancelamentos que a IA pôs em cobrança); a concordância em cancelamento é a que mais pede essa leitura. Concordância bruta e kappa de Cohen por campo (`python src/extracao_tickets.py segunda` sorteia os textos, só com o código e o texto; `concordancia` calcula). A Luisa rotulou os 30 em 16/12 (`saidas/extracao/concordancia_rotuladores.csv`):
+
+| Campo | Concordância entre Beatriz e Luisa | Kappa | Acerto da IA contra a Beatriz (100 textos) |
+|---|---:|---:|---:|
+| Motivo | 93% (28 de 30) | 0,92 | 93%, kappa 0,91 |
+| Intenção de cancelar | 97% (29 de 30) | 0,89 | 100% |
+| Tom | 87% (26 de 30) | 0,58 | 88%, kappa 0,71 |
+
+No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primeira rotulagem: o gabarito é confiável, e os 93% da IA ficam no nível de um segundo rotulador humano. As duas divergências são entre técnico, conta e conteúdo em textos curtos ("não consigo entrar na minha conta"; "a rota sai toda torta"), e a mesma frase com erros de digitação diferentes chegou a receber rótulos diferentes da mesma pessoa. Nos textos de reembolso ("quero o reembolso, não uso mais"), as duas marcaram cancelamento: o erro da IA nesse motivo se confirma. Na **intenção de cancelar**, a única divergência é "o preço aumentou?". No **tom**, a concordância entre pessoas é moderada (kappa 0,58): "meu pix não passou, o que faço" e "cobraram duas vezes?? quero entender" dividem as duas entre neutro e negativo. O acerto da IA no tom depende de quem rotulou e deve ser lido com cautela. A amostra positiva é pequena: só 11 dos 100 textos têm intenção de cancelar (e 11 o motivo cancelamento), então os 100% e o 5 de 11 têm intervalo largo. A comparação com o atendente é entre taxonomias diferentes: a `categoria_atendente` foi traduzida para o esquema, e `duvida_geral` não tem equivalente. O custo projetado vale para esta base, em que os 4.422 chamados se reduzem a 301 textos distintos; com mensagens mais variadas em produção, o número de textos a extrair e o custo crescem (no limite, um por chamado, cerca de 15 vezes mais). (Ressalvas da Milena na revisão final.) A máscara não detecta nomes próprios. `pesquisa_saida.csv` é respondida depois da saída e não entra no modelo. Posts e questionário de entrada ficam fora desta primeira rodada; os mapas de calor estão na seção seguinte.
+
 ## Mapas de calor: pixels e IA
 
 [`src/extracao_imagens.py`](../src/extracao_imagens.py) completa o objetivo 5 do enunciado com a parte de imagem: os mapas de calor das rotas ao ar livre (`heatmaps_90d/`, um PNG de 192 × 192 por assinante, 12.426 em 31/07 e 13.047 em 30/09). O enunciado pede ler a imagem "contando pixels por cor" ou "com um modelo que interpreta imagem" e comparar os dois caminhos.

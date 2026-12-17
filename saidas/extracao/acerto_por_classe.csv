@@ -1,0 +1,17 @@
+fonte,campo,rotulo_mao,textos,acertos,acerto
+atendente,motivo,cancelamento,11,11,1.0
+atendente,motivo,cobranca,17,10,0.5882
+atendente,motivo,conta,15,12,0.8
+atendente,motivo,conteudo,11,9,0.8182
+atendente,motivo,preco_plano,13,0,0.0
+atendente,motivo,tecnico,33,19,0.5758
+ia,intencao_cancelar,nao,89,89,1.0
+ia,intencao_cancelar,sim,11,11,1.0
+ia,motivo,cancelamento,11,5,0.4545
+ia,motivo,cobranca,17,17,1.0
+ia,motivo,conta,15,14,0.9333
+ia,motivo,conteudo,11,11,1.0
+ia,motivo,preco_plano,13,13,1.0
+ia,motivo,tecnico,33,33,1.0
+ia,tom,negativo,78,66,0.8462
+ia,tom,neutro,22,22,1.0

@@ -1,0 +1,25 @@
+fonte,classe,textos
+mão (amostra),tecnico,33
+mão (amostra),cobranca,17
+mão (amostra),conta,15
+mão (amostra),preco_plano,13
+mão (amostra),conteudo,11
+mão (amostra),cancelamento,11
+IA (amostra),tecnico,34
+IA (amostra),cobranca,23
+IA (amostra),conta,14
+IA (amostra),preco_plano,13
+IA (amostra),conteudo,11
+IA (amostra),cancelamento,5
+atendente (amostra),tecnico,22
+atendente (amostra),conta,18
+atendente (amostra),cobranca,18
+atendente (amostra),cancelamento,17
+atendente (amostra),conteudo,13
+atendente (amostra),sem_equivalente (duvida_geral),12
+IA (301 textos),tecnico,100
+IA (301 textos),cobranca,68
+IA (301 textos),conta,44
+IA (301 textos),conteudo,35
+IA (301 textos),preco_plano,32
+IA (301 textos),cancelamento,22
