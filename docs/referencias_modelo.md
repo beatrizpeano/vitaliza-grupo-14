@@ -123,7 +123,7 @@ As 1.469 saídas do teste, pelo que a política prevê para cada grupo (§11 · 
 - **O teste do anual** só inclui quem ainda não desligou a renovação e tem score ≥ 0,40: 15 em 30/09, 7 com plano de treino e 8 no
   controle. É demonstração do fluxo, sem poder para medir efeito e sem disparo real até haver um protocolo aprovado.
 - **Falsos positivos da oferta paga:** 1.497 dos 1.837 do terço alto não saíram na janela do teste. Não dá para dizer quantos
-  ficariam sem nenhuma ação, porque a janela inclui a campanha de agosto. Com cupom, cada um deles é custo de oferta sem saída a evitar
+  ficariam sem nenhuma ação, porque a janela inclui a campanha de agosto. Com cupom, cada um deles é custo de oferta a pessoas sem saída
   observada; por isso o desafio é o padrão.
 - **Falsos negativos do terço alto:** 272 saídas ficaram fora do terço alto e só seriam elegíveis ao desafio. No grupo difícil (quem ainda não
   avisou), a AUC cai para 0,677: o modelo antecipa pouco quem sai sem desligar a renovação (§5 · [8]).
