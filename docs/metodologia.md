@@ -166,7 +166,7 @@ No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primei
 - **Anexos:** [A · Diário de decisões](anexos/anexo_a_diario_decisoes.md) e [B · Registro de uso de IA](anexos/anexo_b_registro_ia.md).
 - **Repositório:** este, com o histórico de PRs revisados por outro integrante.
 
-Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro não são usados: o trabalho usa o enunciado e os dados do grupo.
+Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro que divergem do enunciado ou dos dados do grupo não são usados: a base de cerca de 28 mil, o churn de 10,2%, o LTV de R$ 287, o CAC de R$ 142 e as estimativas da CFO para os caminhos A e B. O que não contradiz o enunciado foi mantido como referência da decisão, como a verba de R$ 600 mil do Conselho, contra a qual o business case recomenda uma validação enxuta. O CAC é o do enunciado, R$ 118.
 
 **Entrega parcial (07/11/2026):**
 
