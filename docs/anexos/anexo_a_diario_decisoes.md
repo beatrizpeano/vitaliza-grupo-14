@@ -149,3 +149,22 @@ Decisões que mudaram:
   - o business case passou a ler as saídas do motor e recomenda implantação enxuta e faseada, sem liberar os R$ 600 mil.
 - **E depois (16/12, PR #18):** o custo de IA deixou de ser a premissa de R$ 0,05 por mensagem e passou a ser o medido na chamada real do app ao Gemini, R$ 0,00054 (182 e 32 tokens, tarifa paga, câmbio de R$ 5,74). O custo esperado do cenário base caiu de R$ 287 para R$ 50 por onda. Aprovado pelo Vitor e incorporado à `main` (PR #18).
 - **Fontes:** `decisoes.md` (linhas de 13/12, 15/12 e 16/12/2026); PRs #10, #12, #14, #15 e #18; `docs/metodologia.md` ("Motor de decisão"); `saidas/decisao/`.
+
+
+### Complemento da decisão 8 — Homologação de 17/12
+
+- Política final (#21): 4.507 tratados mensais,
+  1.600 controles, 7/8 anuais e 2.082 não acordar.
+- Business case (#14): ROI de 5,96% em 12 meses,
+  payback de 12 meses e VPL de -R$ 367,95.
+- Homologação: 104 testes aprovados e quatro
+  notebooks executados.
+- O retreinamento em Python 3.12 apresentou
+  diferenças nos scores. O grupo deve preservar
+  o modelo oficial até esclarecer a divergência.
+- A inferência oficial, o motor e o business case
+  foram reproduzidos sem diferenças nos CSVs.
+- A avaliação das extrações de IA depende dos
+  arquivos locais de rotulagem e respostas Gemini.
+- Evidências: PRs #14, #16, #19, #21 e comentário
+  de homologação no PR #13.
