@@ -45,7 +45,7 @@ O custo fixo mensal máximo para equilíbrio nominal
 | Reposição de elegíveis | 25% por onda | Hipótese não observada |
 | Taxa de desconto | 15% a.a. | Hipótese analítica |
 | Teto CRM | R$ 40 mil/mês | Enunciado, seção 03 |
-| Verba do Conselho | R$ 600 mil | Roteiro do professor, sujeito a confirmação |
+| Verba do Conselho | R$ 600 mil | Roteiro do professor; mantida como referência da decisão, por não contradizer o enunciado (orientação de 16/12) |
 | Custo por onda completa | R$ 47,56 | Motor oficial (com o grupo "não acordar", PR #21) |
 | Custo unitário de IA | R$ 0,00054 | Projeção paga: 182 tokens de entrada, 32 de saída e câmbio de R$ 5,74 (PR #18) |
 
