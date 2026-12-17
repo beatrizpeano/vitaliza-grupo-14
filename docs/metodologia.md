@@ -159,7 +159,7 @@ No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primei
 
 ## Entregas
 
-**Entrega final (17/12/2026), na pasta pública do grupo no Google Drive, com o link enviado por cada integrante na Adalove:**
+**Entrega final (até 18/12/2026, 23h59), na pasta pública do grupo no Google Drive, com o link enviado por cada integrante na Adalove:**
 
 - **Negócios · Plano de Intervenção de Risco:** o deck. Os números vêm do [business case](business_case_retencao.md), da [planilha de ROI](Vitaliza_ROI.xlsx), da [evolução das personas](evolucao_personas.md) (Slide 2) e do motor (`saidas/decisao/`).
 - **Tecnologia · aplicativo web preditivo-generativo:** [guia do app](app_vitaliza.md). O XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
