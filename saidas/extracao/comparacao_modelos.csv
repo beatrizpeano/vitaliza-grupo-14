@@ -1,0 +1,3 @@
+modelo,variaveis,arvores,auc_roc,auc_pr,auc_roc_renovacao_ligada,auc_roc_grupo_dificil,auc_pr_grupo_dificil
+sem variáveis da extração,58,406,0.9272,0.7437,0.8315,0.6769,0.2204
+com variáveis da extração,67,437,0.9271,0.7433,0.8314,0.677,0.2202

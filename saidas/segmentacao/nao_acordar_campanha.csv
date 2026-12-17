@@ -1,0 +1,7 @@
+recorte,contato,saidas_controle,n_controle,saida_controle_pct,saidas_contato,n_contato,saida_contato_pct,p_fisher
+renovação já desligada,qualquer,122,127,96.1,367,373,98.4,0.16
+renovação já desligada · Adormecidos,qualquer,80,82,97.6,222,225,98.7,0.61
+renovação já desligada · Esporádicos,qualquer,32,34,94.1,108,110,98.2,0.24
+renovação ligada,qualquer,19,194,9.8,48,516,9.3,0.89
+renovação ligada · Adormecidos,qualquer,5,38,13.2,29,89,32.6,0.03
+todos · Ao ar livre,desafio,13,79,16.5,4,83,4.8,0.02

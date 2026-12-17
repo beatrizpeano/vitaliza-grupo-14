@@ -41,9 +41,9 @@ O notebook 02 contém a EDA. O notebook 04 depende das saídas dos três anterio
 | [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
 | `src/app_*.py`, [src/vitaliza_web/](src/vitaliza_web/) | Aplicativo web: servidor local, leitura do lote, motor e GenAI (Gemini ou modo simulado). Guia em [docs/app_vitaliza.md](docs/app_vitaliza.md). |
 | [src/business_case.py](src/business_case.py) | Business case e planilha `docs/Vitaliza_ROI.xlsx`, a partir dos cenários do motor. |
-| [src/extracao_tickets.py](src/extracao_tickets.py) | Extração com IA dos chamados de suporte (motivo, intenção de cancelar e tom) e conferência contra rotulagem à mão. |
-| [src/extracao_imagens.py](src/extracao_imagens.py) | Mapas de calor: medidas de pixel, leitura com IA e comparação do modelo com e sem as variáveis. |
-| [src/personas_evolucao.py](src/personas_evolucao.py) | Evolução das personas e tabela do Slide 2. |
+| [src/extracao_tickets.py](src/extracao_tickets.py) | Extração com IA generativa (Gemini) dos chamados de suporte: amostra rotulada à mão, acerto, custo e modelo com e sem as variáveis extraídas. |
+| [src/extracao_imagens.py](src/extracao_imagens.py) | Mapas de calor das rotas: medidas por contagem de pixels, leitura de uma amostra com IA (Gemini) e modelo com e sem as variáveis na coorte de 31/07. |
+| [src/personas_evolucao.py](src/personas_evolucao.py) | Evolução das personas do Artefato 1 à versão final e tabela do Slide 2 (Valor × Risco); texto em [docs/evolucao_personas.md](docs/evolucao_personas.md). |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
 | [saidas/eda/](saidas/eda/) | Gráficos e tabelas da exploração. |
@@ -52,7 +52,8 @@ O notebook 02 contém a EDA. O notebook 04 depende das saídas dos três anterio
 | [saidas/decisao/](saidas/decisao/) | Cenários do motor de decisão (conservador, base e otimista) e resumos agregados, sem dados individuais. |
 | [saidas/business_case/](saidas/business_case/) | Cenários, fluxo mensal e piloto do business case. |
 | [saidas/uplift/](saidas/uplift/) | Efeitos da campanha de agosto e LTV por plano. |
-| `saidas/extracao/`, `saidas/imagens/` | Acerto, custo e comparação de modelos da extração com IA (chamados e mapas), só agregados. |
+| `saidas/extracao/` | Acerto da extração contra os rótulos à mão, custo, concordância com o atendente e comparação de modelos (gerada depois da rotulagem e da chamada à API). |
+| `saidas/imagens/` | Resumo das medidas de pixel, concordância entre IA e pixels, acerto, custo e comparação de modelos, sem dados individuais. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
