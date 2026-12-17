@@ -34,6 +34,7 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [src/modelo_saida.py](src/modelo_saida.py) | Coortes, pré-processamento, modelo salvo e lote de scores do modelo de saída ([contrato](docs/contrato_scores.md)). |
 | [src/motor_decisao.py](src/motor_decisao.py) | Motor de decisão: quem contatar, com qual ação e canal, dentro do orçamento e dos tetos do CRM; cenários de ROI. |
 | [src/extracao_tickets.py](src/extracao_tickets.py) | Extração com IA generativa (Gemini) dos chamados de suporte: amostra rotulada à mão, acerto, custo e modelo com e sem as variáveis extraídas. |
+| [src/extracao_imagens.py](src/extracao_imagens.py) | Mapas de calor das rotas: medidas por contagem de pixels, leitura de uma amostra com IA (Gemini) e modelo com e sem as variáveis na coorte de 31/07. |
 | [src/personas_evolucao.py](src/personas_evolucao.py) | Evolução das personas do Artefato 1 à versão final e tabela do Slide 2 (Valor × Risco); texto em [docs/evolucao_personas.md](docs/evolucao_personas.md). |
 | [src/inventario.py](src/inventario.py) | Inventário das bases originais. |
 | [src/relatorio_segmentacao.py](src/relatorio_segmentacao.py) | Geração do relatório técnico a partir das saídas dos notebooks. |
@@ -42,6 +43,7 @@ Os notebooks 01 a 03 são a referência da entrega de Tecnologia. O notebook 02 
 | [saidas/modelo/](saidas/modelo/) | Modelo de saída: métricas, efeitos da campanha, política e clientes (`resumo_modelo.json`), modelo e pré-processamento salvos, gráficos. |
 | [saidas/decisao/](saidas/decisao/) | Cenários do motor de decisão (conservador, base e otimista) e resumos agregados, sem dados individuais. |
 | `saidas/extracao/` | Acerto da extração contra os rótulos à mão, custo, concordância com o atendente e comparação de modelos (gerada depois da rotulagem e da chamada à API). |
+| `saidas/imagens/` | Resumo das medidas de pixel, concordância entre IA e pixels, acerto, custo e comparação de modelos, sem dados individuais. |
 | [decisoes.md](decisoes.md) | Registro das decisões de tratamento e análise. |
 | [AGENTS.md](AGENTS.md) | Orientações de trabalho para o grupo e assistentes de IA. |
 
