@@ -32,6 +32,7 @@ O notebook 02 contém a EDA. O notebook 04 depende das saídas dos três anterio
 | [docs/anexos/](docs/anexos/) | Anexo A (diário de decisões) e Anexo B (registro de uso de IA). |
 | [docs/arquitetura/](docs/arquitetura/) | Diagramas C4 (contexto, contêineres e componentes) e fluxogramas do pipeline. |
 | [docs/adr/](docs/adr/README.md) | Registros de decisão de arquitetura (ADRs), um por componente. |
+| [docs/referencias_modelo.md](docs/referencias_modelo.md) | Onde está no notebook 04 cada número do modelo usado no deck, a história do threshold e onde o modelo erra. |
 | `dados/brutos/` | Arquivos originais do data room, mantidos sem alterações. |
 | `dados/processados/` | Tabelas intermediárias geradas pelos notebooks. |
 | [notebooks/](notebooks/) | Etapas de análise, na ordem indicada acima. |
