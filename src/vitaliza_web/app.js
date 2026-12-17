@@ -95,7 +95,8 @@ function resultado(d) {
     const inf = d.inferencia;
     el("inferencia").hidden = !inf;
     el("inferencia").textContent = inf ? "Score calculado agora pelo XGBoost: " + probabilidade.format(inf.score) +
-        (inf.confere ? " · confere com o lote (6 casas)" : " · difere do lote (" + probabilidade.format(inf.score_lote) + ")") : "";
+        (inf.confere ? " · confere com o lote (6 casas)" : " · difere do lote (" + probabilidade.format(inf.score_lote) + "). " + inf.aviso) : "";
+    el("inferencia").classList.toggle("alerta", Boolean(inf && !inf.confere));
     const c = d.custos;
     const dados = parametros();
     const capacidade = c?.limite_canal == null ? "" :

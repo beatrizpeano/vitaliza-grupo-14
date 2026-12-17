@@ -15,6 +15,7 @@ h1{font-size:clamp(37px,6vw,57px);line-height:1.02;letter-spacing:-.055em;margin
 .indicadores span,.valores span{display:block;color:var(--suave);font-size:12px;font-weight:650}
 .indicadores strong{display:block;margin:4px 0 3px;line-height:1.2;font-size:24px;letter-spacing:-.035em}
 small,.nota{color:var(--suave);font-size:12px}
+.nota.alerta{color:#9b2c1f;font-weight:600}
 .colunas{display:grid;grid-template-columns:minmax(300px,.92fr) minmax(0,1.4fr);gap:18px;align-items:start}
 .card{background:white;border:1px solid var(--borda);border-radius:12px;padding:22px}
 h2{font-size:19px;margin:0 0 17px;letter-spacing:-.025em}

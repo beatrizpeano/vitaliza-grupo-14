@@ -78,8 +78,10 @@ class Aplicacao:
         if self.motor and self.motor.operacional:
             decisao = self.motor.avaliar(perfil, saldo=None, resgate=None, custo_adicional=None)
             inferencia = self.inferencia.conferir(perfil.codigo, perfil.risco) if self.inferencia else None
+            # score divergente: lote e modelo não são da mesma exportação; nenhuma mensagem sai dessa decisão
+            bloqueada = inferencia is not None and not inferencia["confere"]
             return {"decisao": decisao, "custos": None, "inferencia": inferencia,
-                    "mensagem": self.mensagem(perfil, decisao, gerar and usar_ia)}
+                    "mensagem": None if bloqueada else self.mensagem(perfil, decisao, gerar and usar_ia)}
         canal = dados.get("canal")
         if not isinstance(canal, str) or canal not in self.canais:
             raise ValueError("Selecione um perfil e um canal válidos.")

@@ -6,6 +6,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -97,15 +98,39 @@ class AppInferenciaTest(unittest.TestCase):
                     url = f"http://127.0.0.1:{http.server_port}"
                     with urllib.request.urlopen(url + "/api/perfis", timeout=5) as resp:
                         self.assertTrue(json.loads(resp.read())["inferencia"])
-                    req = urllib.request.Request(url + "/api/avaliar", data=json.dumps({"perfil": "CASO-00001"}).encode(),
-                                                 headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=5) as resp:
-                        inf = json.loads(resp.read())["inferencia"]
+                    respostas = {rota: self.consulta(url, rota, "CASO-00001") for rota in ("/api/avaliar", "/api/mensagem")}
                 finally:
                     http.shutdown()
                     thread.join(timeout=5)
-        self.assertAlmostEqual(inf["score"], esperado, places=6)
-        self.assertFalse(inf["confere"])                   # variáveis zeradas não reproduzem o score do lote
+        for r in respostas.values():
+            inf = r["inferencia"]
+            self.assertAlmostEqual(inf["score"], esperado, places=6)
+            self.assertFalse(inf["confere"])               # variáveis zeradas não reproduzem o score do lote
+            self.assertIn("modelo_saida.py", inf["aviso"])
+            self.assertIsNone(r["mensagem"])               # divergência bloqueia a mensagem
+        self.assertTrue(respostas["/api/mensagem"]["decisao"]["acao"])   # o perfil teria ação e mensagem
+
+    def test_score_que_confere_libera_a_mensagem(self):
+        _, prep, _ = ms.carregar()
+        variaveis = pd.DataFrame(0.0, index=self.chave["codigo"], columns=prep["colunas"]).rename_axis("codigo")
+        with tempfile.TemporaryDirectory() as tmp:
+            arquivo = Path(tmp) / "app_variaveis.parquet"
+            variaveis.to_parquet(arquivo)
+            app = Aplicacao(self.perfis, EVIDENCIA, Redator(), self.politica, self.arquivo_decisao,
+                            self.arquivo_chave, arquivo_variaveis=arquivo)
+        riscos = {p.codigo: float(p.risco) for p in self.perfis}
+        with patch.object(app.inferencia, "score", side_effect=riscos.get):
+            r = app.avaliar({"perfil": "CASO-00001"}, gerar=True)
+        self.assertTrue(r["inferencia"]["confere"])
+        self.assertIsNone(r["inferencia"]["aviso"])
+        self.assertIsNotNone(r["mensagem"])
+
+    @staticmethod
+    def consulta(url, rota, codigo):
+        req = urllib.request.Request(url + rota, data=json.dumps({"perfil": codigo}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read())
 
     def test_variaveis_exigem_o_lote(self):
         with self.assertRaisesRegex(ValueError, "lote de decisões"):

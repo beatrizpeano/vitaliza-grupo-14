@@ -9,6 +9,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 MODELO = RAIZ / "saidas" / "modelo"
 TOLERANCIA = 1e-6      # o JSON do app arredonda o score em 6 casas
+AVISO_DIVERGENCIA = ("O score calculado agora não confere com o lote: os arquivos não são da mesma exportação. "
+                     "Gere de novo com python src/modelo_saida.py e python src/motor_decisao.py. "
+                     "A mensagem fica bloqueada até lá.")
 
 
 class InferenciaXGB:
@@ -32,6 +35,7 @@ class InferenciaXGB:
     def conferir(self, codigo, score_lote):
         """Score calculado agora e se ele confere com o score gravado no lote."""
         agora = self.score(codigo)
+        confere = score_lote is not None and abs(agora - float(score_lote)) <= TOLERANCIA
         return {"score": agora, "score_lote": None if score_lote is None else float(score_lote),
-                "confere": score_lote is not None and abs(agora - float(score_lote)) <= TOLERANCIA,
+                "confere": confere, "aviso": None if confere else AVISO_DIVERGENCIA,
                 "modelo": "XGBoost salvo em saidas/modelo/"}
