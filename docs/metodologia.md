@@ -161,12 +161,12 @@ No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primei
 
 **Entrega final (até 18/12/2026, 23h59), na pasta pública do grupo no Google Drive, com o link enviado por cada integrante na Adalove:**
 
-- **Negócios · Plano de Intervenção de Risco:** o deck. Os números vêm do [business case](business_case_retencao.md), da [planilha de ROI](Vitaliza_ROI.xlsx), da [evolução das personas](evolucao_personas.md) (Slide 2) e do motor (`saidas/decisao/`).
+- **Negócios · Plano de Intervenção de Risco:** o deck. Os números vêm do [business case](business_case_retencao.md), da [planilha de ROI](Vitaliza_ROI.xlsx), da [evolução das personas](evolucao_personas.md) (Slide 2), das [referências do modelo](referencias_modelo.md) (threshold, precisão, recall e clientes do Slide 4) e do motor (`saidas/decisao/`).
 - **Tecnologia · aplicativo web preditivo-generativo:** [guia do app](app_vitaliza.md). O XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
 - **Anexos:** [A · Diário de decisões](anexos/anexo_a_diario_decisoes.md) e [B · Registro de uso de IA](anexos/anexo_b_registro_ia.md).
 - **Repositório:** este, com o histórico de PRs revisados por outro integrante.
 
-Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro não são usados: o trabalho usa o enunciado e os dados do grupo.
+Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro que divergem do enunciado ou dos dados do grupo não são usados: a base de cerca de 28 mil, o churn de 10,2%, o LTV de R$ 287, o CAC de R$ 142 e as estimativas da CFO para os caminhos A e B. O que não contradiz o enunciado foi mantido como referência da decisão, como a verba de R$ 600 mil do Conselho, contra a qual o business case recomenda uma validação enxuta. O CAC é o do enunciado, R$ 118.
 
 **Entrega parcial (07/11/2026):**
 
