@@ -106,5 +106,6 @@ Entre os anuais que renovavam na janela e já tinham desligado a renovação em 
 - Os efeitos da campanha por persona são exploratórios: a segmentação de 09/08 usou 4 variáveis, sem as aberturas do app (antes da correção do #8), e nenhum efeito por persona ficou significativo com Bonferroni. O efeito que vale para a política é o dos mensais com a renovação ligada (Anexo A, decisão 6).
 - Os sinais de chamados e mapas vêm de PRs ainda em revisão (#16 e #19). O script só os inclui quando os arquivos locais existem.
 - O que o motor faz com cada persona sai de `saidas/decisao/`, já com o grupo "não acordar" do #21. Para reproduzir a tabela inteira, os sinais de chamados e de mapas pedem os arquivos locais dos PRs #16 (`dados/processados/extracao/`) e #19 (`dados/processados/imagens/`); sem eles, o script gera a tabela sem essas colunas.
+- A tabela da seção 4 (`nao_acordar_campanha.csv`) pede a segmentação de 09/08: rode `python src/segmentacao_historica.py` antes de `python src/personas_evolucao.py`. Sem esses arquivos, o script avisa e não gera a tabela.
 - A conclusão da autoavaliação de 24/11 não está registrada no repositório.
 - Valor é a receita líquida mensal por assinante, não o LTV individual; risco é a saída observada no teste de julho, não a prevista.

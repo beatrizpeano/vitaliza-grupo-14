@@ -238,6 +238,8 @@ def main():
         print(f"anuais que renovavam na janela: {len(anuais)} "
               f"(sem a situação da renovação em 09/08: {int(anuais['renovacao_desligada'].isna().sum())})")
         print(camp.to_string(index=False))
+    else:
+        print("nao_acordar_campanha.csv não gerado: falta a segmentação de 09/08; rode antes python src/segmentacao_historica.py")
 
 
 if __name__ == "__main__":
