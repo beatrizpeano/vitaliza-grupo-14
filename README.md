@@ -2,7 +2,7 @@
 
 MBA em Inteligência Artificial e Dados para Negócios — Inteli.
 
-**Objetivo:** entender quem são os assinantes pagos da Vitaliza, prever quem vai sair nos 60 dias seguintes ao corte e decidir quem contatar, com qual ação e qual mensagem, dentro do orçamento. A entrega final tem dois artefatos: o **Plano de Intervenção de Risco** (deck de Negócios) e o **aplicativo web preditivo-generativo** (Tecnologia), que mostra o risco e a ação de cada cliente e redige a mensagem com GenAI: o XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
+**Objetivo:** entender quem são os assinantes pagos da Vitaliza, prever quem vai sair nos 60 dias seguintes ao corte e decidir quem contatar, com qual ação e qual mensagem, dentro do orçamento. A entrega final tem dois artefatos: o **Plano de Intervenção de Risco** (deck de Negócios) e o **aplicativo web preditivo-generativo** (Tecnologia), que mostra o risco e a ação de cada cliente e redige a mensagem com GenAI: o XGBoost é treinado no notebook 04 e salvo em `saidas/modelo/`; o app carrega esse modelo e recalcula o score do cliente a cada consulta, sobre as variáveis do corte (`--variaveis`), e confere com o lote, cuja decisão vem do motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
 
 Data de corte: **30/09/2026**. Base: 14.753 assinantes pagantes ativos. O modelo de saída usa coortes de fim de mês com separação no tempo (treino jan–mar, validação 31/05, teste 31/07).
 
@@ -126,7 +126,7 @@ python -m unittest discover -s tests
 # consulta ao lote real (pseudonimizado), com GenAI simulada: nenhum dado de cliente vai à API
 $env:VITALIZA_SCORES_FILE = 'dados/processados/app_scores_corte_2026-09-30.json'
 $env:VITALIZA_GENAI_SIMULADA = '1'
-python src/app_vitaliza.py --decisao 'dados/processados/decisao_corte_2026-09-30.parquet' --chave 'dados/processados/app_chave_corte_2026-09-30.parquet'
+python src/app_vitaliza.py --decisao 'dados/processados/decisao_corte_2026-09-30.parquet' --chave 'dados/processados/app_chave_corte_2026-09-30.parquet' --variaveis 'dados/processados/app_variaveis_corte_2026-09-30.parquet'
 
 # em outro terminal, sem VITALIZA_SCORES_FILE: chamada real ao Gemini com perfis fictícios
 # (chave no .env; VITALIZA_GENAI_PROVEDOR=gemini, VITALIZA_HABILITAR_GENAI=1, VITALIZA_GENAI_SIMULADA=0)

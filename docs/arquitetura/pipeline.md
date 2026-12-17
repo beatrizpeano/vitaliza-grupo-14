@@ -61,6 +61,7 @@ flowchart TD
     c_mot -- "sim" --> o_dec[/"saidas/decisao/"/]
     o_dec --> bc["src/business_case.py"] --> o_bc[/"saidas/business_case/<br/>Vitaliza_ROI.xlsx"/]
     motor -- "decisão por cliente<br/>(dados/processados/)" --> app["<b>App web</b><br/>src/app_vitaliza.py<br/>gera rascunhos; não envia contatos"]
+    o04 -- "modelo salvo:<br/>score recalculado a cada consulta" --> app
     app -. "mensagem de perfil fictício<br/>(lote real: GenAI simulada)" .-> gemini(["API do Gemini"])
     copia --> ext["src/extracao_tickets.py<br/>src/extracao_imagens.py"]
     ext -. "texto mascarado e imagens" .-> gemini

@@ -24,7 +24,7 @@ ESTATICOS = {
 
 class Aplicacao:
     def __init__(self, perfis, diretorio_evidencia, redator, arquivo_politica=None,
-                 arquivo_decisao=None, arquivo_chave=None, demo_modelo=False):
+                 arquivo_decisao=None, arquivo_chave=None, demo_modelo=False, arquivo_variaveis=None):
         self.perfis = {p.codigo: p for p in perfis}
         self.motor = None
         if any(p.politica for p in self.perfis.values()):
@@ -41,6 +41,12 @@ class Aplicacao:
         self.volume_maximo = max(1800, len(self.perfis))
         self.demo_modelo = bool(demo_modelo and self.motor and not self.motor.operacional
                                 and tuple(self.perfis.values()) == perfis_demo_modelo(self.motor.politica))
+        self.inferencia = None
+        if arquivo_variaveis:
+            if not (self.motor and self.motor.operacional):
+                raise ValueError("As variáveis do modelo acompanham o lote de decisões (--decisao e --chave).")
+            from app_inferencia import InferenciaXGB
+            self.inferencia = InferenciaXGB(arquivo_variaveis)
         if redator.somente_demo and not self.demo_modelo and any(p not in DEMO for p in self.perfis.values()):
             redator = RedatorSimulado()
         self.redator = redator
@@ -52,6 +58,7 @@ class Aplicacao:
             "genai_simulada": self.redator.simulado,
             "motor_compartilhado": self.motor is not None,
             "lote_operacional": bool(self.motor and self.motor.operacional),
+            "inferencia": self.inferencia is not None,
             "perfil_inicial": self.motor.perfil_inicial if self.motor else None,
             "canais": [{"codigo": k, "limite": limite, "nome": nome}
                        for k, (_, limite, nome) in self.canais.items()],
@@ -70,7 +77,8 @@ class Aplicacao:
         usar_ia = dados.get("genai") is True
         if self.motor and self.motor.operacional:
             decisao = self.motor.avaliar(perfil, saldo=None, resgate=None, custo_adicional=None)
-            return {"decisao": decisao, "custos": None,
+            inferencia = self.inferencia.conferir(perfil.codigo, perfil.risco) if self.inferencia else None
+            return {"decisao": decisao, "custos": None, "inferencia": inferencia,
                     "mensagem": self.mensagem(perfil, decisao, gerar and usar_ia)}
         canal = dados.get("canal")
         if not isinstance(canal, str) or canal not in self.canais:
@@ -190,6 +198,8 @@ def main():
     parser.add_argument("--politica", type=Path, help="Arquivo de política produzido pelo notebook 04")
     parser.add_argument("--decisao", type=Path, help="Parquet de decisões produzidas pelo motor")
     parser.add_argument("--chave", type=Path, help="Parquet local que relaciona os códigos do app")
+    parser.add_argument("--variaveis", type=Path,
+                        help="Parquet local com as variáveis do modelo por código; o app roda o XGBoost salvo a cada consulta")
     parser.add_argument("--demo-modelo", action="store_true",
                         help="Demonstração com perfis fictícios e a política oficial")
     args = parser.parse_args()
@@ -204,7 +214,8 @@ def main():
         else:
             perfis = perfis_locais(arquivo_scores)
         app = Aplicacao(perfis, RAIZ / "saidas" / "uplift", Redator.ambiente(),
-                        politica, args.decisao, args.chave, demo_modelo=args.demo_modelo)
+                        politica, args.decisao, args.chave, demo_modelo=args.demo_modelo,
+                        arquivo_variaveis=args.variaveis)
     except (OSError, ValueError, ImportError, KeyError, TypeError) as exc:
         parser.exit(2, f"Não foi possível carregar os dados do app. {exc}\n")
     with servidor(app, args.port) as httpd:

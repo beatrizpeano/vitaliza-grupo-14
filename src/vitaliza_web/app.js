@@ -4,6 +4,7 @@ const form = el("cenario");
 const perfil = el("perfil");
 const dinheiro = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 2});
 const percentual = new Intl.NumberFormat("pt-BR", {style: "percent", maximumFractionDigits: 2});
+const probabilidade = new Intl.NumberFormat("pt-BR", {minimumFractionDigits: 6, maximumFractionDigits: 6});
 const pontos = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 const moeda = n => n == null ? "—" : dinheiro.format(n);
 let catalogo;
@@ -91,6 +92,10 @@ function resultado(d) {
     detalhe.textContent = lote ? [grupos[a.grupo], a.canal,
         a.uplift === null ? "Efeito ainda não medido" : "",
         a.grupo === "piloto_canal" && a.valor < 0 ? "Custo experimental do piloto" : ""].filter(Boolean).join(" · ") : "";
+    const inf = d.inferencia;
+    el("inferencia").hidden = !inf;
+    el("inferencia").textContent = inf ? "Score calculado agora pelo XGBoost: " + probabilidade.format(inf.score) +
+        (inf.confere ? " · confere com o lote (6 casas)" : " · difere do lote (" + probabilidade.format(inf.score_lote) + ")") : "";
     const c = d.custos;
     const dados = parametros();
     const capacidade = c?.limite_canal == null ? "" :
