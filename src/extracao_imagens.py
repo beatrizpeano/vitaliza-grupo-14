@@ -271,7 +271,9 @@ def mcnemar_exato(b, c):
 def concordancia_rotuladores(primeira, segunda):
     """Concordância bruta e kappa de Cohen por campo, nos mapas rotulados pelas duas pessoas."""
     from sklearn.metrics import cohen_kappa_score
-    limpa = lambda r: r.assign(**{c: r[c].astype(str).str.strip().str.lower() for c in CAMPOS})
+    # caixa, espaços e acentos não contam ("Média" = "media")
+    limpa = lambda r: r.assign(**{c: r[c].astype(str).str.strip().str.lower().str.normalize("NFKD")
+                                    .str.encode("ascii", "ignore").str.decode("ascii") for c in CAMPOS})
     m = limpa(primeira).merge(limpa(segunda), on="codigo", suffixes=("_1", "_2"))
     m = m[m[[f"{c}_2" for c in CAMPOS]].apply(lambda s: s.ne("") & s.ne("nan")).all(axis=1)]
     linhas = []

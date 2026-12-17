@@ -118,11 +118,13 @@ class ImagensTest(unittest.TestCase):
         a = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["uma", "poucas", "muitas"],
                           "repeticao": ["baixa", "media", "alta"], "ambiente": ["ruas", "misto", "parque"]})
         b = pd.DataFrame({"codigo": ["IMG-001", "IMG-002", "IMG-003"], "variedade_rotas": ["Uma ", "poucas", ""],
-                          "repeticao": ["baixa", "alta", "alta"], "ambiente": ["ruas", "misto", "parque"]})
+                          "repeticao": ["Baixa", "alta", "alta"], "ambiente": ["ruas", "misto", "parque"]})
         k = ei.concordancia_rotuladores(a, b).set_index("campo")
         self.assertEqual(k.loc["repeticao", "mapas"], 2)                    # IMG-003 incompleto na segunda
         self.assertEqual(k.loc["variedade_rotas", "concordancia"], 1.0)     # caixa e espaços não contam
         self.assertEqual(k.loc["repeticao", "concordancia"], 0.5)
+        c = ei.concordancia_rotuladores(a.assign(repeticao="media"), b.assign(repeticao="Média")).set_index("campo")
+        self.assertEqual(c.loc["repeticao", "concordancia"], 1.0)           # acento não conta
 
     def test_custo_por_mapa(self):
         e = pd.DataFrame({"chamada": [1, 1], "tokens_entrada": [1000.0, 1000.0], "tokens_saida": [40.0, 40.0]})
