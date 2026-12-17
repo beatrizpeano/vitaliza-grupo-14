@@ -242,3 +242,10 @@ Solicito incorporar M18–M60 ao Anexo B, mantendo M1–M17 e identificando vers
 - M73: retreinamento alterou limiar de 0,1793417186 para 0,1807889044 e piloto anual de 7/8 para 5/5; Execução fora do ambiente oficial Python 3.10, com dependências fixadas em requirements.txt (ADR 0010). Causa não isolada; artefatos oficiais preservados. Patch local preservado; não substituir artefatos oficiais.
 - M74: inferência com modelo oficial restaurado, motor e business case reproduzidos; git diff de saidas/decisao e saidas/business_case vazio. 14.753 ativos, 4.507 tratados mensais, 1.600 controles, 7/8 anuais, 2.082 não acordar, ROI 5,96%, payback 12 meses.
 - M75: personas e medidas de pixels regeneradas; tamanhos e risco coincidem. Ausência de dados/processados/extracao e de rotulagens/respostas Gemini em imagens (apenas medidas_mapas.csv presente) impede reprodução independente das avaliações de IA; preservar CSV oficial. Homologação parcial, não declarar reprodução integral do treinamento ou extrações. Evidências: capturas do terminal de 17/12. Atualiza M71.
+
+### Complemento de fechamento — 17/12/2026
+M76 — Auditoria de autoria: busca por autor, revisor e comentarista nos dois perfis, consolidando cinco PRs próprios e 14 PRs distintos revisados. Não equivale à contagem de commits ou de revisões individuais.
+M77 — Publicação no Drive: plano de intervenção, Board Deck, evidências do aplicativo, anexos A e B, documentação do aplicativo, business case e referências do modelo. Planilha Excel oficial ainda pendente de upload confirmado.
+M78 — PR #17: merge confirmado no commit b8f72c3ae239cc9fddde8f32983d75d551bbc5ec. Atualiza o status histórico M65. A ressalva causal e a ausência de registro da aula de 26/11 permanecem.
+
+Evidência adicional de revisão M78: commit b01c69c422e8095c398809907e4337e29030d902 registra explicitamente a revisão de Milena sobre falsos positivos e limites causais.
