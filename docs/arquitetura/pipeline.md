@@ -30,7 +30,7 @@ flowchart TD
     c03 -- "sim" --> p03[("segmentos_corte_2026-09-30.parquet")]
     nb03 --> o03[/"saidas/segmentacao/<br/>resumo_segmentos.json"/]
 
-    p01 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>(em revisão no PR #5)<br/>score de cada ativo em 30/09"]
+    p01 --> nb04["<b>Notebook 04 · Modelo de saída</b><br/>XGBoost, coortes no tempo<br/>(modelo_saida.py grava o lote de 30/09)"]
     o03 -- "receita por assinante (LTV)" --> nb04
     p01 --> segh["src/segmentacao_historica.py<br/>segmentos em 09/08"]
     segh --> ups["src/uplift_segmentado.py<br/>efeito da campanha de agosto"]
@@ -54,20 +54,33 @@ flowchart TD
     o_rel --> deck(["Deck do grupo"])
     o04 --> deck
     o_rec --> deck
-    o04 -. "score e segmento" .-> motor["Motor de decisão e app com GenAI<br/>(propostos, PRs #9 e #10)"]
-    o_up -. "efeito por ação" .-> motor
-    motor -.-> deck
+    o04 -- "lote de scores" --> motor["<b>src/motor_decisao.py</b><br/>controle, não acordar, orçamento"]
+    o_up -- "efeito por ação e LTV" --> motor
+    motor --> c_mot{"Cenários iguais aos<br/>versionados em saidas/decisao/?"}
+    c_mot -- "não" --> corr_m["Explicar a diferença<br/>no PR e em decisoes.md"] --> motor
+    c_mot -- "sim" --> o_dec[/"saidas/decisao/"/]
+    o_dec --> bc["src/business_case.py"] --> o_bc[/"saidas/business_case/<br/>Vitaliza_ROI.xlsx"/]
+    motor -- "decisão por cliente<br/>(dados/processados/)" --> app["<b>App web</b><br/>src/app_vitaliza.py<br/>gera rascunhos; não envia contatos"]
+    app -. "mensagem de perfil fictício<br/>(lote real: GenAI simulada)" .-> gemini(["API do Gemini"])
+    copia --> ext["src/extracao_tickets.py<br/>src/extracao_imagens.py"]
+    ext -. "texto mascarado e imagens" .-> gemini
+    ext --> c_ext{"Acerto conferido contra<br/>rotulagem à mão?"}
+    c_ext -- "sim" --> o_ext[/"saidas/extracao/<br/>saidas/imagens/"/]
+    o_dec --> pers["src/personas_evolucao.py"]
+    o_ext --> pers
+    pers --> o_pers[/"personas_slide2.csv"/]
+    o_bc --> deck
+    o_pers --> deck
+    app -- "captura com ação e mensagem" --> deck
 
     classDef nb fill:#438dd5,stroke:#2e6295,color:#fff
-    classDef prop fill:#438dd5,stroke:#2e6295,color:#fff,stroke-dasharray: 5 5
     classDef chk fill:#fff3cd,stroke:#b58900,color:#000
     classDef dado fill:#e8eef5,stroke:#5d82a8,color:#000
     classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
-    class nb01,nb02,nb03,segh,ups,upf nb
-    class nb04,o04,motor prop
-    class c01,c02,c03,c04,c_tst chk
+    class nb01,nb02,nb03,nb04,segh,ups,upf,motor,bc,app,ext,pers nb
+    class c01,c02,c03,c04,c_tst,c_mot,c_ext chk
     class p01,p02,p03 dado
-    class deck ext
+    class deck,gemini ext
 ```
 
 ### Ordem de execução
@@ -78,11 +91,17 @@ flowchart TD
 | 1 | `notebooks/01_contar_e_medir_a_base.ipynb` | passo 0 | períodos e série mensal |
 | 2 | `notebooks/02_eda.ipynb` | passo 1 | features em 30/06 e 30/09, `saidas/eda/` |
 | 3 | `notebooks/03_segmentacao.ipynb` | passos 1 e 2 | segmentos, `saidas/segmentacao/` |
-| 4 | `notebooks/04_modelo_saida.ipynb` (em revisão, PR #5) | passos 1 a 3 | `saidas/modelo/` |
+| 4 | `notebooks/04_modelo_saida.ipynb` | passos 1 a 3 | `saidas/modelo/` |
 | 4b | `python src/segmentacao_historica.py`, depois `python src/uplift_segmentado.py` e `python src/uplift_financeiro.py` | passo 1 | segmentos de 09/08, `saidas/uplift/` |
-| 5 | `python -m unittest discover -s tests` | — | conferência da receita e das features (7 testes) |
-| 6 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
-| 7 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |
+| 5 | `python src/modelo_saida.py` | passos 1 a 4b | lote de scores de 30/09 em `dados/processados/` |
+| 6 | `python src/motor_decisao.py` | passo 5 | `saidas/decisao/`, decisão por cliente em `dados/processados/` |
+| 7 | `python src/business_case.py` | passo 6 | `saidas/business_case/`, `docs/Vitaliza_ROI.xlsx` |
+| 8 | `python src/extracao_imagens.py pixels`, depois `python src/extracao_tickets.py avaliar` e `python src/extracao_imagens.py avaliar` | passos 0 a 3 e os arquivos locais da extração (rotulagem e respostas guardadas do Gemini); refazer a extração pede a chave no `.env` | `saidas/extracao/`, `saidas/imagens/` |
+| 9 | `python src/personas_evolucao.py` | passos 4b, 6 e 8 | `saidas/segmentacao/personas_*.csv` |
+| 10 | `python src/app_vitaliza.py`, com o lote ou `--demo-modelo` (ver o [guia do app](../app_vitaliza.md)) | passos 5 e 6 (lê o lote de scores e a decisão por cliente em `dados/processados/`) | app em http://127.0.0.1:8765; rascunhos de mensagem, sem envio |
+| 11 | `python -m unittest discover -s tests` | — | conferência de receita, features, modelo, motor, app e extração |
+| 12 | `python src/validar_receita.py` e `python src/comparar_receitas.py` | passo 1 | `saidas/financeiro/` |
+| 13 | `python src/relatorio_segmentacao.py` e `python src/relatorio_executivo.py` | passos 2 e 3 | DOCX e PDF |
 
 ## 2 · Fluxo de trabalho do grupo
 

@@ -1,0 +1,11 @@
+modelo,dobra,auc_roc,auc_pr,auc_roc_grupo_dificil
+sem variáveis do mapa,1,0.9232,0.7481,0.6626
+sem variáveis do mapa,2,0.926,0.7418,0.684
+sem variáveis do mapa,3,0.921,0.7322,0.6374
+sem variáveis do mapa,4,0.9219,0.7304,0.6849
+sem variáveis do mapa,5,0.9396,0.7574,0.7142
+com variáveis do mapa,1,0.9266,0.7563,0.6778
+com variáveis do mapa,2,0.9276,0.7444,0.6919
+com variáveis do mapa,3,0.921,0.7328,0.6369
+com variáveis do mapa,4,0.9227,0.7277,0.6887
+com variáveis do mapa,5,0.9413,0.7621,0.7225

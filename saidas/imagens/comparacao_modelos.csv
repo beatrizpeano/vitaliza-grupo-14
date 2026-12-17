@@ -1,0 +1,5 @@
+,auc_roc,auc_roc,auc_pr,auc_pr,auc_roc_grupo_dificil,auc_roc_grupo_dificil
+,mean,std,mean,std,mean,std
+modelo,,,,,,
+com variáveis do mapa,0.9278,0.008,0.7446,0.0147,0.6835,0.0309
+sem variáveis do mapa,0.9264,0.0077,0.742,0.0113,0.6766,0.0286

@@ -83,7 +83,92 @@ Valor líquido = margem incremental estimada (retidos estimados × LTV de margem
 
 **Limites.** O efeito vem de uma campanha (push e e-mail, 52 dias de janela) e é aplicado como queda absoluta igual para todos os elegíveis. O efeito de WhatsApp e CS não foi medido, e o piloto de canais ficou para depois do teste da ação. O LTV mede potencial de margem, não duração incremental comprovada. O resgate do cupom é desconhecido. O motor planeja uma onda de contato por mês.
 
+## Extração de texto com IA
+
+[`src/extracao_tickets.py`](../src/extracao_tickets.py) responde ao objetivo 5 do enunciado ("medir o valor de texto e imagem") com a primeira mensagem dos chamados de suporte (`tickets_suporte.csv`, `texto_cliente`): 4.422 chamados de 3.989 assinantes, mas só **301 textos distintos** depois de normalizar caixa e espaços, porque as mensagens se repetem com pequenas variações de digitação.
+
+**Esquema combinado antes.** Três campos, cada um com uma lista fechada de valores: `motivo` (cobrança, técnico, conta, conteúdo, preço e plano, cancelamento, outro), `intencao_cancelar` (sim, não) e `tom` (negativo, neutro). A definição de cada valor vai no prompt, e a resposta é JSON validado contra o esquema: um id a menos ou um valor fora da lista recusa a chamada.
+
+**Por que extrair, se o atendente já classifica.** A `categoria_atendente` é ruidosa: há chamados registrados como "cancelamento" que falam de cobrança duplicada, de GPS ou de aulas repetidas. A extração lê o que o cliente escreveu, e o script mede a concordância das duas classificações.
+
+**Conferência.** 100 dos 301 textos distintos, sorteados na proporção da categoria do atendente (semente 42), são rotulados à mão pelo grupo em `dados/processados/extracao/rotulagem_tickets.csv`, sem ver a categoria do atendente. O acerto é medido campo a campo. O custo vem dos tokens informados pela API, por texto distinto, por assinante com chamado e por ativo.
+
+**Valor para a previsão.** As variáveis entram no XGBoost do notebook 04 (mesmas coortes, parâmetros e separação no tempo), contadas nos chamados dos 90 dias até o fim do dia de cada corte: chamados por motivo extraído, se pediu para cancelar e quantos tiveram tom negativo. A comparação é a AUC no teste de julho com e sem essas variáveis, no total e entre os de renovação ligada.
+
+**Privacidade.** Antes de qualquer envio, o texto passa por uma máscara que troca e-mail, link, CPF, telefone e números de 4 ou mais dígitos por marcadores. Para a API vão só a posição no lote e o texto mascarado: o `id_texto` fica deste lado. Um teste confere que esses dados, inseridos num texto de exemplo, não chegam ao pedido. Na base inteira, nenhum dos 4.422 textos tem esses dados nem qualquer dígito (`saidas/extracao/privacidade.csv`). Nomes próprios não são detectados pela máscara.
+
+**Resultado** (`saidas/extracao/`, extração de 16/12/2026 com `gemini-3.1-flash-lite`, já com a máscara):
+
+| Medida | Valor |
+|---|---|
+| Acerto da IA contra a rotulagem à mão (100 textos) | motivo 93% (kappa 0,91), intenção de cancelar 100% (kappa 1,00), tom 88% (kappa 0,71) |
+| Acerto de quem respondesse sempre a classe mais comum | motivo 33% (técnico), intenção de cancelar 89% (não), tom 78% (negativo) |
+| Acerto do atendente no motivo, nos mesmos textos | 61%, kappa 0,53 (69% fora de `duvida_geral`, que não tem equivalente no esquema) |
+| Acerto no motivo **cancelamento** (11 textos) | IA 5 de 11 (as outras 6 foram para cobrança); atendente 11 de 11; `intencao_cancelar` da IA marcou os 11 (`acerto_por_classe.csv`) |
+| Matriz de confusão e distribuição das classes | `matriz_confusao.csv` (IA nos três campos e atendente no motivo, contra os mesmos rótulos) e `distribuicao_classes.csv` |
+| Concordância do atendente com a IA, na base inteira | 63% (3.870 chamados fora de `duvida_geral`) |
+| Volume e tokens | 301 textos distintos em 16 chamadas; 10,5 mil tokens de entrada e 10,8 mil de saída (cerca de 71 por texto) |
+| Custo projetado em produção e custo cobrado | R$ 0,11 no total (R$ 0,00003 por assinante com chamado); cobrado R$ 0, no nível gratuito |
+| Modelo de saída no teste de julho, sem → com as variáveis | AUC 0,9272 → 0,9271; AUC-PR 0,7437 → 0,7433; grupo difícil do notebook 04, AUC 0,6769 → 0,6770 e AUC-PR 0,2204 → 0,2202 |
+
+- **O ponto fraco da IA é o cancelamento.** Os 93% escondem justamente o motivo que mais interessa ao CS: dos 11 textos rotulados como cancelamento, a IA acertou 5 e pôs 6 em cobrança, como "quero o reembolso, não uso mais"; o atendente acertou os 11. O campo `intencao_cancelar` pegou os 11. **Recomendação de uso:** para achar quem quer sair, usar `intencao_cancelar`, e não o `motivo`. O `motivo` da IA serve para separar cobrança, técnico, conta, conteúdo e preço, onde acertou de 93% a 100% por classe, contra 0% a 82% do atendente (apontado pela Luisa na revisão).
+- **Tom com referência.** Como 78 dos 100 textos são negativos, responder sempre "negativo" já daria 78%. Os 88% da IA ficam acima disso, com kappa de 0,71: concordância boa, não excelente.
+- **Acerto.** As divergências do motivo são sistemáticas: "quero o reembolso, não uso mais" foi rotulado à mão como cancelamento e classificado pela IA como cobrança, e "app pede login toda hora", como conta e técnico. No tom, a IA chama de neutras queixas que a rotulagem tratou como negativas. O prompt não foi ajustado depois da conferência, para que a amostra rotulada continue servindo de teste. Uma primeira rodada, sem a máscara, deu 91%, 100% e 87%; entre as duas, o motivo bateu em 95% dos textos e o tom em 99%, o que mostra que a resposta varia um pouco mesmo com temperatura zero.
+- **Valor para a previsão.** A extração classifica o chamado melhor do que o atendente, mas não melhora a previsão de saída, nem no grupo difícil (quem ainda não avisou que vai sair). Só 11,9% dos ativos de julho tiveram chamado nos 90 dias anteriores, e o modelo já tem a contagem de chamados por categoria, a renovação e o uso. A versão sem as variáveis reproduz o notebook 04: 58 variáveis, 406 árvores, AUC 0,9272 e 0,677 no grupo difícil. Recomendação: manter o modelo sem as variáveis extraídas.
+- **Custo projetado e custo cobrado.** O projetado usa a tarifa do nível padrão do `gemini-3.1-flash-lite` (US$ 0,25 por milhão de tokens de entrada e US$ 1,50 de saída, já com os de raciocínio; página de preços da API do Gemini, consultada em 16/12/2026) e câmbio de R$ 5,74 (11/12/2026): é o que custaria em produção. O cobrado é o que a conta do Google registrou de fato: **R$ 0**, porque a chave usada é do nível gratuito (o `.env` pode informar outro valor em `VITALIZA_CUSTO_COBRADO_RS`). O custo é baixo porque as mensagens se repetem: 4.422 chamados viram 301 textos.
+- **Conclusão.** Para prever quem sai, o texto dos chamados não paga a extração, porque o ganho é nulo. O uso possível é dar um motivo por cliente para o CS e para o briefing da mensagem, a custo baixo, mas o ganho nessa frente é hipótese a testar no piloto, não benefício medido.
+
+**Limites.** A primeira rotulagem foi individual (Beatriz), sem ver a categoria do atendente nem a resposta da IA. Uma segunda rotulagem independente, de 30 dos 100 textos, por outra integrante, mede a concordância entre rotuladores. A planilha ia sem os rótulos da primeira e sem a resposta da IA, mas a rotuladora já conhecia os resultados agregados (ela tinha revisado o PR, que citava, por exemplo, os 6 cancelamentos que a IA pôs em cobrança); a concordância em cancelamento é a que mais pede essa leitura. Concordância bruta e kappa de Cohen por campo (`python src/extracao_tickets.py segunda` sorteia os textos, só com o código e o texto; `concordancia` calcula). A Luisa rotulou os 30 em 16/12 (`saidas/extracao/concordancia_rotuladores.csv`):
+
+| Campo | Concordância entre Beatriz e Luisa | Kappa | Acerto da IA contra a Beatriz (100 textos) |
+|---|---:|---:|---:|
+| Motivo | 93% (28 de 30) | 0,92 | 93%, kappa 0,91 |
+| Intenção de cancelar | 97% (29 de 30) | 0,89 | 100% |
+| Tom | 87% (26 de 30) | 0,58 | 88%, kappa 0,71 |
+
+No **motivo**, as duas pessoas concordam tanto quanto a IA concorda com a primeira rotulagem: o gabarito é confiável, e os 93% da IA ficam no nível de um segundo rotulador humano. As duas divergências são entre técnico, conta e conteúdo em textos curtos ("não consigo entrar na minha conta"; "a rota sai toda torta"), e a mesma frase com erros de digitação diferentes chegou a receber rótulos diferentes da mesma pessoa. Nos textos de reembolso ("quero o reembolso, não uso mais"), as duas marcaram cancelamento: o erro da IA nesse motivo se confirma. Na **intenção de cancelar**, a única divergência é "o preço aumentou?". No **tom**, a concordância entre pessoas é moderada (kappa 0,58): "meu pix não passou, o que faço" e "cobraram duas vezes?? quero entender" dividem as duas entre neutro e negativo. O acerto da IA no tom depende de quem rotulou e deve ser lido com cautela. A amostra positiva é pequena: só 11 dos 100 textos têm intenção de cancelar (e 11 o motivo cancelamento), então os 100% e o 5 de 11 têm intervalo largo. A comparação com o atendente é entre taxonomias diferentes: a `categoria_atendente` foi traduzida para o esquema, e `duvida_geral` não tem equivalente. O custo projetado vale para esta base, em que os 4.422 chamados se reduzem a 301 textos distintos; com mensagens mais variadas em produção, o número de textos a extrair e o custo crescem (no limite, um por chamado, cerca de 15 vezes mais). (Ressalvas da Milena na revisão final.) A máscara não detecta nomes próprios. `pesquisa_saida.csv` é respondida depois da saída e não entra no modelo. Posts e questionário de entrada ficam fora desta primeira rodada; os mapas de calor estão na seção seguinte.
+
+## Mapas de calor: pixels e IA
+
+[`src/extracao_imagens.py`](../src/extracao_imagens.py) completa o objetivo 5 do enunciado com a parte de imagem: os mapas de calor das rotas ao ar livre (`heatmaps_90d/`, um PNG de 192 × 192 por assinante, 12.426 em 31/07 e 13.047 em 30/09). O enunciado pede ler a imagem "contando pixels por cor" ou "com um modelo que interpreta imagem" e comparar os dois caminhos.
+
+**Pixels (todas as imagens, sem tarifa de API).** A rota é amarela, laranja ou vermelha; o fundo estilizado (bege, ruas brancas, avenidas amarelo-claro, parques verdes, água azul) tem vermelho menos azul de no máximo 60, e a rota passa de 70 (conferido em 400 mapas e visualmente). De cada mapa saem cinco medidas: cobertura da rota (`rota_pct`), calor médio e no percentil 90 (de 0 no amarelo a cerca de 0,73 no laranja forte: quanto a pessoa repete o mesmo trecho), trechos (manchas conectadas de 5 pixels ou mais) e espalhamento (diagonal da área com rota sobre a diagonal do mapa). Só 5 mapas de 31/07 e 6 de 30/09 não têm rota visível.
+
+**IA (amostra de 100 mapas de 31/07).** O Gemini (`gemini-3.1-flash-lite`, o mesmo do app) lê cada mapa em três campos fechados: `variedade_rotas` (uma, poucas, muitas), `repeticao` (baixa, média, alta) e `ambiente` (parque, ruas, misto). A amostra é estratificada pelos tercis de trechos e calor (semente 42). A imagem vai ampliada para 384 × 384 e sem o nome do arquivo (o `user_id`); o id é a posição no lote. 30 dos 100 mapas são rotulados à mão para medir o acerto. A amostra de 100 é 0,8% dos 12.421 mapas de 31/07 com rota.
+
+**Envio das imagens à API.** Só vai a imagem, sem o nome do arquivo. Segundo o dicionário, o mapa de fundo é estilizado e não corresponde a ruas reais, mas o desenho da rota ainda é um padrão individual. O envio de 100 mapas foi feito com a chave do grupo no nível gratuito; usar a IA em todos os mapas, ou em produção, depende de autorização do grupo e da empresa para esse tipo de dado.
+
+**Valor para a previsão.** O modelo oficial treina em jan–mar, quando não há imagem, então as variáveis de mapa não podem entrar nele. A medida possível é na coorte de 31/07 (a única data com imagem e saída em 60 dias conhecida): validação cruzada estratificada em 5 dobras, com os parâmetros do XGBoost do notebook 04, com e sem as variáveis de pixel. É uma comparação **exploratória** dentro de uma só coorte, não uma validação temporal independente como a do notebook 04. Quem não tem mapa (1.606 dos 14.032) recebe zero e uma marca `mapa_tem`.
+
+**Resultado** (`saidas/imagens/`):
+
+| Medida | Valor |
+|---|---|
+| Modelo na coorte de 31/07, sem → com as variáveis de pixel (média de 5 dobras) | AUC 0,9264 → 0,9278; AUC-PR 0,7420 → 0,7446; grupo difícil 0,6766 → 0,6835 |
+| Ganho por dobra | AUC melhora em 4 de 5 dobras e empata na terceira (0,9210 nas duas versões, `comparacao_modelos_dobras.csv`); +0,0015 em média, desvio entre dobras de 0,008; grupo difícil, +0,007 |
+| Concordância da IA com os pixels (100 mapas) | variedade 53%, repetição 49% (o acaso, com três classes, fica perto de 33%) |
+| Acerto contra a rotulagem à mão (30 mapas), IA e pixels, com IC de 95% (Wilson) | variedade: IA 77% (59% a 88%), pixels 67% (49% a 81%); repetição: IA 70% (52% a 83%), pixels 50% (33% a 67%); ambiente (só a IA): 70% (52% a 83%) |
+| IA contra pixels nos mesmos mapas (McNemar exato nos pares discordantes) | variedade: só a IA acerta 7, só os pixels 4, p = 0,55; repetição: só a IA acerta 8, só os pixels 2, p = 0,11 |
+| Tokens e custo da IA | 111,7 mil tokens de entrada e 4,8 mil de saída em 10 chamadas (cerca de 1.100 por mapa); projetado R$ 0,002 por mapa, ou R$ 51 para todos os 25.473; cobrado R$ 0 (nível gratuito) |
+| Custo dos pixels | sem tarifa de API; o custo é o processamento local (as 25.473 imagens rodam em minutos num notebook) |
+
+- **Pixels.** Ganho pequeno: as medidas de rota acrescentam um pouco ao modelo em 4 de 5 dobras (na outra, empate), sobretudo em quem ainda não avisou que vai sair, mas a diferença é menor que a variação entre dobras e vem de uma comparação exploratória. **O modelo oficial continua sem imagens** até haver mapas nas datas de treino e uma validação temporal.
+- **IA x pixels.** A concordância entre os dois é baixa, e a rotulagem à mão mostra que quem erra mais são os pixels. Na variedade, eles contam como um só trecho uma rede de rotas que se cruzam: dos 10 mapas rotulados como "muitas", os pixels acertam 3 e a IA, 7. Na repetição, os tercis do calor médio põem em "baixa" mapas que a rotulagem viu como médios ou altos (10 de 25). A IA erra mais entre vizinhos (alta e média, misto e parque). Os intervalos da IA e dos pixels se sobrepõem nos dois campos, e o teste pareado também não separa as duas fontes (McNemar, p = 0,55 e 0,11): com 30 mapas e uma só rotuladora (Beatriz, rotulagem individual e sem ver as medidas nem a IA), a vantagem da IA é indicativa, não demonstrada. Uma segunda rotulagem dos mesmos 30 mapas, pelo Vitor, sem ver os rótulos da primeira, a IA nem as medidas, mede a concordância entre rotuladores (`python src/extracao_imagens.py concordancia`, concordância bruta e kappa de Cohen por campo; resultado na tabela abaixo).
+- **Segunda rotulagem (Vitor, 17/12).** Concordância com a primeira: variedade 87% (kappa 0,80), ambiente 93% (0,87) e **repetição 43% (0,21)** (`saidas/imagens/concordancia_rotuladores.csv`). Na repetição a divergência é de critério, não de leitura: dos 16 mapas que a Beatriz marcou como "alta", o Vitor marcou 14 como "média". A fronteira entre laranja e vermelho, que define "alta", é subjetiva. **Consequência:** o gabarito da repetição não é confiável, e a vantagem da IA nesse campo (70% contra 50%) não se sustenta: contra a rotulagem do Vitor, IA e pixels acertam os dois 43% (McNemar, p = 1,0). Na variedade, o resultado se repete com o segundo rotulador (IA 77%, pixels 67%, p = 0,58) e, nos 26 mapas em que os dois rotuladores concordam, IA 81% e pixels 73%. Para usar a repetição, a definição precisa de uma referência objetiva (por exemplo, a cor máxima medida nos pixels), e não da leitura de uma pessoa.
+- **Custo e escolha.** A imagem custa cerca de 15 vezes mais tokens que um chamado de suporte. O caminho dos pixels não tem tarifa de API, cobre todos os mapas e é o único testado no modelo. O ganho dos pixels **não comprova** ganho das variáveis da IA, que existem só para 100 mapas e não entraram no modelo. A IA parece ler melhor a variedade de rotas (o resultado se repete com os dois rotuladores); na repetição, nem a IA nem os pixels têm gabarito confiável e, a R$ 51 para todos os mapas, seria viável para descrever o cliente no briefing da mensagem; o valor dessa personalização é hipótese a testar, não benefício medido.
+
 ## Entregas
+
+**Entrega final (até 18/12/2026, 23h59), na pasta pública do grupo no Google Drive, com o link enviado por cada integrante na Adalove:**
+
+- **Negócios · Plano de Intervenção de Risco:** o deck. Os números vêm do [business case](business_case_retencao.md), da [planilha de ROI](Vitaliza_ROI.xlsx), da [evolução das personas](evolucao_personas.md) (Slide 2) e do motor (`saidas/decisao/`).
+- **Tecnologia · aplicativo web preditivo-generativo:** [guia do app](app_vitaliza.md). O XGBoost roda antes, em `src/modelo_saida.py`, e o app consulta os scores e as decisões já gravadas pelo motor. Com o lote real (pseudonimizado), a mensagem usa a GenAI simulada, para que nenhum dado de cliente vá à API; a chamada real ao Gemini foi validada com perfis fictícios. Nenhum contato é enviado.
+- **Anexos:** [A · Diário de decisões](anexos/anexo_a_diario_decisoes.md) e [B · Registro de uso de IA](anexos/anexo_b_registro_ia.md).
+- **Repositório:** este, com o histórico de PRs revisados por outro integrante.
+
+Seguindo a orientação do professor (16/12/2026), os números do passo a passo do roteiro não são usados: o trabalho usa o enunciado e os dados do grupo.
+
+**Entrega parcial (07/11/2026):**
 
 - [Executivo](../saidas/relatorio_executivo_vitaliza.pdf) para leitura de negócio.
 - [Relatório técnico](../saidas/relatorio_segmentacao_vitaliza.docx) com método, diagnósticos e perfis completos.
@@ -116,7 +201,7 @@ O grupo usa R$ 405.500,81 como receita líquida mensal equivalente em 30/09/2026
 - Conteúdo mensal: efeito inconclusivo.
 - Anual: apenas 1.225 dos 8.341 participantes podiam renovar na janela.
 - Cupom nos anuais elegíveis: -5,91 p.p., IC95% de -13,73 a +1,92 p.p.
-- Sleeping dogs: hipótese exploratória, não conclusão causal confirmada.
+- Sleeping dogs: hipótese exploratória, não conclusão causal confirmada. Separando os anuais pela situação da renovação em 09/08, quem já desligou sai quase todo, com ou sem contato; o sinal aparece só nos Adormecidos anuais com a renovação ligada (seção do motor de decisão, grupo "não acordar").
 
 ### Viabilidade financeira
 

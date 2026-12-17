@@ -44,6 +44,7 @@ Os usos de dezembro têm o texto literal, tirado das revisões e comentários pu
 | B14 | 15–16/12/2026 | Extrair campos dos chamados com o Gemini (PR #16) | Esquema fechado (motivo, intenção de cancelar, tom), amostra de 100 textos para rotular à mão e comparação do modelo com e sem as variáveis (`src/extracao_tickets.py`) | **Mudou** depois da revisão do Vitor: o texto passou a ser mascarado antes do envio, e só a posição no lote vai como id; a extração foi refeita | Acerto de 93% no motivo, contra 61% do atendente. A AUC não muda (0,9272 → 0,9271), então o modelo ficou sem as variáveis. O prompt não foi ajustado depois da conferência |
 | B15 | 16/12/2026 | Medir o custo de IA do motor (PR #18) | "(182 × 0,25 + 32 × 1,50) ÷ 1.000.000 × 5,74 = **R$ 0,00054 por mensagem**" | **Manteve:** aprovado pelo Vitor e incorporado à `main` (PR #18) | Substitui a premissa de R$ 0,05. A tarifa foi conferida na página de preços do Gemini, e a chamada de cupom do Vitor (200 e 38 tokens) dá R$ 0,00059, o que sustenta a ordem de grandeza |
 | B16 | 16/12/2026 | Revisar as referências do modelo (PR #17) | "O “terço alto” do teste não é o limiar 0,179." | **Validação pendente:** publicado como revisão; aguarda a Luisa | No teste, a política marca 1.837 de 5.511 mensais, exatamente um terço da coorte de julho. O 0,179 é o início do terço alto em 30/09 |
+| B17 | 16/12/2026 | Ler os mapas de calor das rotas (PR #19) | Dois caminhos: medidas da rota por cor em todas as imagens ("vermelho menos azul acima de 70") e leitura de 100 mapas pelo Gemini em `variedade_rotas`, `repeticao` e `ambiente`, sem o nome do arquivo | **Manteve os dois**, conferidos contra 30 mapas rotulados à mão pela Beatriz | Contra os rótulos, a IA acertou 77% na variedade e 70% na repetição; os pixels, 67% e 50%. No modelo, os pixels melhoram a AUC na coorte de 31/07 de 0,9264 para 0,9278 (4 de 5 dobras). A IA devolveu "imagem 1" em vez de "1" como id, e o script passou a aceitar os dois |
 
 **Erros da IA que o grupo pegou**
 
@@ -216,3 +217,28 @@ Bia, favor incorporar M45–M49 junto ao complemento M22–M44 já registrado ac
 | M60 | Revisão do app #9 | Validar motor #15, integração real preditivo-generativa, reserva integral e custo de produção | Alterações solicitadas na revisão 6362566869; chamada Gemini reportada pelo Vitor, não reexecutada pela Milena. |
 
 Solicito incorporar M18–M60 ao Anexo B, mantendo M1–M17 e identificando versões anteriores como histórico. M48 refere-se à preparação preliminar da narrativa; não constitui comprovação de um deck final entregue. As decisões finais de política e os resultados financeiros consolidados prevalecem sobre as versões anteriores.
+
+
+### Complemento de autoria — 16–17/12/2026 (ChatGPT)
+
+| Registro | Finalidade | Apoio da IA e decisão / evidência |
+|---|---|---|
+| M61 | Custo GenAI | Atualizar premissa de custo unitário para R$0,000537 (estimativa tarifada, não cobrança efetiva); commit 59253fa9b6b104a325609dded257f91e370bb1ec. |
+| M62 | Sleeping dogs #21 | Revisar exclusão preventiva de 2.082 anuais, distinguir evidência exploratória de causalidade e dimensionar piloto anual; aprovação 6370409497. |
+| M63 | Business case #14 | Merge 39301dd3522ee83e82009d611614616dd94a6247 em 16/12; sincronização coletiva com #21. Base 12m: resultado R$1.615,47, ROI 5,96%, VPL -R$367,95; 24m VPL R$30.270,92. Substitui valores históricos M57. |
+| M64 | Texto #16 | Revisar rotulagem independente, concordância, mascaramento e ablação; revisão 6368322011. Sem ganho preditivo material; uso em personalização é hipótese. PR integrado. |
+| M65 | Modelo #17 | Conferir distinção entre limiar de oferta paga e elegibilidade, precisão/recall e cobertura potencial. PR ainda aberto na consulta de 17/12; não declarar merge. |
+| M66 | Heatmaps #19 | Revisar incerteza amostral, comparação pareada e privacidade; aprovação 6370408959. Ganho exploratório de pixels não atribuído à GenAI. PR integrado. |
+| M67 | Personas #20 | Revisar datas, denominadores, matriz valor-risco e alinhamento com #21; revisão 6370410060. PR integrado. |
+| M68 | Motor integrado | Execução local confirmada no commit ac4c9644287b35980749d6c9c3662fa1b99c6ebb: 14.753 ativos, 4.507 tratados mensais, 1.600 controles, 7/8 anuais, 2.082 não acordar; custo por onda R$47,56 e margem vitalícia incremental estimada R$45.061,12 antes do custo. Não equivale a ROI do projeto. |
+| M69 | Evidências app | CASO-00708: score 64,72%, desafio, mensagem simulada; DEMO-M01: perfil fictício, score 65%, cupom, Gemini real reportado com 200 tokens de entrada e 38 de saída, custo efetivo zero na faixa gratuita. Evidências complementares, não mesma inferência online nem chamada real com ID do lote. |
+| M70 | Board Deck | Consolidação da narrativa de seis slides e evidências técnicas com apoio de IA; arquivo final preparado para validação coletiva, não submissão comprovada. |
+| M71 | Homologação | README e status dos PRs conferidos em 17/12; execução integral da versão atual, notebooks, testes e reprodução das extrações ainda pendentes. Não registrar aprovação de testes antes de execução. |
+
+
+
+### M72–M75 — Homologação local de 17/12
+- M72: commit 8bbf7b8c96224d775649f8060714b81219cd91fe, Python 3.12.16, dependências diretas conferidas; pip check sem conflitos, 104 testes aprovados e quatro notebooks executados.
+- M73: retreinamento alterou limiar de 0,1793417186 para 0,1807889044 e piloto anual de 7/8 para 5/5; Execução fora do ambiente oficial Python 3.10, com dependências fixadas em requirements.txt (ADR 0010). Causa não isolada; artefatos oficiais preservados. Patch local preservado; não substituir artefatos oficiais.
+- M74: inferência com modelo oficial restaurado, motor e business case reproduzidos; git diff de saidas/decisao e saidas/business_case vazio. 14.753 ativos, 4.507 tratados mensais, 1.600 controles, 7/8 anuais, 2.082 não acordar, ROI 5,96%, payback 12 meses.
+- M75: personas e medidas de pixels regeneradas; tamanhos e risco coincidem. Ausência de dados/processados/extracao e de rotulagens/respostas Gemini em imagens (apenas medidas_mapas.csv presente) impede reprodução independente das avaliações de IA; preservar CSV oficial. Homologação parcial, não declarar reprodução integral do treinamento ou extrações. Evidências: capturas do terminal de 17/12. Atualiza M71.
