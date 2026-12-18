@@ -147,7 +147,7 @@ Decisões que mudaram:
   - piloto de WhatsApp e CS adiado (custava R$ 5.982 por onda, sem efeito medido nesses canais);
   - desafio como ação padrão, sem cupom no cenário base;
   - o business case passou a ler as saídas do motor e recomenda implantação enxuta e faseada, sem liberar os R$ 600 mil.
-- **E depois (16/12, PR #18):** o custo de IA deixou de ser a premissa de R$ 0,05 por mensagem e passou a ser o medido na chamada real do app ao Gemini, R$ 0,00054 (182 e 32 tokens, tarifa paga, câmbio de R$ 5,74). O custo esperado do cenário base caiu de R$ 287 para R$ 50 por onda. Aprovado pelo Vitor e incorporado à `main` (PR #18).
+- **E depois (16/12, PR #18):** a premissa de R$ 0,05 por mensagem deu lugar a uma projeção pela tarifa paga, com câmbio de R$ 5,74 e tokens medidos em chamadas reais do app ao Gemini. O desafio consumiu 182 tokens de entrada e 32 de saída, o equivalente projetado a R$ 0,00054. O cupom consumiu 200 e 38 tokens, o equivalente a R$ 0,00061. Na versão do PR, a atualização reduziu o custo esperado do cenário base de R$ 287 para R$ 50 por onda. Vitor reproduziu as saídas do motor e aprovou a mudança antes da incorporação à `main`. [Revisão do PR #18](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/18#pullrequestreview-6363116499)
 - **Fontes:** `decisoes.md` (linhas de 13/12, 15/12 e 16/12/2026); PRs #10, #12, #14, #15 e #18; `docs/metodologia.md` ("Motor de decisão"); `saidas/decisao/`.
 
 
@@ -164,6 +164,7 @@ Decisões que mudaram:
   o modelo oficial até esclarecer a divergência.
 - A inferência oficial, o motor e o business case
   foram reproduzidos sem diferenças nos CSVs.
+- Vitor conferiu no app os 14.753 perfis do lote regenerado e validou dois casos. O `CASO-00025` ficou em “não acordar”, sem contato ou rascunho. O `CASO-00737` exibiu plano de treino por push/e-mail no tratamento anual. A conferência foi feita em modo demonstração, sem disparo real. [Revisão do PR #17](https://github.com/beatrizpeano/vitaliza-grupo-14/pull/17#pullrequestreview-6401580112)
 - A avaliação das extrações de IA depende dos
   arquivos locais de rotulagem e respostas Gemini.
 - Evidências: PRs #14, #16, #19, #21 e comentário
