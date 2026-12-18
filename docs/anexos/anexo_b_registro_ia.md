@@ -242,3 +242,28 @@ Solicito incorporar M18–M60 ao Anexo B, mantendo M1–M17 e identificando vers
 - M73: retreinamento alterou limiar de 0,1793417186 para 0,1807889044 e piloto anual de 7/8 para 5/5; Execução fora do ambiente oficial Python 3.10, com dependências fixadas em requirements.txt (ADR 0010). Causa não isolada; artefatos oficiais preservados. Patch local preservado; não substituir artefatos oficiais.
 - M74: inferência com modelo oficial restaurado, motor e business case reproduzidos; git diff de saidas/decisao e saidas/business_case vazio. 14.753 ativos, 4.507 tratados mensais, 1.600 controles, 7/8 anuais, 2.082 não acordar, ROI 5,96%, payback 12 meses.
 - M75: personas e medidas de pixels regeneradas; tamanhos e risco coincidem. Ausência de dados/processados/extracao e de rotulagens/respostas Gemini em imagens (apenas medidas_mapas.csv presente) impede reprodução independente das avaliações de IA; preservar CSV oficial. Homologação parcial, não declarar reprodução integral do treinamento ou extrações. Evidências: capturas do terminal de 17/12. Atualiza M71.
+
+### Complemento de fechamento — 17/12/2026
+M76 — Auditoria de autoria: busca por autor, revisor e comentarista nos dois perfis, consolidando cinco PRs próprios e 14 PRs distintos revisados. Não equivale à contagem de commits ou de revisões individuais.
+M77 — Publicação no Drive: plano de intervenção, Board Deck, evidências do aplicativo, anexos A e B, documentação do aplicativo, business case e referências do modelo. Planilha Excel oficial publicada no Drive e conferida na pasta Negócios.
+M78 — PR #17: merge confirmado no commit b8f72c3ae239cc9fddde8f32983d75d551bbc5ec. Atualiza o status histórico M65. A ressalva causal e a ausência de registro da aula de 26/11 permanecem.
+
+Evidência adicional de revisão M78: commit b01c69c422e8095c398809907e4337e29030d902 registra explicitamente a revisão de Milena sobre falsos positivos e limites causais.
+
+### Índice complementar de evidências de autoria e revisão
+
+Os links abaixo documentam incorporações de revisões e registros por outros integrantes; não são contabilizados como commits próprios nem como novos registros M. A busca por menções não substitui auditoria exaustiva de autoria.
+
+- [63c58c8](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/63c58c8b49449e379bc116f05112d07ecf20e1e0) — Seção da Milena no Anexo B e crédito ao #10 na decisão 8.
+- [aea919f](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/aea919f77095f5925dd5ffa55fc7677b4d2bbbc8) — Extração: ressalvas da revisão final da Milena.
+- [b01c69c](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/b01c69c422e8095c398809907e4337e29030d902) — Referências do modelo: falsos positivos sem afirmar o contrafactual.
+- [5b9a08f](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/5b9a08f847b06ad937591442b1c1124675f68802) — Personas: exclusão prudencial e teste do anual sem disparo real.
+- [b45337f](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/b45337f9aeccddf9862ea8ad6077bf51ec5c6333) — Ajustes pedidos na revisão do PR #3.
+- [be38507](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/be38507ffa369ce1fda920d2b64305f877cb703c) — Modelo de saída em 60 dias com separação no tempo.
+- [7df50ee](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/7df50ee0e345863929aae7b7319e5604d3f1ef0a) — Correções da revisão da Milena no relatório de segmentação.
+- [b8c0de7](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/b8c0de7234a18ebb8ffbd11b1b552670b65d26dd) — Documentação: app como foi feito, ordem de execução e política vigente.
+- [9640321](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/9640321c1e5caf0ff55718adba984a0fc3425910) — "Não acordar" como exclusão prudencial; teste do anual sem disparo real.
+- [a0b5b04](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/a0b5b0436907a4dd99604cf2cb26868c9b7b6fe8) — Personas sincronizadas com o #21 e ajustes da revisão da Milena.
+- [923ecd1](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/923ecd18be2eb289775a64c530605d55de8e4b48) — Anexos com a evolução do motor, a base confirmada em aula e os registros novos.
+- [8f71583](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/8f7158308b94d2727e52d39d8dfbfe843d5ea67d) — Atualiza a branch com a main (PR #2) e separa os dois cálculos de receita.
+- [836640e](https://github.com/beatrizpeano/vitaliza-grupo-14/commit/836640e3a1e487638b2742946711cfa71e3eec9b) — Referências do modelo: elegíveis e tratados, terço alto do teste e casos pelo código do app.
