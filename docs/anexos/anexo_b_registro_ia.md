@@ -244,9 +244,10 @@ Solicito incorporar M18–M60 ao Anexo B, mantendo M1–M17 e identificando vers
 - M75: personas e medidas de pixels regeneradas; tamanhos e risco coincidem. Ausência de dados/processados/extracao e de rotulagens/respostas Gemini em imagens (apenas medidas_mapas.csv presente) impede reprodução independente das avaliações de IA; preservar CSV oficial. Homologação parcial, não declarar reprodução integral do treinamento ou extrações. Evidências: capturas do terminal de 17/12. Atualiza M71.
 
 ### Complemento de fechamento — 17/12/2026
-M76 — Auditoria de autoria: busca por autor, revisor e comentarista nos dois perfis, consolidando cinco PRs próprios e 14 PRs distintos revisados. Não equivale à contagem de commits ou de revisões individuais.
-M77 — Publicação no Drive: plano de intervenção, Board Deck, evidências do aplicativo, anexos A e B, documentação do aplicativo, business case e referências do modelo. Planilha Excel oficial publicada no Drive e conferida na pasta Negócios.
-M78 — PR #17: merge confirmado no commit b8f72c3ae239cc9fddde8f32983d75d551bbc5ec. Atualiza o status histórico M65. A ressalva causal e a ausência de registro da aula de 26/11 permanecem.
+
+- M76 — Auditoria de autoria: busca por autor, revisor e comentarista nos dois perfis, consolidando cinco PRs próprios e 14 PRs distintos revisados. Não equivale à contagem de commits ou de revisões individuais.
+- M77 — Publicação no Drive: plano de intervenção, Board Deck, evidências do aplicativo, anexos A e B, documentação do aplicativo, business case e referências do modelo. Planilha Excel oficial publicada no Drive e conferida na pasta Negócios.
+- M78 — PR #17: merge confirmado no commit b8f72c3ae239cc9fddde8f32983d75d551bbc5ec. Atualiza o status histórico M65. A ressalva causal e a ausência de registro da aula de 26/11 permanecem.
 
 Evidência adicional de revisão M78: commit b01c69c422e8095c398809907e4337e29030d902 registra explicitamente a revisão de Milena sobre falsos positivos e limites causais.
 
